@@ -1,12 +1,14 @@
 # Bannerfall • Game design
 
-Bannerfall is a single-player tactical RPG set in Sengoku Japan. The player starts as a samurai serving a daimyo, earns independent command, inherits the clan after the lord dies and seeks to unify Japan. The reference is the handheld rhythm of Final Fantasy Tactics Advance. Use original characters, writing, maps, interfaces and artwork.
+Bannerfall is a single-player tactical RPG set in Sengoku Japan. The player begins as a rōnin, joins an existing house, earns independent command, inherits that house after the lord dies and seeks to unify Japan. The reference is the handheld rhythm of Final Fantasy Tactics Advance. Use original characters, writing, maps, interfaces and artwork.
 
 ## Campaign and play loop
 
+The opening tavern brawl teaches combat. The rōnin is a good enough unarmed fighter to defeat the local thugs. When a mysterious observer approaches, the rōnin picks another fight and loses decisively. The stranger reveals himself as the lord of a small house and hires him. Only later does the player learn that the lord saw someone who could build the house into a power capable of unifying Japan.
+
 1. **Retainer.** Serve the daimyo, recruit companions and earn trust through local commissions.
 2. **Captain.** Lead a company, fight larger engagements and claim territory for the lord.
-3. **Succession.** The daimyo dies. Secure leadership of a divided clan. The cause of death and historical cast remain open.
+3. **Succession.** The daimyo dies. Inherit the same house and secure leadership of its divided retainers. House progress carries through succession. The cause of death and historical cast remain open.
 4. **Unification.** Compete with rival clans for territory across Japan. Exact victory conditions remain open.
 
 Travel between towns, hear rumors and accept work at a pub, choose a fighting party or dispatch a retainer, then use the rewards to develop the clan. Keep overland decisions consequential. A detour can finish a dispatch or bring a rival to the same town.
@@ -29,6 +31,67 @@ Every town or city has a pub for taking missions, reading rumors and abandoning 
 
 The clan dashboard shows selectable character sprites and the selected member's stats. Support job changes, equipment, active abilities and dismissal. The supplied roster screenshot informed the selection flow. No original game files are required.
 
+## House progression
+
+These are agreed campaign rules for future milestones. See [Development](DEVELOPMENT.md) for what is playable.
+
+### Roster and recruitment
+
+The opening roster has six level 1 members with randomized, job-appropriate attributes. The protagonist starts as an Ashigaru and may change jobs. The lord already has one Ashigaru, Archer, Herbalist, Monk and Scout. The roster has no cap or upkeep. Each engagement sets a deployment limit, usually four or six.
+
+After each victory, start with a 20% chance of a prospective retainer. Diplomacy improves the odds. Show the candidate before the player accepts or refuses. Generate level, eligible job, attributes, equipment and mastered abilities appropriate to house level, with regional variation. Respect job unlocks.
+
+### House level and skills
+
+House level and all eight skills start at 1 and cap at 99. Missions and victories grant House EXP. Every 100 House EXP advances the house one level. House level influences recruitment and mission availability. House skills persist when members leave.
+
+Level-ups and rival-house victories award general House Points. Players can bank them indefinitely or allocate them to any skill. Missions can also award named skill increases directly, such as +1 Stewardship for restoring a village. Show the rewards before acceptance. No random skill allocation.
+
+| House skill | Benefit | Example work |
+|---|---|---|
+| Warfare | Faster House EXP gain | Military commissions |
+| Diplomacy | Higher recruitment chance | Mediation and alliances |
+| Espionage | More information about rival houses | Investigations |
+| Commerce | Better buying and selling prices | Merchant contracts |
+| Stewardship | Higher income from controlled territories | Village restoration |
+| Craftsmanship | Access to better equipment | Artisan commissions |
+| Medicine | Shorter recovery after a KO | Medical relief |
+| Training | Faster character EXP and AP gain, plus the ability to found schools and collect tuition | Teaching and school commissions |
+
+### Investment and unlocks
+
+All skills can eventually reach 99. Charge according to the rank being purchased. Direct mission increases bypass the point cost.
+
+| New rank | House Points per rank |
+|---|---:|
+| 2–20 | 1 |
+| 21–40 | 2 |
+| 41–60 | 3 |
+| 61–80 | 4 |
+| 81–99 | 5 |
+
+Preview costs, passive benefits, next milestones and mission unlocks before committing points. Display locked pub missions dimmed with the current and required values. Keep repeatable commissions available so no skill requirement becomes a dead end. Use rumors to point toward relevant work. House titles and milestone rewards recognize accomplishments.
+
+### Injury and recovery
+
+In ordinary engagements, only retainers still KO’d at battle end enter recovery. Reviving a retainer before the end avoids recovery if they finish conscious. Each travel day advances recovery. Show the return date and remaining days in the roster. Recovering retainers cannot deploy or go on dispatch. Apply Medicine improvements to existing injuries, crediting days already served.
+
+| Medicine | Recovery days |
+|---|---:|
+| 1–9 | 7 |
+| 10–19 | 6 |
+| 20–34 | 5 |
+| 35–49 | 4 |
+| 50–69 | 3 |
+| 70–89 | 2 |
+| 90–99 | 1 |
+
+Clearly flag exceptional locations with permanent death before commitment. Resting at an inn advances the same calendar as travel, including rival movement.
+
+### Open balance questions
+
+Set EXP and AP rates, House Point awards, passive bonus curves, mission and title thresholds, school founding costs and tuition frequency during balancing. Define recruit scaling after house level 99 and the exact permanent-death trigger. Hard mode is deferred.
+
 ## Character development
 
 Humans only. No judges, laws, law cards or fantasy monsters. Historically appropriate wildlife encounters are possible. Combat is turn-based on an isometric grid. Initiative, elevation, facing, deployment, damage and balance are still design work.
@@ -40,7 +103,7 @@ Humans only. No judges, laws, law cards or fantasy monsters. Historically approp
 | Dexterity | Accuracy, technical skills and stealing |
 | Intelligence | Medicine, healing and tactical abilities |
 
-Keep proficiency separate per member and job. Switching preserves previous training while the new profession uses its own proficiency. Costs, growth rates and stat formulas remain open. Job restrictions govern equipment. Some items grant techniques while worn. Earn ability points through battles and missions until mastery permits compatible use without that item. Borrowed abilities do not count toward unlocks.
+Character levels have no cap. Battle actions earn character EXP. Character stats, skills and mastered abilities carry development across job changes. There is no separate job proficiency track. Growth rates and stat formulas remain open. Job restrictions govern equipment. Some items grant techniques while worn. Earn ability points (AP) on mission completion and battle victory toward equipment-granted abilities until mastery permits compatible use without that item. Borrowed abilities do not count toward unlocks.
 
 ### Job tree
 
@@ -62,7 +125,7 @@ Each number counts distinct abilities mastered by the same character in the name
 | III | Spymaster | 1 Shinobi + 1 Sniper | Assassinate, final techniques |
 | III | Gunner | 1 Sniper + 1 Samurai | Sharpshoot, final techniques |
 
-Track the job credited for mastery separately from the displayed skill set. Monk and Warrior Monk share a menu, yet Kensei requires Warrior Monk mastery. Decide how the protagonist's starting samurai status interacts with Tier II prerequisites before implementing recruitment.
+Track the job credited for mastery separately from the displayed skill set. Monk and Warrior Monk share a menu, yet Kensei requires Warrior Monk mastery. The protagonist follows the same mastery requirements as other retainers.
 
 ## Presentation and controls
 
