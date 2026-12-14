@@ -1,0 +1,110 @@
+extends RefCounted
+
+const Member = preload("res://character.gd")
+const START := ["Ashigaru", "Archer", "Herbalist", "Monk", "Scout"]
+const NAMES := ["Ren", "Haru", "Nao", "Aya", "Jiro", "Sora"]
+const SKILLS := {
+	"Warfare":"House EXP", "Diplomacy":"Recruitment chance",
+	"Espionage":"Rival intelligence", "Commerce":"Trade prices",
+	"Stewardship":"Territory income", "Craftsmanship":"Equipment access",
+	"Medicine":"Shorter KO recovery", "Training":"Retainer EXP and AP"
+}
+var rng := RandomNumberGenerator.new()
+var roster: Array[Member] = []
+var events: Array[String] = []
+var ranks: Dictionary = {}
+var injured: Dictionary = {}
+var level := 1
+var experience := 0
+var points := 0
+var candidate: Member
+var funds := 0
+
+func _init() -> void:
+	for key in SKILLS:
+		ranks[key] = 1
+	for i in NAMES.size():
+		roster.append(Member.new(NAMES[i], START[maxi(i - 1, 0)], rng))
+
+func cost(key: String) -> int:
+	return ceili((ranks[key] + 1) / 20.0)
+
+func invest(key: String) -> bool:
+	if key not in ranks or ranks[key] >= 99 or points < cost(key):
+		return false
+	points -= cost(key)
+	ranks[key] += 1
+	return true
+
+func eligible(min_level: int, requirements: Dictionary) -> bool:
+	for key in requirements:
+		if ranks.get(key, 0) < requirements[key]:
+			return false
+	return level >= min_level
+
+func duration() -> int:
+	var days := 7
+	for threshold in [10, 20, 35, 50, 70, 90]:
+		if ranks.Medicine >= threshold:
+			days -= 1
+	return days
+
+func remaining(unit: Member, day: int) -> int:
+	if unit not in injured:
+		return 0
+	return maxi(0, injured[unit] + duration() - day)
+
+func trained(amount: int) -> int:
+	return roundi(amount * (1.0 + 0.02 * (ranks.Training - 1)))
+
+func mission(xp: int, ap: int, team: Array, bonus := "") -> void:
+	if bonus in ranks:
+		ranks[bonus] = mini(99, ranks[bonus] + 1)
+	for member in team:
+		member.gain_ap(trained(ap))
+	experience += roundi(xp * (1.0 + 0.02 * (ranks.Warfare - 1)))
+	while experience >= 100 and level < 99:
+		experience -= 100
+		level += 1
+		points += 1
+	if level == 99:
+		experience = 0
+
+func finish(team: Array, knocked_out: Array, day: int, won: bool, region: int) -> void:
+	for member in knocked_out:
+		if member in team:
+			injured[member] = day
+	if not won:
+		return
+	points += 1
+	mission(50, 30, team)
+	if rng.randf() < 0.2 + (ranks.Diplomacy - 1) * 0.005:
+		candidate = recruit(region)
+
+func recruit(region: int) -> Member:
+	var names := ["Kei", "Yuki", "Akira", "Rin", "Gen", "Tama", "Jun", "Kaede"]
+	var job: String = START[rng.randi_range(0, START.size() - 1)]
+	var name_index := (region + rng.randi_range(0, 3)) % names.size()
+	var unit := Member.new(names[name_index], job, rng)
+	unit.gain_exp(maxi(0, level - 1 + rng.randi_range(-2, 1)) * 100)
+	# Follow the same mastery gates as the player, including story requirements.
+	for step in mini(10, floori(unit.level / 3.0)):
+		var choices := []
+		for target in Member.PROFILES:
+			if unit.missing(target, events) == "":
+				for item in Member.KITS[target]:
+					if Member.KITS[target][item] not in unit.mastered:
+						choices.append([target, item])
+		var choice: Array = choices[rng.randi_range(0, choices.size() - 1)]
+		unit.change_job(choice[0], events)
+		unit.equip(choice[1])
+		unit.gain_ap(Member.AP_COST)
+		unit.select_secondary(unit.technique())
+	var items: Array = Member.KITS[unit.job].keys()
+	unit.equip(items[rng.randi_range(0, items.size() - 1)])
+	return unit
+
+func decide(accept: bool) -> void:
+	if candidate != null and accept:
+		roster.append(candidate)
+	candidate = null
