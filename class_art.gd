@@ -50,25 +50,20 @@ func pose(job: String, enemy := false, rear := false, step := 0) -> Texture2D:
 	return frames[job][4*step+int(enemy)*2+int(rear)]
 
 func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, distance: float, lift := 0.0, planted := false, attacking := false) -> void:
-	var step := Retainer.pose_index(distance)
+	var step := Retainer.Gait.pose(distance,attacking)
 	var rear := dir.x+dir.y < 0
-	var walking := distance > 0 and not attacking
-	if walking and step in [1,2]:
-		step += 2
 	var frame := pose(job,enemy,rear,step)
 	var flip := dir.x-dir.y < 0
 	w.draw_set_transform(feet,0,Vector2(1,0.34))
 	w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
-	var stride := 0.0 if planted else absf(sin(PI*distance/22.0))
+	var stride := 1 if step == 0 and distance > 0 and not attacking else 0
 	w.draw_set_transform(feet,0,Vector2(-1 if flip else 1,1))
 	var x := -floorf(frame.get_width()/2.0)
-	if walking:
-		w.draw_set_transform(feet-Vector2(0,roundf(lift)),0,Vector2(-1 if flip else 1,1))
-		Retainer.Gait.draw(w,3 if rear else 1,Retainer.Gait.beat(distance),Color("722b27") if enemy else Color("303354"))
-		var region := Rect2(0,0,frame.get_width(),39)
-		w.draw_texture_rect_region(frame,Rect2(Vector2(x,-44-roundi(stride)),region.size),region)
+	var origin := Vector2(x,2-frame.get_height()-roundi(stride+lift))
+	if step == 4:
+		Retainer.Gait.compact_step(w,frame,origin,frame.get_height(),rear,planted,Color.WHITE)
 	else:
-		w.draw_texture(frame,Vector2(x,2-frame.get_height()-roundi(stride+lift)))
+		w.draw_texture(frame,origin)
 
 const FALLEN := [preload("res://art/battle/fallen_a.png"),preload("res://art/battle/fallen_b.png")]
 const ORDER := ["Ashigaru","Archer","Herbalist","Monk","Scout","Samurai","Sniper","Physician",
