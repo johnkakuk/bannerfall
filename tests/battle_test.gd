@@ -15,7 +15,9 @@ func _init() -> void:
 	assert(not b.move(Vector2i(1,4)) and not b.move(Vector2i(-1,2)))
 	assert(b.move(b.origin))
 	b.units[1].hp = 0
+	var healing := b.projected_hp("Revive",b.units[1])
 	assert(b.act("Revive",b.units[1]))
+	assert(healing == b.units[1].hp)
 	assert(b.units[1].hp > 0 and hero.experience == 20)
 	for step in 100:
 		if b.result != "":
@@ -49,6 +51,8 @@ func _init() -> void:
 	var defender := duel.units[1]
 	defender.pos = Vector2i(2,3)
 	defender.member.agility = 50
+	defender.hp = 1
+	assert(duel.projected_hp("Attack",defender) == 0 and defender.hp == 1)
 	var hp := 50000
 	defender.hp = hp
 	for trial in 100:
