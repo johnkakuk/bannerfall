@@ -155,4 +155,4 @@ func arrive() -> void:
 
 func calendar() -> String:
 	var date := Time.get_date_dict_from_unix_time(Time.get_unix_time_from_datetime_string("1573-06-01T00:00:00") + days * 86400)
-	return "%04d · %02d · %02d" % [date.year, date.month, date.day]
+	return "%02d · %02d" % [date.month, date.day]

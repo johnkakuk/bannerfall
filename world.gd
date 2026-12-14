@@ -1,7 +1,7 @@
 extends Node2D
 
 const Travel = preload("res://travel.gd")
-const WALK_PIXELS_PER_SECOND := 110.0
+const WALK_PIXELS_PER_SECOND := 137.5
 const STOP_SECONDS := 0.3
 const LAND = preload("res://art/japan.png")
 const HERO = preload("res://art/samurai.png")
@@ -221,5 +221,5 @@ func _draw() -> void:
 	draw_rect(Rect2(630,47,4,250),Color("162e3277"))
 	var scale_y := 250.0 / LAND.get_height()
 	draw_rect(Rect2(630,47 + scroll_y * scale_y,4,VIEW_HEIGHT * scale_y),PAPER)
-	panel(Rect2(10,10,185,32))
-	text_at(10,31,185,"SUMMER   /   "+model.calendar(),13,GOLD)
+	panel(Rect2(10,10,145,32))
+	text_at(10,31,145,"SUMMER   /   "+model.calendar(),13,GOLD)
