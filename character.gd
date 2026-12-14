@@ -67,3 +67,34 @@ func gain_exp(amount: int) -> void:
 				dexterity += 1
 			else:
 				intelligence += 1
+
+const REQUIREMENTS := {
+	"Samurai": {"Ashigaru": 2}, "Sniper": {"Archer": 2},
+	"Physician": {"Herbalist": 2}, "Warrior Monk": {"Monk": 2},
+	"Shinobi": {"Scout": 2}, "Kensei": {"Samurai": 1, "Warrior Monk": 1},
+	"Spymaster": {"Shinobi": 1, "Sniper": 1}, "Gunner": {"Sniper": 1, "Samurai": 1}
+}
+const MILESTONES := {
+	"Kensei": "First school", "Spymaster": "Shinobi mission", "Gunner": "Portuguese arrival"
+}
+# Technique name -> job that taught it, independent of its menu category.
+var mastered: Dictionary = {}
+
+func missing(target: String, events: Array) -> String:
+	if target not in PROFILES:
+		return "Unknown job"
+	var needs := PackedStringArray()
+	var rules: Dictionary = REQUIREMENTS.get(target, {})
+	for source in rules:
+		var count := mastered.values().count(source)
+		if count < rules[source]:
+			needs.append("%s %d/%d" % [source, count, rules[source]])
+	if target in MILESTONES and MILESTONES[target] not in events:
+		needs.append(MILESTONES[target])
+	return "  •  ".join(needs)
+
+func change_job(target: String, events: Array) -> bool:
+	if not missing(target, events).is_empty():
+		return false
+	job = target
+	return true

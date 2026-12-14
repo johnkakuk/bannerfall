@@ -73,3 +73,4 @@ Inspect output for script or import errors. The model test should print “Trave
 ## Character progression
 
 Run `godot --headless --script tests/character_test.gd`. Starting attributes vary by one around job profiles. Each 100 EXP grants three weighted attribute rolls in the active job. Levels are uncapped. All formulas are provisional.
+Job gates count distinct mastered techniques by teaching job. Tier III also checks campaign events supplied by the caller.
