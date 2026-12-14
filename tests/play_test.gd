@@ -14,6 +14,56 @@ func _initialize() -> void:
 func run() -> void:
 	root.add_child(world)
 	await process_frame
+	var field = world.field
+	assert(field != null and field.game.units.size() == 11)
+	press(KEY_ENTER)
+	assert(field.mode == "Formation")
+	press(KEY_J)
+	press(KEY_S)
+	press(KEY_J)
+	assert(field.game.active.pos == Vector2i(1,4))
+	press(KEY_J)
+	press(KEY_W)
+	press(KEY_J)
+	press(KEY_ENTER)
+	press(KEY_J)
+	for step in 3:
+		press(KEY_D)
+	field.update(0.6)
+	await process_frame
+	press(KEY_J)
+	field.update(0.7)
+	assert(field.game.moved and field.mode == "Command")
+	press(KEY_J)
+	press(KEY_S)
+	press(KEY_J)
+	assert(field.mode == "Techniques")
+	press(KEY_J)
+	press(KEY_J)
+	assert(field.mode == "Forecast")
+	field.update(0.5)
+	await process_frame
+	press(KEY_K)
+	assert(field.mode == "Target" and field.game.active.member.experience == 0)
+	press(KEY_J)
+	press(KEY_J)
+	field.update(0.5)
+	assert(field.mode == "Impact" and field.game.active.member.experience == 20)
+	await process_frame
+	field.update(1.5)
+	assert(field.mode == "Facing")
+	press(KEY_A)
+	press(KEY_J)
+	assert(field.game.turns == 2)
+	for i in 40:
+		if field.mode == "Command":
+			break
+		field.update(1.6)
+	assert(field.mode == "Command")
+	press(KEY_K)
+	press(KEY_J)
+	press(KEY_J)
+	assert(world.field == null)
 	press(KEY_ENTER)
 	assert(world.roster.opened)
 	for key in [KEY_E, KEY_S, KEY_J, KEY_E, KEY_S, KEY_J, KEY_E, KEY_E]:
@@ -43,12 +93,9 @@ func run() -> void:
 	press(KEY_ENTER)
 	await process_frame
 	assert(world.field != null)
-	for i in 10:
-		if not world.field.game.active.enemy:
-			break
-		world._process(1.0)
 	press(KEY_J)
-	press(KEY_Q)
+	press(KEY_J)
+	world.field.update(0.1)
 	assert(world.field.game.moved)
 	await process_frame
 	press(KEY_K)

@@ -2,9 +2,9 @@ extends RefCounted
 
 const Member = preload("res://character.gd")
 const House = preload("res://house.gd")
-const BOARD := Rect2i(0,0,8,6)
+const BOARD := Rect2i(0,0,9,8)
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
-const ROWS := [2,3,1,4,0,5]
+const ROWS := [3,4,2,5,1,6]
 const REACH := {
 	"Long shot":5, "Sure shot":4, "Far sight":6, "Pierce":5, "Volley":4,
 	"Deadeye":5, "Rush":3, "Shadow":3, "Ambush":2, "Extort":2,
@@ -23,12 +23,14 @@ class Fighter:
 	var hp: int
 	var ready := 0.0
 	var robbed := false
+	var facing := Vector2i.RIGHT
 
 	func _init(u: Member, rival: bool, row: int) -> void:
 		member = u
 		enemy = rival
 		hp = member.max_hp()
-		pos = Vector2i(6 if rival else 1,row)
+		pos = Vector2i(5 if rival else 1,row)
+		facing = Vector2i.LEFT if rival else Vector2i.RIGHT
 		advance()
 
 	func advance() -> void:
@@ -42,7 +44,11 @@ var units: Array[Fighter] = []
 var active: Fighter
 var origin: Vector2i
 var result := ""
-var message := "Move, then choose an action."
+var message := ""
+var acted := false
+var move_committed := false
+var turns := 0
+var previous: Dictionary = {}
 var moved := false
 
 func _init(owner: House, selected: Array, today: int, site: int) -> void:
@@ -53,9 +59,14 @@ func _init(owner: House, selected: Array, today: int, site: int) -> void:
 	for i in team.size():
 		units.append(Fighter.new(team[i],false,ROWS[i]))
 	for i in maxi(1,team.size()-1):
-		var rival := Member.new("Rival %d" % (i+1),House.START[i],house.rng)
+		var rival := Member.new(["Toru","Isao","Chiyo","Riku","Mei"][i],House.START[i],house.rng)
 		rival.gain_exp((house.level-1)*100)
-		units.append(Fighter.new(rival,true,ROWS[i]))
+		var fighter := Fighter.new(rival,true,ROWS[i])
+		if i in [1,2]:
+			fighter.pos.x += 1
+		units.append(fighter)
+	# Give the challenger the opening command. Speed determines all later turns.
+	units[0].ready = 0.0
 	next_turn()
 
 func next_turn() -> void:
@@ -76,6 +87,9 @@ func next_turn() -> void:
 		return
 	origin = active.pos
 	moved = false
+	acted = false
+	move_committed = false
+	turns += 1
 
 func finish(outcome: String) -> void:
 	if result != "":
@@ -96,18 +110,42 @@ func at(cell: Vector2i) -> Fighter:
 func distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x-b.x) + absi(a.y-b.y)
 
+static func elevation(cell: Vector2i) -> int:
+	if cell.y <= 1:
+		return 3 if cell.x < 4 else 2
+	if cell.y == 2 or cell.x >= 7:
+		return 2
+	if cell.y >= 6 and cell.x <= 4:
+		return 0
+	return 1
+
+func passable(cell: Vector2i, dest: Vector2i) -> bool:
+	return BOARD.has_point(dest) and absi(elevation(cell)-elevation(dest)) <= 1 and at(dest) == null
+
 func reachable() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = [origin]
+	previous = {origin:origin}
 	var depth := {origin:0}
 	for cell in cells:
 		if depth[cell] >= active.member.movement():
 			continue
 		for dir in DIRECTIONS:
 			var dest: Vector2i = cell + dir
-			if BOARD.has_point(dest) and dest not in depth and at(dest) == null:
+			if dest not in depth and passable(cell,dest):
+				previous[dest] = cell
 				depth[dest] = depth[cell]+1
 				cells.append(dest)
 	return cells
+
+func path_to(cell: Vector2i) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if cell not in reachable():
+		return path
+	while cell != origin:
+		path.push_front(cell)
+		cell = previous[cell]
+	path.push_front(origin)
+	return path
 
 func move(cell: Vector2i) -> bool:
 	if moved or cell not in reachable() or result != "":
@@ -117,6 +155,8 @@ func move(cell: Vector2i) -> bool:
 	return true
 
 func undo() -> void:
+	if move_committed or result != "":
+		return
 	active.pos = origin
 	moved = false
 
@@ -134,11 +174,11 @@ func reach(skill: String) -> int:
 	return REACH.get(skill,1)
 
 func valid(skill: String, target: Fighter) -> bool:
-	if target == null or skill not in actions() or result != "":
+	if target == null or target not in units or skill not in actions() or result != "":
 		return false
 	if skill == "Wait":
 		return target == active
-	if distance(active.pos,target.pos) > reach(skill):
+	if acted or distance(active.pos,target.pos) > reach(skill):
 		return false
 	if active.member.healing(skill) > 0:
 		if target.enemy != active.enemy:
@@ -148,63 +188,111 @@ func valid(skill: String, target: Fighter) -> bool:
 		return target.hp > 0 and target.hp < target.member.max_hp()
 	return target.enemy != active.enemy and target.hp > 0
 
-func act(skill: String, target: Fighter) -> bool:
-	if not moved or not valid(skill,target):
+func accuracy(skill: String, target: Fighter) -> int:
+	if skill in ["Sure shot","Resolve","Deadeye"] or active.member.healing(skill) > 0:
+		return 100
+	var delta := active.pos - target.pos
+	var side := delta.x * target.facing.x + delta.y * target.facing.y
+	var bonus := 15 if side < 0 else (7 if side == 0 else 0)
+	return clampi(active.member.accuracy()-target.member.evasion()+bonus,55,100)
+
+func amount(skill: String, target: Fighter) -> int:
+	var heal := active.member.healing(skill)
+	if heal > 0:
+		return mini(target.member.max_hp()-target.hp,heal)
+	var height := elevation(active.pos)-elevation(target.pos)
+	var base := active.member.attack()-target.member.defense()*0.75
+	return maxi(1,roundi(base*POWER.get(skill,1.0)*(1.0+height*0.1)))
+
+func resolve(skill: String, target: Fighter) -> bool:
+	if skill == "Wait" or not valid(skill,target):
 		return false
 	var u := active.member
 	var other := target.member
-	if skill == "Wait":
-		message = u.title + " waits."
-	elif u.healing(skill) > 0:
-		var restored := mini(other.max_hp()-target.hp,u.healing(skill))
-		target.hp += restored
+	var value := amount(skill,target)
+	if u.healing(skill) > 0:
+		target.hp += value
 		target.ready = maxf(target.ready,active.ready)
-		message = "%s   •   %s +%d HP" % [skill,other.title,restored]
+		message = "+%d" % value
 	else:
-		var chance := clampi(u.accuracy()-other.evasion(),55,98)
-		var hit := skill in ["Sure shot","Resolve","Deadeye"] or house.rng.randi_range(1,100) <= chance
-		var damage := maxi(1,roundi((u.attack()-other.defense()*0.75)*POWER.get(skill,1.0)))
-		message = skill + "   •   Miss"
-		if hit:
-			target.hp = maxi(0,target.hp-damage)
-			message = "%s   •   %s -%d HP" % [skill,other.title,damage]
-			if skill == "Shove":
+		message = "Miss"
+		if house.rng.randi_range(1,100) <= accuracy(skill,target):
+			target.hp = maxi(0,target.hp-value)
+			message = "-%d" % value
+			if skill == "Shove" and target.hp > 0:
 				var dest := target.pos + (target.pos-active.pos)
-				if BOARD.has_point(dest) and at(dest) == null:
+				if passable(target.pos,dest):
 					target.pos = dest
 			if skill in ["Steal","Extort"] and not active.enemy and not target.robbed:
 				target.robbed = true
 				var coins := u.dexterity * (2 if skill == "Extort" else 1)
 				house.funds += coins
 				message += "   +%d coins" % coins
-	if not active.enemy and skill != "Wait":
+	if not active.enemy:
 		u.gain_exp(house.trained(20))
-	active.advance()
-	next_turn()
+	acted = true
+	move_committed = moved
+	for f in units:
+		if f.enemy != active.enemy and f.hp > 0:
+			return true
+	finish("Defeat" if active.enemy else "Victory")
 	return true
 
-func enemy_turn() -> void:
-	if not active.enemy or result != "":
-		return
-	# Search beyond this turn's movement so a detour around a KO is possible.
+func end_turn() -> void:
+	if result == "":
+		active.advance()
+		next_turn()
+
+func act(skill: String, target: Fighter) -> bool:
+	if not moved or not valid(skill,target):
+		return false
+	if skill != "Wait":
+		resolve(skill,target)
+	end_turn()
+	return true
+
+func enemy_destination() -> Vector2i:
+	# Search beyond this turn so rivals can take detours around occupied cells.
 	var cells: Array[Vector2i] = [origin]
-	var previous := {origin:origin}
+	var parent := {origin:origin}
 	for cell in cells:
 		for f in units:
 			if f.enemy or f.hp == 0 or distance(cell,f.pos) > reach("Attack"):
 				continue
 			var path: Array[Vector2i] = [cell]
 			while path.back() != origin:
-				path.append(previous[path.back()])
-			var steps := mini(active.member.movement(),path.size()-1)
-			move(path[path.size()-1-steps])
-			if not act("Attack",f):
-				act("Wait",active)
-			return
+				path.append(parent[path.back()])
+			return path[maxi(0,path.size()-1-active.member.movement())]
 		for dir in DIRECTIONS:
 			var dest: Vector2i = cell + dir
-			if BOARD.has_point(dest) and dest not in previous and at(dest) == null:
-				previous[dest] = cell
+			if dest not in parent and passable(cell,dest):
+				parent[dest] = cell
 				cells.append(dest)
-	move(origin)
-	act("Wait",active)
+	return origin
+
+func best_action() -> Array:
+	var best := -1
+	var decision := ["Wait",active]
+	for skill in actions():
+		if skill == "Wait":
+			continue
+		for f in units:
+			if not valid(skill,f):
+				continue
+			var value := amount(skill,f)
+			var score := value * accuracy(skill,f)
+			if f.enemy:
+				score = value * 80
+			elif f.hp <= value:
+				score += 5000
+			if score > best:
+				best = score
+				decision = [skill,f]
+	return decision
+
+func enemy_turn() -> void:
+	if not active.enemy or result != "":
+		return
+	move(enemy_destination())
+	var decision := best_action()
+	act(decision[0],decision[1])

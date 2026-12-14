@@ -49,7 +49,7 @@ godot --path .
 
 Inspect output for script or import errors. The model test should print “Travel tests passed”. The test compares routes to independently computed shortest distances. Update both tests when the map expands.
 
-1. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
+1. From the opening Command menu press K, J, J to withdraw and return to the map. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
 2. Hold D toward Ōtsu. Check the caret passes fully through it if held and settles if released nearby. Press K and move southeast to Iga. Expect two days. K returns the caret to Kyoto without moving.
 3. Move the caret through Osaka and Nara to Iga. Check J has no effect between locations. The route should still cost two days. Press J once. Check the rise, strike and impact cue, then automatic departure. Extra J and K presses during the animation must have no effect. Check the brief idle stop at Nara on June 2. Confirm the two daily increments and arrival in Iga on June 3.
 4. Move northwest to Kyoto and press J once. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
@@ -81,10 +81,16 @@ Return opens the roster while idle. Q/E change tabs, A/D switch retainers, W/S s
 Shift toggles a rival challenge while idle. Aim at your destination first. The rival starts one road from your first stop and pursues the next stop each day. Meeting interrupts the route. K withdraws. This manual trigger stands in for the story unlock.
 J opens deployment after the banners meet. Towns and plains allow six, other sites four. W/S navigate, J toggles eligible members and K returns.
 
-## Rival battle prototype
+## Combat playtest
 
-Start at Kyoto. Hover Ōtsu, press Shift once to call a rival and J to depart. After arrival press J to deploy and Return to start. Repeat the challenge from any stop. The game starts after joining the house, with temporary names and no persistence. There are no story flags to unlock Tier III through play yet.
+Startup enters a six-on-five encounter against Red Pine House with the protagonist ready. This is a temporary playtest entry point. K then J withdraws from the starting menu. J dismisses results and returns to Kyoto. On the map, hover Ōtsu, press Shift once and J to depart, then J to deploy and Return to start another fight. Progress lasts for the current session. No story flags unlock Tier III through play yet.
 
-Use WASD to select a tile and J to move (stay on the current tile to stand still). Q/E cycle Attack, the equipped technique, optional secondary and Wait. WASD adjusts the automatic target. J resolves the action. K undoes movement or opens a withdrawal prompt. At results, J accepts a candidate and K refuses. Both return to the map. All keyboards use the same Shift binding.
+- Before the opening move or action, Return toggles formation. Use WASD to browse the blue zone and J to pick up, swap or place an ally.
+- W/S selects Move, Action, Wait or Status. J confirms, K goes back. In Move, WASD follows the isometric axes. D goes down-right and S down-left. Select a blue tile and press J. K from Command undoes an uncommitted move.
+- Action offers Attack and Techniques. Pick a target with WASD or cycle valid targets with Q/E. J opens the damage or healing forecast. J again executes and K cancels. Each turn permits one move and one action in either order. An executed action cannot be undone.
+- Wait skips remaining steps. WASD sets final facing and J ends the turn. Status lets Q/E browse units. Holding Space accelerates combat. J accepts a candidate at results and K refuses.
+- Quick opening attack: J, D three times, J. After the walk, J selects Action, J selects Attack, J previews and J executes. After impact choose facing and press J.
 
-Run `godot --headless --script tests/battle_test.gd` for battle rules. Speed schedules turns by adding 100 / Speed to the acting unit's next turn time. Units can move once before acting. KO tiles remain occupied for revival. Active actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards. Base values precede Training, Intelligence and Warfare bonuses. The opponent fields one fewer unit (minimum one), with basic attacks at house level. Provisional flat board, shared tinted sprites and simplified effects. No terrain, elevation, combat animation, permanent death or automated rival spawning yet.
+Run `godot --headless --script tests/battle_test.gd` for battle rules, `godot --headless --script tests/engagement_test.gd` for a seeded level-one battle through results and `godot --headless --script tests/play_test.gd` for startup, menus, map integration and redeployment.
+
+The first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. All sites share one procedural 9×8 battlefield and tinted retainer sprites. Job-specific artwork, inventory items, permanent death and automated rival spawning remain future work.
