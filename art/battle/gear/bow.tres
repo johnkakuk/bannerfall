@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://weapon_art.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/battle/gear/bow.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+sprite = ExtResource("2")
+grip = Vector2(10, 18)
+string_top = Vector2(1, 1)
+string_bottom = Vector2(1, 36)

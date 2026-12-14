@@ -4,10 +4,11 @@ enum Style { OTHER, SWORD, BOW }
 const RELEASE := 0.60
 const SHOT := 0.88
 const CUT := 0.57
-const INK := Color("261827")
-const GOLD := Color("ffce69")
-const STEEL := Color("a6d8e8")
-const SKIN := Color("edac6e")
+const WeaponArt = preload("res://weapon_art.gd")
+const ARROW = preload("res://art/battle/gear/arrow.png")
+const HAND = preload("res://art/battle/gear/grip.png")
+const SLEEVE = preload("res://art/battle/gear/sleeve.png")
+const BRACER = preload("res://art/battle/gear/bracer.png")
 
 static func style(job: String, skill: String) -> Style:
 	if skill in ["Long shot","Sure shot","Far sight","Pierce"]:
@@ -26,86 +27,130 @@ static func contact(kind: Style) -> float:
 		Style.SWORD: return CUT
 		_: return 0.4
 
-static func arm(w: Node2D, shoulder: Vector2, hand: Vector2, enemy: bool) -> void:
-	var sleeve := Color("a63c31") if enemy else Color("344974")
-	w.draw_line(shoulder,hand,INK,7)
-	w.draw_line(shoulder,hand,sleeve,5)
-	w.draw_line(shoulder.lerp(hand,0.65),shoulder.lerp(hand,0.78),GOLD,5)
-	w.draw_circle(hand,3.6,INK)
-	w.draw_circle(hand,2.5,SKIN)
-	w.draw_circle(hand-Vector2(0,1),1,Color("ffe1aa"))
+# Author poses facing right in chest-relative pixels. Mirror the entire rig,
+# including the fingers and equipment, in one transform for left-facing units.
+static func socket(hand: Vector2, angle: float, art: WeaponArt) -> Transform2D:
+	return Transform2D(angle,hand.round()).translated_local(-art.grip)
 
-static func arrow(w: Node2D, tip: Vector2, axis: Vector2) -> void:
-	var tail := tip-axis*23
-	var cross := axis.orthogonal()
-	w.draw_line(tail,tip,INK,3)
-	w.draw_line(tail,tip,GOLD,1)
-	w.draw_colored_polygon([tip,tip-axis*6+cross*3,tip-axis*6-cross*3],Color.WHITE)
-	w.draw_line(tail+cross*2,tail+axis*5,Color.WHITE,2)
-	w.draw_line(tail-cross*2,tail+axis*5,Color.WHITE,2)
+static func stamp(w: Node2D, base: Transform2D, texture: Texture2D, at: Vector2, angle := 0.0, shade := Color.WHITE) -> void:
+	w.draw_set_transform_matrix(base*Transform2D(angle,at.round()))
+	w.draw_texture(texture,-Vector2(texture.get_size()/2).floor(),shade)
 
-static func bow(w: Node2D, chest: Vector2, target: Vector2, time: float, enemy: bool) -> void:
-	var aim := chest.direction_to(target)
+static func arm(w: Node2D, base: Transform2D, shoulder: Vector2, hand: Vector2, cloth: Color) -> void:
+	var axis := shoulder.direction_to(hand)
+	var elbow := shoulder.lerp(hand,0.48)+Vector2.DOWN*clampf(4.0-shoulder.distance_to(hand)*0.2,0,3)
+	stamp(w,base,SLEEVE,shoulder,0,cloth)
+	if shoulder.distance_to(elbow) >= 7:
+		stamp(w,base,SLEEVE,shoulder.lerp(elbow,0.5),0,cloth)
+	stamp(w,base,SLEEVE,elbow,0,cloth)
+	stamp(w,base,BRACER,hand-axis*4,(hand-elbow).angle(),cloth)
+
+static func body(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, shift: Vector2, tint: Color) -> void:
+	# The middle strip excludes the hanging sleeves of the walking sprite.
+	# The legs stay planted as the shoulders turn into the strike.
+	w.draw_set_transform_matrix(base)
+	var width := frame.get_width()
+	var mid := floori(width*0.5)
+	var top := frame.get_height()-46
+	var half := 7
+	if stance == frame:
+		w.draw_texture_rect_region(frame,Rect2(-mid,7,width,16),Rect2(0,top+30,width,16),tint)
+	else:
+		w.draw_texture_rect_region(stance,Rect2(-24,6,48,20),Rect2(0,27,48,20),tint)
+	w.draw_texture_rect_region(frame,Rect2(-half+shift.x,-6+shift.y,half*2,15),Rect2(mid-half,top+17,half*2,15),tint)
+	w.draw_texture_rect_region(frame,Rect2(-mid+shift.x,-23+shift.y,width,19),Rect2(0,top,width,19),tint)
+
+# Keep the bow upright on steep shots. The same release anchors are used
+# before and after the projectile changes from local to battlefield space.
+static func bow_hand(aim: Vector2) -> Vector2:
+	return Vector2(17,roundf(aim.y*6))
+
+static func arrow_axis(aim: Vector2) -> Vector2:
+	return Vector2.from_angle(clampf(aim.angle(),-0.42,0.42))
+
+static func draw_point(aim: Vector2) -> Vector2:
+	return (bow_hand(aim)-arrow_axis(aim)*18).round()
+
+static func arrow_start(aim: Vector2) -> Vector2:
+	return draw_point(aim)+draw_point(aim).direction_to(bow_hand(aim))*ARROW.get_width()
+
+static func bow(w: Node2D, base: Transform2D, frame: Texture2D, aim: Vector2, time: float, cloth: Color, tint: Color, rear: bool, art: WeaponArt) -> void:
 	var raise := smoothstep(0,0.22,time)
-	var pull := smoothstep(0.18,0.50,time)
-	var relax := smoothstep(RELEASE,RELEASE+0.06,time)
+	var pull := smoothstep(0.18,0.48,time)
+	var snap := smoothstep(RELEASE,RELEASE+0.05,time)
 	var lower := smoothstep(SHOT,SHOT+0.18,time)
-	var axis := aim.rotated(signf(aim.x)*0.68*(1-raise+lower))
-	var cross := axis.orthogonal()
-	var grip := chest+axis*(13+6*raise-6*lower)
-	var nock := grip-axis*(8+13*pull*(1-relax))
-	var curve := PackedVector2Array()
-	for i in 17:
-		var t := (i-8)/8.0
-		curve.append(grip+cross*t*21-axis*(8*t*t+2*sin(PI*t*t)))
-	w.draw_polyline([curve[0],nock,curve[16]],Color("ffeccc"),1)
-	w.draw_polyline(curve,INK,4)
-	w.draw_polyline(curve,Color("c37c38"),2)
-	for i in [0,4,12,16]:
-		w.draw_circle(curve[i],1.6,GOLD)
-	arm(w,chest+axis*5,grip,enemy)
-	arm(w,chest-axis*6,nock-axis*relax*15,enemy)
+	var angle := lerpf(0.43,arrow_axis(aim).angle()*0.55,raise-lower)
+	var hand := Vector2(12,5).lerp(bow_hand(aim),raise-lower).round()
+	var held := socket(hand,angle,art)
+	var upper := held*art.string_top
+	var bottom := held*art.string_bottom
+	var rest := upper.lerp(bottom,0.5)
+	var nock := rest.lerp(draw_point(aim),pull*(1-snap)).round()
+	var draw_hand := nock.lerp(Vector2(-9,-1),snap).round()
+	var lean := Vector2(-roundf(pull*(1-snap)*2),0)
+	if not rear:
+		arm(w,base,Vector2(4,-2)+lean,hand,cloth)
+		body(w,base,frame,frame,lean,tint)
+	else:
+		w.draw_set_transform_matrix(base)
+	w.draw_polyline([upper,nock,bottom],Color("ffeac0"),1)
+	w.draw_set_transform_matrix(base*held)
+	w.draw_texture(art.sprite,Vector2.ZERO)
 	if time < RELEASE:
-		arrow(w,nock+axis*23,axis)
+		w.draw_set_transform_matrix(base*Transform2D((hand-nock).angle(),nock))
+		w.draw_texture(ARROW,Vector2(0,-3))
+	arm(w,base,Vector2(-5,-1)+lean,draw_hand,cloth)
+	stamp(w,base,HAND,draw_hand)
+	if rear:
+		body(w,base,frame,frame,lean,tint)
+		arm(w,base,Vector2(4,-2)+lean,hand,cloth)
+	stamp(w,base,HAND,hand)
 
-static func flight_arrow(w: Node2D, chest: Vector2, target: Vector2, time: float) -> void:
-	if time >= RELEASE and time < SHOT:
-		var aim := chest.direction_to(target)
-		var flight := (time-RELEASE)/(SHOT-RELEASE)
-		var start := chest+aim*21
-		var height := minf(18.0,start.distance_to(target)*0.14)
-		var tip := start.lerp(target,flight)+Vector2.UP*height*sin(PI*flight)
-		var tangent := target-start+Vector2.UP*height*PI*cos(PI*flight)
-		arrow(w,tip,tangent.normalized())
+static func flight_arrow(w: Node2D, base: Transform2D, target: Vector2, time: float) -> void:
+	if time < RELEASE or time >= SHOT:
+		return
+	var flight := (time-RELEASE)/(SHOT-RELEASE)
+	var local_target := base.affine_inverse()*target
+	var aim := local_target.normalized()
+	var start := arrow_start(aim)
+	var tip := start.lerp(local_target,flight)
+	var initial := (bow_hand(aim)-draw_point(aim)).angle()
+	var angle := lerp_angle(initial,(local_target-start).angle(),smoothstep(0,0.25,flight))
+	w.draw_set_transform_matrix(base*Transform2D(angle,tip))
+	w.draw_texture(ARROW,Vector2(-ARROW.get_width(),-3))
+	w.draw_set_transform(Vector2.ZERO)
 
-static func sword(w: Node2D, chest: Vector2, target: Vector2, time: float, enemy: bool, double: bool) -> void:
-	var aim := chest.direction_to(target)
-	var side := -1.0 if aim.x < 0 else 1.0
-	var raise := smoothstep(0,0.22,time)
-	var swing := smoothstep(0.32,CUT+0.08,time)
+static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, tint: Color, double: bool, art: WeaponArt) -> void:
+	var raise := smoothstep(0.04,0.25,time)
+	var swing := smoothstep(0.39,CUT+0.055,time)
 	var recover := smoothstep(CUT+0.10,CUT+0.28,time)
-	var overhead := -2.15 if aim.y >= 0 else -1.38
-	var angle := lerpf(-0.18,overhead,raise)
-	angle = lerpf(angle,0.38,swing)-0.56*recover
+	var angle := lerpf(-0.58,-1.91,raise)
+	var hand := Vector2(9,3).lerp(Vector2(11,-12),raise)
+	var lean := Vector2(-2,1)*raise
 	if double:
-		angle = lerpf(lerpf(-0.18,overhead,raise),0.95,smoothstep(0.20,0.41,time))-1.48*smoothstep(0.42,0.66,time)
-	var blade := aim.rotated(side*angle)
-	var hand := chest+aim*(8+3*swing-3*recover)+Vector2(7*side,-7)*raise*(1-swing)
-	var guard := hand+blade*5
-	var tip := guard+blade*27
-	var cross := blade.orthogonal()*side
-	if time > 0.32 and time < CUT+0.1:
-		var arc := PackedVector2Array()
-		var fade := sin(PI*(time-0.32)/(CUT+0.1-0.32))
-		for i in 13:
-			arc.append(hand+blade.rotated(-side*i*0.115)*31)
-		w.draw_polyline(arc,Color(GOLD,0.55*fade),6)
-		w.draw_polyline(arc,Color(Color.WHITE,fade),2)
-	w.draw_line(hand-blade*7,guard,INK,5)
-	w.draw_line(hand-blade*7,guard,Color("a84933"),2)
-	w.draw_colored_polygon([guard-cross*3,guard+cross*3,tip+cross*2,tip+blade*3-cross,tip-cross],INK)
-	w.draw_colored_polygon([guard-cross*2,guard+cross*2,tip+cross,tip+blade*2-cross],STEEL)
-	w.draw_line(guard-cross,tip-cross,Color.WHITE,1.5)
-	w.draw_line(guard-cross*6,guard+cross*6,INK,4)
-	w.draw_line(guard-cross*5,guard+cross*5,GOLD,2)
-	arm(w,chest-aim*4,hand,enemy)
+		var first := smoothstep(0.18,0.37,time)
+		swing = smoothstep(0.41,0.63,time)
+		angle = lerpf(angle,aim.angle()+0.86,first)
+		hand = hand.lerp(Vector2(10,7),first)
+	var finish := aim.angle()+(-0.48 if double else 0.35)
+	angle = lerpf(lerpf(angle,finish,swing),-0.58,recover)
+	hand = hand.lerp(aim*11+Vector2(0,2),swing).lerp(Vector2(9,3),recover).round()
+	lean = lean.lerp(Vector2(2,2),swing).lerp(Vector2.ZERO,recover).round()
+	var free := Vector2(-9,5).lerp(Vector2(-11,1),swing*(1-recover))
+	arm(w,base,Vector2(-4,-1)+lean,free,cloth)
+	stamp(w,base,HAND,free)
+	body(w,base,frame,stance,lean,tint)
+	arm(w,base,Vector2(4,-2)+lean,hand,cloth)
+	var held := socket(hand,angle,art)
+	if swing > 0.12 and swing < 0.98:
+		w.draw_set_transform_matrix(base)
+		var end := held*art.tip-hand
+		var trail := PackedVector2Array()
+		for i in 10:
+			trail.append(hand+end.rotated(i*(0.095 if double else -0.13)))
+		w.draw_polyline(trail,Color("ffd07575"),3)
+		w.draw_polyline(trail.slice(0,6),Color("fffadc"),1)
+	w.draw_set_transform_matrix(base*held)
+	w.draw_texture(art.sprite,Vector2.ZERO)
+	# Fingers cover the wrap, but leave both the guard and pommel visible.
+	stamp(w,base,HAND,hand)

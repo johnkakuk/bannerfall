@@ -48,6 +48,7 @@ func run() -> void:
 	assert(world.deployment.team.size() == 3 and world.deployment.limit == 3)
 	press(KEY_ENTER)
 	assert(world.field.game.units.size() == 6)
+	check_grips(world.field.view)
 	for unit in world.field.game.units:
 		assert(unit.member.max_hp() > 1)
 		assert(unit.hp == (1 if unit.enemy else unit.member.max_hp()))
@@ -239,3 +240,19 @@ func check_contacts(pair: Array) -> void:
 	var narrow_span := crossing.get_region(sandals).get_used_rect().size.x
 	var wide_span := wide.get_region(sandals).get_used_rect().size.x
 	assert(narrow_span > 0 and wide_span > narrow_span)
+
+func check_grips(view: RefCounted) -> void:
+	const Motion = preload("res://attack_motion.gd")
+	for facing in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+		var base: Transform2D = view.attack_transform(Vector2(200,120),facing)
+		var hand := Vector2(11,-12)
+		for art in [view.sword_art,view.bow_art]:
+			assert(art.sprite.get_image().get_pixelv(Vector2i(art.grip)).a > 0)
+			for angle in [-1.91,-0.58,0.0,0.85]:
+				var held := base*Motion.socket(hand,angle,art)
+				assert((held*art.grip).is_equal_approx(base*hand))
+		for aim in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN]:
+			var nock := Motion.draw_point(aim)
+			var axis := nock.direction_to(Motion.bow_hand(aim))
+			var tip := base*(nock+axis*Motion.ARROW.get_width())
+			assert(tip.is_equal_approx(base*Motion.arrow_start(aim)))

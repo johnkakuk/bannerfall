@@ -118,3 +118,9 @@ Fallen poses use two 4×4 atlases with paired ally and enemy cells. A KO settles
 After the last KO, surviving allies celebrate with the corresponding pose in art/battle/cheer.png. The victory title and fade last 5.4 game seconds. J after the first half second skips to the fade. The map score resumes as the map returns. The map remains locked until the recap is dismissed. J or K during the reveal completes it without deciding on a recruit. Once the full recap is visible, J accepts and K declines. Defeat and withdrawal go straight to their map recap.
 
 The recap uses actual action EXP, AP applied to the equipped technique up to mastery, changes in House EXP and points, coins taken and recovery days. It does not award anything a second time. tests/play_test.gd checks the transition and dismissal. tests/engagement_test.gd checks the full simulated battle and result gate.
+
+### Replaceable weapon art
+
+The original pixel sprites in art/battle/gear use native gameplay pixels. Duplicate sword.tres or bow.tres, change the sprite and set its grip point in pixels from the top left. Set the sword tip for the trail or the two string anchors for a bow. Assign the resource to the combat view's sword_art or bow_art. Both factions use the same art and pose timings. The equipped teaching item still controls skills independently.
+
+The animator draws the supporting arm, body, weapon and gripping fingers in depth order. The full pose mirrors at the unit's chest. Both parts of the arrow animation share this transform even on shots projected vertically up or down. The play test checks the anchor position across all facings and the arrow release point.
