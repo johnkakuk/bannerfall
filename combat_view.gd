@@ -149,12 +149,15 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	else:
 		w.draw_line(flag+Vector2(-4,5),flag+Vector2(5,5),w.PAPER,2)
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
-	sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28))
+	if f.member == w.house.roster[0]:
+		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28))
+	else:
+		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	w.draw_rect(Rect2(p.x-14,p.y+4,28.0*f.hp/f.member.max_hp(),3),RED if f.enemy else BLUE)
 	if active or f == b.formation_pick:
-		var tip := p+Vector2(0,-44)
+		var tip := p+Vector2(0,-47)
 		w.draw_colored_polygon([tip,tip+Vector2(-7,-11),tip+Vector2(7,-11)],w.INK)
 		w.draw_colored_polygon([tip+Vector2(0,-3),tip+Vector2(-5,-10),tip+Vector2(5,-10)],GOLD)
 	if orienting or (active and b.mode == "Facing"):
@@ -210,7 +213,11 @@ func card(w: Node2D,f: Battle.Fighter,x: int) -> void:
 	var tint := RED if f.enemy else BLUE
 	w.panel(Rect2(x,257,222,68))
 	w.draw_rect(Rect2(x+4,261,4,60),tint)
-	w.draw_texture(sprite.frames[0],Vector2(x+10,265),tint)
+	if u == w.house.roster[0]:
+		w.draw_texture(sprite.frames[0],Vector2(x+10,265),tint)
+	else:
+		var portrait: Texture2D = w.portraits.pose(u.job,f.enemy)
+		w.draw_texture(portrait,Vector2(x+28-floorf(portrait.get_width()/2.0),267))
 	w.text_at(x+44,276,172,"%s   /   %s" % [u.title,u.job],13,tint)
 	w.text_at(x+44,294,172,"Lv %d    HP %d / %d" % [u.level,f.hp,u.max_hp()],12)
 	w.draw_rect(Rect2(x+56,300,148,4),Color("40595b"))

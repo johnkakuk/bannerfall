@@ -14,6 +14,14 @@ func _initialize() -> void:
 func run() -> void:
 	root.add_child(world)
 	await process_frame
+	var images := {}
+	for job in world.house.roster[0].PROFILES:
+		for enemy in [false,true]:
+			for rear in [false,true]:
+				var pose: Texture2D = world.portraits.pose(job,enemy,rear)
+				assert(pose.get_height() == 46 and pose.get_width() < 46)
+				images[pose.get_image().get_data().hex_encode()] = true
+	assert(images.size() == 52)
 	if ResourceLoader.exists("res://audio/combat.ogg"):
 		assert(world.music.stream.resource_path.ends_with("combat.ogg"))
 	assert(world.deployment.team.size() == 6)
