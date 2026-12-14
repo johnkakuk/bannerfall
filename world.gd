@@ -1,6 +1,8 @@
 extends Node2D
 
 const Travel = preload("res://travel.gd")
+const ROAD_SECONDS := 1.6
+const STOP_SECONDS := 0.3
 const LAND = preload("res://art/summer.png")
 const HERO = preload("res://art/samurai.png")
 const ICONS = [preload("res://art/kyoto.png"), preload("res://art/osaka.png"), preload("res://art/nara.png"), preload("res://art/otsu.png"), preload("res://art/iga.png")]
@@ -13,6 +15,7 @@ var model := Travel.new()
 var asking := false
 var elapsed := 0.0
 var progress := 0.0
+var stop_remaining := 0.0
 var hero: Vector2 = Travel.POINTS[0]
 var music := AudioStreamPlayer.new()
 var sound := AudioStreamPlayer.new()
@@ -67,14 +70,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	if not model.remaining.is_empty():
-		progress = minf(1.0, progress + delta / 1.15)
+	if stop_remaining > 0.0:
+		stop_remaining = maxf(0.0, stop_remaining - delta)
+	elif not model.remaining.is_empty():
+		progress = minf(1.0, progress + delta / ROAD_SECONDS)
 		hero = model.road_position(model.current, model.remaining.front(), progress).round()
 		if progress >= 1.0:
 			progress = 0.0
 			model.arrive()
 			if model.remaining.is_empty():
 				cue("arrival")
+			else:
+				stop_remaining = STOP_SECONDS
 	queue_redraw()
 
 func panel(rect: Rect2) -> void:
@@ -106,7 +113,8 @@ func _draw() -> void:
 		draw_texture(ICONS[i],p - Vector2(24,39))
 		draw_rect(Rect2(p + Vector2(-32,8),Vector2(64,18)),INK)
 		text_at(p.x-32,p.y+22,64,Travel.TOWNS[i],12,GOLD if model.cursor==i else PAPER)
-	var walking := not model.remaining.is_empty()
+	var traveling := not model.remaining.is_empty()
+	var walking := traveling and stop_remaining <= 0.0
 	var frame := int(elapsed*8) % 4 if walking else 0
 	var offset := Vector2(-12,-29)
 	if not walking:
@@ -122,7 +130,7 @@ func _draw() -> void:
 	var days := route.size()
 	var duration := str(days) + (" day" if days==1 else " days")
 	text_at(15,336,210,Travel.TOWNS[model.cursor]+"   ·   "+duration,16,GOLD)
-	text_at(225,335,395,"On the road…" if walking else "WASD   Select       J   Travel       K   Back")
+	text_at(225,335,395,"On the road…" if traveling else "WASD   Select       J   Travel       K   Back")
 	if asking:
 		panel(Rect2(180,140,280,80))
 		text_at(180,171,280,"Travel to "+Travel.TOWNS[model.cursor]+" in "+duration+"?",17)

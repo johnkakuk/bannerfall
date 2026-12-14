@@ -30,7 +30,7 @@ The initial loop runs on a static, schematic Kansai map. Select Kyoto, Osaka, Na
 | tests/check.py | Independent static checks of keyboard reachability, graph coverage and asset formats |
 | tests/travel_test.gd | Godot model assertions for all ordered town pairs, daily increments and June rollover |
 
-The cursor can move through several towns before departure. Its path is independent of the route taken. A route excludes its origin. Each road takes 1.15 seconds and commits one day on arrival. Input is ignored during travel. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
+The cursor can move through several towns before departure. Its path is independent of the route taken. A route excludes its origin. Each road takes 1.6 seconds and commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Input stays locked through these pauses and unlocks immediately at the destination. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
 
 ## Verification
 
@@ -51,7 +51,7 @@ Inspect output for script or import errors. The model test should print “Trave
 
 1. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
 2. Press D twice to select Iga via Ōtsu. Expect two days. J opens the prompt. K cancels without moving. Another K returns selection to Kyoto.
-3. Press A, D, D to reach Iga via Osaka and Nara with the cursor. The route should still cost two days. J twice departs. Confirm the two daily increments and arrival in Iga on June 3.
+3. Press A, D, D to reach Iga via Osaka and Nara with the cursor. The route should still cost two days. J twice departs. Check the brief idle stop at Nara on June 2. Confirm the two daily increments and arrival in Iga on June 3.
 4. Return via W then A and confirm twice. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
 5. Confirm water, cursor and sprite animation, readable labels, four sound cues and music repeating after 24 seconds. Check for clipping and input errors at 1280×720.
 
