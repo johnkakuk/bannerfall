@@ -3,11 +3,19 @@ extends Node2D
 const Travel = preload("res://travel.gd")
 const WALK_PIXELS_PER_SECOND := 137.5
 const STOP_SECONDS := 0.3
-const LAND = preload("res://art/japan.png")
+const ATLAS = preload("res://art/atlas.png")
+const LOCATIONS = preload("res://art/locations.png")
+const MAP_SIZE := Vector2i(640, 1440)
 const Retainer = preload("res://retainer.gd")
-const TOWN = preload("res://art/kyoto.png")
-const TERRAIN = preload("res://art/terrain.png")
-const FRAMES = {"forest":0, "mountain":1, "plains":2, "river":3, "blank":4}
+# Source bounds on the transparent location sheet, with a small clear margin.
+const ICON_REGIONS = {
+	"town": Rect2i(28, 78, 484, 416),
+	"forest": Rect2i(552, 70, 440, 424),
+	"mountain": Rect2i(1024, 120, 488, 374),
+	"plains": Rect2i(28, 588, 484, 330),
+	"river": Rect2i(538, 578, 462, 342),
+	"blank": Rect2i(1204, 687, 118, 120),
+}
 const VIEW_HEIGHT := 360
 const PAN_SPEED := 390.0
 const BINDINGS = {"north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
@@ -15,6 +23,8 @@ const CARET_SPEED := 222.5
 const INK = Color("162e32")
 const GOLD = Color("ffdc79")
 const PAPER = Color("fff6d8")
+var land: Texture2D
+var icons: Dictionary = {}
 var model := Travel.new()
 var retainer := Retainer.new()
 var caret := model.caret_anchor(model.current)
@@ -32,9 +42,23 @@ var target_y := 0.0
 var previous_mouse_mode: Input.MouseMode
 
 func center_on(y: float) -> void:
-	target_y = clampf(y - 130.0, 0.0, LAND.get_height() - VIEW_HEIGHT)
+	target_y = clampf(y - 130.0, 0.0, MAP_SIZE.y - VIEW_HEIGHT)
+
+func prepare_atlas() -> void:
+	# Resample once, then draw at integer positions on the same grid as the retainer.
+	var background := ATLAS.get_image()
+	background.resize(MAP_SIZE.x, MAP_SIZE.y, Image.INTERPOLATE_LANCZOS)
+	land = ImageTexture.create_from_image(background)
+	var sheet := LOCATIONS.get_image()
+	for kind in ICON_REGIONS:
+		var icon := sheet.get_region(ICON_REGIONS[kind])
+		var width := 22 if kind == "blank" else 60
+		var height := roundi(float(icon.get_height()) * width / icon.get_width())
+		icon.resize(width, height, Image.INTERPOLATE_LANCZOS)
+		icons[kind] = ImageTexture.create_from_image(icon)
 
 func _ready() -> void:
+	prepare_atlas()
 	previous_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	center_on(hero.y)
@@ -109,10 +133,10 @@ func move_caret(delta: float) -> void:
 	var direction := Input.get_vector("west", "east", "north", "south")
 	var pan := Input.get_axis("pan_north", "pan_south")
 	var old_target := target_y
-	target_y = clampf(target_y + pan * PAN_SPEED * delta, 0.0, LAND.get_height() - VIEW_HEIGHT)
+	target_y = clampf(target_y + pan * PAN_SPEED * delta, 0.0, MAP_SIZE.y - VIEW_HEIGHT)
 	caret.y += target_y - old_target
 	caret += direction * CARET_SPEED * delta
-	caret = caret.clamp(Vector2(10, 40), Vector2(LAND.get_width() - 18, LAND.get_height() - 8))
+	caret = caret.clamp(Vector2(10, 40), Vector2(MAP_SIZE.x - 18, MAP_SIZE.y - 8))
 
 	var nearest := model.nearby_location(caret)
 	if nearest >= 0 and pan == 0.0:
@@ -129,7 +153,7 @@ func move_caret(delta: float) -> void:
 
 	# Keep the blade below the date and leave room for location labels while browsing.
 	target_y = clampf(target_y, caret.y - (VIEW_HEIGHT - 40.0), caret.y - 82.0)
-	target_y = clampf(target_y, 0.0, LAND.get_height() - VIEW_HEIGHT)
+	target_y = clampf(target_y, 0.0, MAP_SIZE.y - VIEW_HEIGHT)
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -196,9 +220,9 @@ func draw_tanto(tip: Vector2) -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, -roundf(scroll_y)))
-	draw_texture(LAND, Vector2.ZERO)
-	for region in [[448, 244, "E Z O"], [115, 421, "S E A   O F   J A P A N"], [475, 1110, "P A C I F I C"], [380, 1280, "K Y U S H U"]]:
-		text_at(region[0]-100, region[1], 200, region[2], 11, Color("436b6caf"))
+	draw_texture(land, Vector2.ZERO)
+	for region in [[477, 257, "E Z O"], [115, 421, "S E A   O F   J A P A N"], [475, 1110, "P A C I F I C"], [380, 1280, "K Y U S H U"]]:
+		text_at(region[0]-100, region[1], 200, region[2], 11, Color("fff1c8bb"))
 	var route := model.route(model.current, model.cursor) if model.cursor >= 0 else []
 	for edge in Travel.ROADS:
 		var road := model.road(edge[0], edge[1])
@@ -215,11 +239,11 @@ func _draw() -> void:
 	for i in range(Travel.POINTS.size()):
 		var p: Vector2 = Travel.POINTS[i]
 		var kind: String = Travel.TYPES[i]
-		var anchor := p - Vector2(24,39)
-		if kind == "town":
-			draw_texture(TOWN, anchor)
-		else:
-			draw_texture_rect_region(TERRAIN, Rect2(anchor, Vector2(48,48)), Rect2(FRAMES[kind]*48,0,48,48))
+		var icon: Texture2D = icons[kind]
+		var base := 9 if kind == "blank" else 6
+		# Ease the landmark into the background as the retainer steps onto it.
+		var opacity := lerpf(0.48, 1.0, smoothstep(0.0, 32.0, p.distance_to(hero)))
+		draw_texture(icon, p + Vector2(-icon.get_width() / 2, base - icon.get_height()), Color(1, 1, 1, opacity))
 		if kind != "blank":
 			draw_rect(Rect2(p + Vector2(-34,8),Vector2(68,18)),INK)
 			text_at(p.x-34,p.y+22,68,Travel.NAMES[i],12,GOLD if model.cursor==i else PAPER)
@@ -235,7 +259,7 @@ func _draw() -> void:
 	draw_tanto(tip.round() - scroll)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(630,47,4,250),Color("162e3277"))
-	var scale_y := 250.0 / LAND.get_height()
+	var scale_y := 250.0 / MAP_SIZE.y
 	draw_rect(Rect2(630,47 + scroll_y * scale_y,4,VIEW_HEIGHT * scale_y),PAPER)
 	var date_label := "SUMMER   /   " + model.calendar()
 	var width := ceilf(ThemeDB.fallback_font.get_string_size(date_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 24
