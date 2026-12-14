@@ -6,7 +6,16 @@ const BLUE := Color("88ceff")
 const RED := Color("ff9381")
 const GOLD := Color("ffdd80")
 const TILE := [Vector2(-40,0),Vector2(0,-20),Vector2(40,0),Vector2(0,20)]
-var rng := RandomNumberGenerator.new()
+const TERRAIN = preload("res://art/battle/terrain.png")
+var textures: Array[Texture2D] = []
+
+func _init() -> void:
+	var sheet := TERRAIN.get_image()
+	var size := sheet.get_size()/2
+	for corner in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]:
+		var material := sheet.get_region(Rect2i(corner*size,size).grow(-6))
+		material.resize(192,192,Image.INTERPOLATE_LANCZOS)
+		textures.append(ImageTexture.create_from_image(material))
 var framing := -78.0
 var focus := Vector2.ZERO
 var offset := Vector2.ZERO
@@ -51,47 +60,32 @@ func landscape(w: Node2D) -> void:
 
 func ground(w: Node2D, cell: Vector2i) -> void:
 	var height := Battle.elevation(cell)
-	var seed_value := cell.x*47 + cell.y*83
-	rng.seed = 12000 + seed_value
 	var grass := height == 3 or (cell.y >= 5 and cell.x > 3) or (cell.x>=6 and cell.y<3) or (cell.x<2 and cell.y>=4)
-	var color := Color("89974e") if grass else Color("c2a26f")
-	if height == 0:
-		color = Color("939956")
-	color = color.lightened((seed_value%5)*0.025)
-	var p := project(cell)+offset
-	w.draw_set_transform(p)
+	var surface := 1 if grass else 0
+	if cell.y in [3,4] or (cell.x == 4 and cell.y < 3):
+		surface = 2
+	w.draw_set_transform(project(cell)+offset)
 	for side in 2:
 		var direction := Vector2i.DOWN if side == 0 else Vector2i.RIGHT
 		var lower := Battle.elevation(cell+direction) if Battle.BOARD.has_point(cell+direction) else -2
+		if lower >= height:
+			continue
 		var edge: Vector2 = TILE[side*2]
-		for level in range(height-lower):
-			for brick in 4:
-				var a := edge.lerp(TILE[3],brick/4.0)+Vector2(0,level*10)
-				var d := (Vector2(TILE[3])-edge)*0.25
-				var stone := Color("826b50") if side else Color("9c865f")
-				stone = stone.lightened(posmod(seed_value+brick*3+level,5)*0.036)
-				w.draw_colored_polygon([a,a+d,a+d+Vector2(0,11),a+Vector2(0,11)],stone)
-				w.draw_line(a,a+Vector2(0,10),Color("604c3d88"))
-				w.draw_line(a,a+d,Color("594633"))
-	w.draw_colored_polygon(TILE,color)
+		var drop := Vector2(0,10*(height-lower)+1)
+		var left := Vector2((cell.x+cell.y)%4*0.25,0)
+		var right := left+Vector2(0.25,0)
+		var depth := Vector2(0,drop.y/160.0)
+		var shade := Color("af9882") if side else Color("e4d4b7")
+		w.draw_colored_polygon([edge,TILE[3],TILE[3]+drop,edge+drop],shade,
+			[left,right,right+depth,left+depth],textures[3])
+		w.draw_line(edge+Vector2.DOWN,TILE[3]+Vector2.DOWN,Color("36231299"),2)
+	# A patch spans nine tiles. Shared UV boundaries preserve continuous paths.
+	var uv := PackedVector2Array()
+	for corner in [Vector2.DOWN,Vector2.ZERO,Vector2.RIGHT,Vector2.ONE]:
+		uv.append((Vector2(cell%3)+corner)/3.0)
+	w.draw_colored_polygon(TILE,Color.WHITE,uv,textures[surface])
 	for i in 4:
-		w.draw_line(TILE[i],TILE[(i+1)%4],Color("79593266") if i>=2 else Color("fff5b566"))
-	for i in 42:
-		var v := Vector2(rng.randi_range(-16,16),rng.randi_range(-16,16))
-		var t := Vector2(v.x-v.y,(v.x+v.y)*0.5)
-		if not grass and i < 7:
-			var span := rng.randi_range(3,7)
-			w.draw_line(t+Vector2.DOWN,t+Vector2(span,1),Color("75563488"),3)
-			w.draw_line(t,t+Vector2(span,0),Color("ecd09a"),3)
-		elif grass and i%5 == 0:
-			for blade in [-2,0,2]:
-				var end := t+Vector2(blade,-rng.randi_range(2,6))
-				w.draw_line(t,end,Color("43582d"),2)
-				w.draw_line(t+Vector2.RIGHT,end+Vector2.RIGHT,Color("d1ca6e"))
-			if i == 0:
-				w.draw_circle(t+Vector2.UP*5,2,Color("ffe9b6"))
-		else:
-			w.draw_line(t,t+Vector2(i%4+1,1),Color("635b3555") if i%2 else Color("fff5ba88"))
+		w.draw_line(TILE[i],TILE[(i+1)%4],Color("54392166") if i>=2 else Color("fff5b566"))
 
 func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 	var g: Battle = b.game
