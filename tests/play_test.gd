@@ -14,11 +14,14 @@ func _initialize() -> void:
 func run() -> void:
 	root.add_child(world)
 	await process_frame
+	if ResourceLoader.exists("res://audio/combat.ogg"):
+		assert(world.music.stream.resource_path.ends_with("combat.ogg"))
 	assert(world.deployment.team.size() == 6)
 	press(KEY_J)
 	assert(world.deployment.team.size() == 5)
 	press(KEY_K)
 	assert(world.deployment == null)
+	assert(not world.music.stream.resource_path.ends_with("combat.ogg"))
 	world.deployment = world.Deployment.new(world.house,0,6)
 	press(KEY_ENTER)
 	var field = world.field
