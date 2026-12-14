@@ -83,7 +83,7 @@ J opens deployment after the banners meet. Towns and plains allow six, other sit
 
 ## Combat playtest
 
-Startup opens roster selection for the Red Pine House encounter. This is a temporary playtest entry point. K then J withdraws from the starting menu. J dismisses results and returns to Kyoto. On the map, hover Ōtsu, press Shift once and J to depart, then J to deploy, Return for formation and Return again to start another fight. Progress lasts for the current session. No story flags unlock Tier III through play yet.
+Startup opens roster selection for the Red Pine House encounter. This temporary playtest entry point preselects three allies and lines up three rivals at 1 HP each without a healer. Return twice starts the fight. K from the roster skips it. Map encounters retain normal deployment limits, rival scaling and full HP. tests/play_test.gd checks both setups. K then J withdraws from the starting menu. J dismisses results and returns to Kyoto. On the map, hover Ōtsu, press Shift once and J to depart, then J to deploy, Return for formation and Return again to start another fight. Progress lasts for the current session. No story flags unlock Tier III through play yet.
 
 - Use WASD to browse the blue zone. J picks a unit, J previews placement or a swap, WASD sets facing and J commits. Return starts combat.
 - W/S selects Move, Action, Wait or Status. J confirms, K goes back. In Move, WASD follows the isometric axes. D goes down-right and S down-left. Select a blue tile and press J. K from Command undoes an uncommitted move.

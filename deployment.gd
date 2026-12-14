@@ -6,8 +6,10 @@ var index := 0
 var limit: int
 var house: House
 var day: int
+var opening: bool
 
-func _init(owner: House, today: int, cap: int) -> void:
+func _init(owner: House, today: int, cap: int, quick_start := false) -> void:
+	opening = quick_start
 	house = owner
 	day = today
 	limit = cap
@@ -47,5 +49,7 @@ func draw(w: Node2D) -> void:
 		if days > 0:
 			status = "Out %d days" % days
 		w.text_at(410,y,140,status,13,w.GOLD if u in team else w.PAPER)
+	if opening:
+		w.text_at(65,280,510,"3 rivals   •   1 HP each",14,w.GOLD)
 	var hint := "Return   Formation" if not team.is_empty() else "Choose a unit"
 	w.text_at(65,314,510,"W S   Browse      J   Toggle      %s      K   Back" % hint,12)

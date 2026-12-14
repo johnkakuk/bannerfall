@@ -243,7 +243,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,planted)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
-	w.draw_rect(Rect2(p.x-14,p.y+4,28.0*f.hp/f.member.max_hp(),3),RED if f.enemy else BLUE)
+	w.draw_rect(Rect2(p.x-14,p.y+4,maxf(1.0,28.0*f.hp/f.member.max_hp()),3),RED if f.enemy else BLUE)
 	if b.mode not in ["Orient","Facing","Strike","Impact","Walking"] and (active or f == b.formation_pick):
 		var tip := p+Vector2(0,-47-jump)
 		w.draw_colored_polygon([tip,tip+Vector2(-7,-11),tip+Vector2(7,-11)],w.INK)

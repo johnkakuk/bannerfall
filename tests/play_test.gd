@@ -25,9 +25,15 @@ func run() -> void:
 	assert(images.size() == 156)
 	if ResourceLoader.exists("res://audio/combat.ogg"):
 		assert(world.music.stream.resource_path.ends_with("combat.ogg"))
-	assert(world.deployment.team.size() == 6)
+	assert(world.deployment.team.size() == 3 and world.deployment.limit == 3)
+	press(KEY_ENTER)
+	assert(world.field.game.units.size() == 6)
+	for unit in world.field.game.units:
+		assert(unit.member.max_hp() > 1)
+		assert(unit.hp == (1 if unit.enemy else unit.member.max_hp()))
+	press(KEY_K)
 	press(KEY_J)
-	assert(world.deployment.team.size() == 5)
+	assert(world.deployment.team.size() == 2)
 	press(KEY_K)
 	assert(world.deployment == null)
 	assert(not world.music.stream.resource_path.ends_with("combat.ogg"))
@@ -35,6 +41,8 @@ func run() -> void:
 	press(KEY_ENTER)
 	var field = world.field
 	assert(field != null and field.game.units.size() == 11)
+	for unit in field.game.units:
+		assert(unit.hp == unit.member.max_hp())
 	assert(field.mode == "Formation")
 	press(KEY_J)
 	press(KEY_S)
