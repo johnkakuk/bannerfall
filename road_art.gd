@@ -31,14 +31,14 @@ static func paint(map: Image, model: Travel) -> void:
 		var d: float = distances[pixel] + (grain - 0.5) * 0.85
 		if d > 4.0:
 			continue
-		var soil := Color("99663d")
+		var soil := Color("c89860")
 		# Two worn ruts, a lighter raised center and broken earthen banks.
 		var rut := 1.0 - smoothstep(0.15, 1.0, absf(d - 1.35))
-		soil = soil.lerp(Color("63452f"), rut * 0.46)
-		soil = soil.lerp(Color("412f24"), smoothstep(2.05, 2.95, d))
+		soil = soil.lerp(Color("916039"), rut * 0.46)
+		soil = soil.lerp(Color("795332"), smoothstep(2.05, 2.95, d))
 		soil = soil.lightened(maxf(0, grain - 0.6) * 0.31).darkened(maxf(0, 0.6 - grain) * 0.21)
 		if grain > 0.975 and d < 2.6:
-			soil = Color("d3aa71")
+			soil = Color("ebc88c")
 		var edge := smoothstep(2.95, 4.0, d)
 		map.set_pixelv(pixel, soil.lerp(map.get_pixelv(pixel), edge))
 
