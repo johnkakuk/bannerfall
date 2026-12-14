@@ -3,6 +3,8 @@ extends RefCounted
 const Battle = preload("res://battle.gd")
 const VICTORY_DURATION := 5.4
 const Motion = preload("res://attack_motion.gd")
+var sword_art: Motion.WeaponArt = load("res://art/battle/gear/sword.tres")
+var bow_art: Motion.WeaponArt = load("res://art/battle/gear/bow.tres")
 const STEP := 0.16 / 0.75
 const BLUE := Color("88ceff")
 const RED := Color("ff9381")
@@ -178,9 +180,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	if b.mode in ["Strike","Impact"]:
 		var axis := project(b.game.active.pos).direction_to(project(b.cursor))
 		var heal: bool = b.game.active.member.healing(b.skill)>0
-		if active and b.attack_style == Motion.Style.BOW:
-			sprite.distance = 17.0 if b.mode == "Strike" or b.timer < 0.18 else 0.0
-		elif active and not heal:
+		if active and not heal and b.attack_style != Motion.Style.BOW:
 			var melee: bool = b.game.distance(f.pos,b.cursor) == 1
 			var reach := 17.0 if melee else 5.0
 			if b.mode == "Strike":
@@ -238,25 +238,51 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	else:
 		w.draw_line(flag+Vector2(-4,5),flag+Vector2(5,5),w.PAPER,2)
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
-	if f.member == w.house.roster[0]:
-		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump,true,b.mode in ["Strike","Impact"])
+	var attacking: bool = b.mode in ["Strike","Impact"]
+	var armed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
+	var recovery := 0.28 if b.attack_style == Motion.Style.SWORD else 0.18
+	if armed and (b.mode == "Strike" or b.timer < recovery):
+		attack_pose(w,b,f,p.round(),dir,tint)
+	elif f.member == w.house.roster[0]:
+		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump,true,attacking)
 	else:
-		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,b.mode in ["Strike","Impact"])
+		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking)
 	w.draw_set_transform(Vector2.ZERO)
-	if active and b.mode in ["Strike","Impact"]:
-		var chest := p-Vector2(0,21)
-		var target := project(b.cursor)+offset-Vector2(0,19)
-		var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
-		if b.attack_style == Motion.Style.SWORD and time < Motion.CUT+0.28:
-			Motion.sword(w,chest,target,time,f.enemy,b.skill in ["Twin strike","Cleave","Moonfall"])
-		elif b.attack_style == Motion.Style.BOW and time < Motion.SHOT+0.18:
-			Motion.bow(w,chest,target,time,f.enemy)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	w.draw_rect(Rect2(p.x-14,p.y+4,maxf(1.0,28.0*f.hp/f.member.max_hp()),3),RED if f.enemy else BLUE)
 	if b.mode not in ["Orient","Facing","Strike","Impact","Walking"] and (active or f == b.formation_pick):
 		var tip := p+Vector2(0,-47-jump)
 		w.draw_colored_polygon([tip,tip+Vector2(-7,-11),tip+Vector2(7,-11)],w.INK)
 		w.draw_colored_polygon([tip+Vector2(0,-3),tip+Vector2(-5,-10),tip+Vector2(5,-10)],GOLD)
+
+func attack_transform(feet: Vector2, dir: Vector2i) -> Transform2D:
+	var x := Vector2.LEFT if dir.x-dir.y < 0 else Vector2.RIGHT
+	return Transform2D(x,Vector2.DOWN,feet.round()-Vector2(0,21))
+
+func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir: Vector2i, tint: Color) -> void:
+	var hero: bool = f.member == w.house.roster[0]
+	var rear := dir.x+dir.y < 0
+	var frame: Texture2D
+	var stance: Texture2D
+	if hero:
+		var row := 3 if rear else 1
+		frame = sprite.frames[row*sprite.COLUMN_X.size()]
+		stance = sprite.march[row][1]
+	else:
+		frame = w.portraits.pose(f.member.job,f.enemy,rear)
+		stance = w.portraits.march[f.member.job][int(f.enemy)*2+int(rear)][1]
+	w.draw_set_transform(feet,0,Vector2(1,0.34))
+	w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
+	var base := attack_transform(feet,dir)
+	var target := project(b.cursor)+offset-Vector2(0,19)
+	var aim := (base.affine_inverse()*target).normalized()
+	var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
+	var cloth := Color("ff7461") if f.enemy else Color.WHITE
+	var dye := tint.lightened(0.28) if hero else Color.WHITE
+	if b.attack_style == Motion.Style.SWORD:
+		Motion.sword(w,base,frame,stance,aim,time,cloth,dye,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art)
+	else:
+		Motion.bow(w,base,frame,aim,time,cloth,dye,rear,bow_art)
 
 func facing_dots(w: Node2D,b: RefCounted) -> void:
 	var center := project(b.cursor)+offset-Vector2(0,55)
@@ -275,7 +301,8 @@ func effects(w: Node2D, b: RefCounted) -> void:
 	var heal: bool = b.game.active.member.healing(b.skill)>0
 	if b.mode == "Strike":
 		if b.attack_style == Motion.Style.BOW:
-			Motion.flight_arrow(w,project(b.game.active.pos)+offset-Vector2(0,21),p,b.timer)
+			var base := attack_transform(project(b.game.active.pos)+offset,b.game.active.facing)
+			Motion.flight_arrow(w,base,p,b.timer)
 		if b.attack_style != Motion.Style.OTHER:
 			return
 		var start := project(b.game.active.pos)+offset-Vector2(0,24)
