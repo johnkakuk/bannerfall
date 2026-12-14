@@ -128,13 +128,17 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		p = project(b.formation_pick.pos)+offset
 	var dir := f.facing
 	var tint := RED if f.enemy else BLUE
+	var jump := 0.0
 	sprite.distance = 0
 	if active and b.mode == "Walking":
 		p = path_position(b)+offset
 		var n := floori(b.timer/STEP)
 		if n+1 < b.route.size():
 			dir = b.route[n+1]-b.route[n]
-		sprite.distance = b.timer*195
+			if Battle.elevation(b.route[n]) != Battle.elevation(b.route[n+1]):
+				var phase: float = b.timer/STEP-n
+				jump = roundf(40*phase*(1-phase))
+		sprite.distance = b.timer/STEP*44.0
 	if orienting or (active and b.mode == "Facing"):
 		dir = b.pending_facing
 	if b.mode in ["Strike","Impact"]:
@@ -170,7 +174,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		return
 	sprite.facing = 1+2*Battle.DIRECTIONS.find(dir)
 	# A compact house standard keeps the two lines legible in a crowd.
-	var flag := p.round() + Vector2(14 if f.enemy else -14,-42)
+	var flag := p.round() + Vector2(14 if f.enemy else -14,-42-jump)
 	w.draw_rect(Rect2(flag.x-1,flag.y,2,33),w.INK)
 	w.draw_rect(Rect2(flag.x-5,flag.y,11,19),w.INK)
 	w.draw_rect(Rect2(flag.x-4,flag.y+1,9,17),Color("ae3428") if f.enemy else Color("245e93"))
@@ -180,14 +184,14 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_line(flag+Vector2(-4,5),flag+Vector2(5,5),w.PAPER,2)
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
 	if f.member == w.house.roster[0]:
-		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28))
+		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump)
 	else:
-		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance)
+		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	w.draw_rect(Rect2(p.x-14,p.y+4,28.0*f.hp/f.member.max_hp(),3),RED if f.enemy else BLUE)
 	if b.mode not in ["Orient","Facing","Strike","Impact","Walking"] and (active or f == b.formation_pick):
-		var tip := p+Vector2(0,-47)
+		var tip := p+Vector2(0,-47-jump)
 		w.draw_colored_polygon([tip,tip+Vector2(-7,-11),tip+Vector2(7,-11)],w.INK)
 		w.draw_colored_polygon([tip+Vector2(0,-3),tip+Vector2(-5,-10),tip+Vector2(5,-10)],GOLD)
 
@@ -242,6 +246,16 @@ func effects(w: Node2D, b: RefCounted) -> void:
 		w.text_at(x,y,span,label[i],17,Color("91ffad") if heal else Color.WHITE)
 		x += span
 
+func foot_depth(b: RefCounted, f: Battle.Fighter) -> float:
+	if b.mode == "Walking" and f == b.game.active:
+		return path_position(b).y
+	if b.mode == "Orient":
+		if f == b.formation_pick:
+			return project(b.cursor).y
+		if f.pos == b.cursor:
+			return project(b.formation_pick.pos).y
+	return project(f.pos).y
+
 func draw(w: Node2D,b: RefCounted) -> void:
 	var g: Battle = b.game
 	landscape(w)
@@ -258,10 +272,12 @@ func draw(w: Node2D,b: RefCounted) -> void:
 			w.draw_circle(project(cell)+offset,3,GOLD)
 	if b.mode in ["Strike","Impact"]:
 		w.draw_rect(Rect2(0,0,640,360),Color("10262755"))
-	for depth in 16:
-		for f in g.units:
-			if f.pos.x+f.pos.y == depth:
-				fighter(w,b,f)
+	# The model commits the destination before the walk plays. Sort by visible feet.
+	var order := g.units.duplicate()
+	order.sort_custom(func(left: Battle.Fighter, right: Battle.Fighter) -> bool:
+		return foot_depth(b,left) < foot_depth(b,right))
+	for f in order:
+		fighter(w,b,f)
 	effects(w,b)
 	if b.mode in ["Orient","Facing"]:
 		facing_dots(w,b)
