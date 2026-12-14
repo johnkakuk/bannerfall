@@ -125,6 +125,29 @@ static func spin(start: Vector2i, finish: Vector2i, time: float) -> Vector2i:
 	var frame := mini(count,floori(time*count/0.32))
 	return Battle.DIRECTIONS[posmod(first+turn*frame,4)]
 
+func fallen(w: Node2D, f: Battle.Fighter, feet: Vector2, age: float) -> void:
+	var job: String = "Hero" if f.member == w.house.roster[0] else f.member.job
+	var pose: Texture2D = w.portraits.down[job][int(f.enemy)]
+	var settle := clampf(age/0.28,0,1)
+	var bounce := 5.0*sin(PI*settle)*(1-settle)
+	w.draw_set_transform(feet,0,Vector2(1,0.34))
+	w.draw_circle(Vector2.ZERO,18,Color("221e2070"))
+	w.draw_set_transform(feet,0,Vector2(-1 if f.enemy else 1,1))
+	w.draw_texture(pose,Vector2(-21,6-pose.get_height()-roundi(bounce)))
+	w.draw_set_transform(Vector2.ZERO)
+	if age < 0.35:
+		for i in 7:
+			var direction := Vector2.RIGHT.rotated(i*TAU/7)
+			var dust := feet+direction*Vector2(21,7)*(1+age)+Vector2.UP*age*20
+			w.draw_circle(dust,3*(1-age/0.35),Color("ffe1aa99"))
+	# Orbit the head only. The still body marks the occupied revival tile.
+	var head := feet+Vector2(12 if f.enemy else -12,-pose.get_height()+3)
+	for i in 3:
+		var phase: float = w.elapsed*4 + i*TAU/3
+		var dot := head+Vector2(cos(phase)*10,sin(phase)*4)
+		w.draw_circle(dot,2.6,w.INK)
+		w.draw_circle(dot,1.9,GOLD)
+
 func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var active: bool = f == b.game.active and b.mode not in ["Formation","Orient"]
 	var orienting: bool = b.mode == "Orient" and f == b.formation_pick
@@ -177,10 +200,18 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 				if b.timer < 0.1:
 					tint = Color.WHITE
 	w.draw_set_transform(Vector2.ZERO)
-	if f.hp <= 0 and not (b.mode == "Impact" and f == b.target and b.timer < 0.32):
-		w.draw_circle(p,12,w.INK)
-		w.text_at(p.x-14,p.y+4,28,"KO",11,tint)
-		return
+	var reacting: bool = b.mode == "Impact" and f == b.target
+	if f.hp == 0:
+		if not reacting or b.timer >= 0.32:
+			fallen(w,f,p,b.timer-0.32 if reacting else 1.0)
+			return
+		dir = spin(f.facing,-f.facing,b.timer)
+		p.y += 8*smoothstep(0.16,0.32,b.timer)
+	elif reacting and b.reviving:
+		if b.timer < 0.17:
+			fallen(w,f,p,1.0)
+			return
+		jump = roundf(9*sin(PI*clampf((b.timer-0.17)/0.35,0,1)))
 	sprite.facing = 1+2*Battle.DIRECTIONS.find(dir)
 	# A compact house standard keeps the two lines legible in a crowd.
 	var flag := p.round() + Vector2(14 if f.enemy else -14,-42-jump)
@@ -223,21 +254,52 @@ func effects(w: Node2D, b: RefCounted) -> void:
 		var start := project(b.game.active.pos)+offset-Vector2(0,24)
 		var t := clampf((b.timer-0.16)/(CONTACT-0.16),0,1)
 		if heal:
-			w.draw_arc(p,28-18*t,0,TAU,24,Color("abecc2"),2)
+			for i in 3:
+				var radius := 26-15*t+i*3
+				w.draw_arc(p,radius,TAU*t+i*2,TAU*t+i*2+1.7,18,Color("abecc2"),2)
 		elif b.game.distance(b.game.active.pos,b.cursor) > 1:
 			if t>0:
-				var head := start.lerp(p,t)+Vector2.UP*18*sin(PI*t)
-				var tail := maxf(0,t-0.12)
-				w.draw_line(start.lerp(p,tail)+Vector2.UP*18*sin(PI*tail),head,GOLD,2)
-				w.draw_circle(head,2,Color.WHITE)
+				for i in (3 if b.skill == "Volley" else 1):
+					var arc := Vector2.UP*(18+i*12)
+					var head := start.lerp(p,t)+arc*sin(PI*t)
+					var tail := maxf(0,t-0.12)
+					w.draw_line(start.lerp(p,tail)+arc*sin(PI*tail),head,GOLD,2)
+					w.draw_circle(head,2,Color.WHITE)
 		elif t>0:
-			var angle := (start-p).angle()-1.6+t*2.5
-			for i in 6:
-				w.draw_arc(p,23,angle-i*0.22,angle+(1-i)*0.22,5,Color(GOLD,1-i*0.15),4-i*0.5)
-			w.draw_arc(p,22,angle-0.5,angle+0.22,8,Color.WHITE,2)
+			var double: bool = b.skill in ["Twin strike","Cleave","Moonfall"]
+			var angle := (start-p).angle()
+			for i in (2 if double else 1):
+				var swing := clampf(1.6*t-0.6*i,0,1) if double else t
+				if swing <= 0 or swing >= 1:
+					continue
+				var sign_x := 1 if i == 0 else -1
+				var trail := PackedVector2Array()
+				for j in 13:
+					var a := angle+sign_x*(swing*3.1-j*0.13-1.0)
+					trail.append(p+Vector2.RIGHT.rotated(a)*26)
+				for j in range(12,-1,-1):
+					trail.append(trail[j].lerp(p,0.23*sin(j*PI/12.0)))
+				w.draw_colored_polygon(trail,GOLD)
+				w.draw_polyline(trail.slice(0,13),Color.WHITE,1.5)
 		return
 	var t: float = b.timer
 	if t<0.4 and not b.game.missed:
+		if heal:
+			for i in 6:
+				var leaf := p+Vector2(17*cos(i*2.4+t*5),14-t*88+5*sin(i))
+				w.draw_line(leaf-Vector2.UP*4,leaf+Vector2.UP*4,Color("bbffc2"),2)
+				w.draw_line(leaf-Vector2.RIGHT*4,leaf+Vector2.RIGHT*4,Color("bbffc2"),2)
+		elif t < 0.16:
+			var burst := PackedVector2Array()
+			for i in 16:
+				var radius := (28 if i%2==0 else 9)*(1.0-t/0.16)
+				burst.append(p+Vector2.RIGHT.rotated(i*PI/8+0.2)*radius)
+			w.draw_colored_polygon(burst,Color("fff1af"))
+			w.draw_circle(p,9,Color.WHITE)
+		if b.skill in ["Shove","Heavy blow","Mountain fist","Palm strike"]:
+			w.draw_set_transform(p+Vector2(0,17),0,Vector2(1,0.5))
+			w.draw_arc(Vector2.ZERO,10+80*t,0,TAU,36,Color(GOLD,1-2.5*t),3)
+			w.draw_set_transform(Vector2.ZERO)
 		for i in 10:
 			var ray := Vector2.RIGHT.rotated(i*TAU/10)
 			w.draw_line(p+ray*t*90,p+ray*(10+t*90),Color(Color("91ffad") if heal else GOLD,1-t*2.5),3)
@@ -280,7 +342,8 @@ func draw(w: Node2D,b: RefCounted) -> void:
 		for cell in g.path_to(b.cursor):
 			w.draw_circle(project(cell)+offset,3,GOLD)
 	if b.mode in ["Strike","Impact"]:
-		w.draw_rect(Rect2(0,0,640,360),Color("10262755"))
+		var shade := smoothstep(0,0.22,b.timer) if b.mode == "Strike" else 1.0-smoothstep(0.2,0.75,b.timer)
+		w.draw_rect(Rect2(0,0,640,360),Color(Color("102627"),shade*0.45))
 	# The model commits the destination before the walk plays. Sort by visible feet.
 	var order := g.units.duplicate()
 	order.sort_custom(func(left: Battle.Fighter, right: Battle.Fighter) -> bool:

@@ -11,6 +11,7 @@ const CYCLE := [1,0,2,0]
 var frames := {}
 
 func _init() -> void:
+	load_fallen()
 	for sheet in SHEETS:
 		var jobs: Array = sheet[1]
 		for job in jobs:
@@ -47,3 +48,24 @@ func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, dis
 	var stride := 0.0 if planted else absf(sin(PI*distance/22.0))
 	w.draw_set_transform(feet,0,Vector2(-1 if flip else 1,1))
 	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),2-frame.get_height()-roundi(stride+lift)))
+
+const FALLEN := [preload("res://art/battle/fallen_a.png"),preload("res://art/battle/fallen_b.png")]
+const ORDER := ["Ashigaru","Archer","Herbalist","Monk","Scout","Samurai","Sniper","Physician",
+	"Warrior Monk","Shinobi","Kensei","Spymaster","Gunner","Hero"]
+var down: Dictionary = {}
+
+func load_fallen() -> void:
+	for atlas in 2:
+		var image: Image = FALLEN[atlas].get_image()
+		var size := image.get_size()/4
+		for i in 16:
+			var index := atlas*8+i/2
+			if index >= ORDER.size():
+				break
+			var frame := image.get_region(Rect2i(Vector2i(i%4,i/4)*size,size))
+			frame = frame.get_region(frame.get_used_rect())
+			frame.fix_alpha_edges()
+			frame.resize(43,roundi(43.0*frame.get_height()/frame.get_width()),Image.INTERPOLATE_LANCZOS)
+			if i%2 == 0:
+				down[ORDER[index]] = []
+			down[ORDER[index]].append(ImageTexture.create_from_image(frame))
