@@ -1,7 +1,7 @@
 extends Node2D
 
 const Travel = preload("res://travel.gd")
-const ROAD_SECONDS := 1.6
+const WALK_PIXELS_PER_SECOND := 110.0
 const STOP_SECONDS := 0.3
 const LAND = preload("res://art/summer.png")
 const HERO = preload("res://art/samurai.png")
@@ -73,8 +73,10 @@ func _process(delta: float) -> void:
 	if stop_remaining > 0.0:
 		stop_remaining = maxf(0.0, stop_remaining - delta)
 	elif not model.remaining.is_empty():
-		progress = minf(1.0, progress + delta / ROAD_SECONDS)
-		hero = model.road_position(model.current, model.remaining.front(), progress).round()
+		var next: int = model.remaining.front()
+		var length := model.road(model.current, next).get_baked_length()
+		progress = minf(1.0, progress + delta * WALK_PIXELS_PER_SECOND / length)
+		hero = model.road_position(model.current, next, progress).round()
 		if progress >= 1.0:
 			progress = 0.0
 			model.arrive()
