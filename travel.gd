@@ -1,5 +1,9 @@
 extends RefCounted
 
+const MONTHS = [
+	"January", "February", "March", "April", "May", "June",
+	"July", "August", "September", "October", "November", "December",
+]
 const NAMES = [
 	"Kyoto", "Osaka", "Nara", "Ōtsu", "Iga",
 	"Daisetsu", "Kushiro", "Ishikari", "Tsugaru", "",
@@ -155,4 +159,4 @@ func arrive() -> void:
 
 func calendar() -> String:
 	var date := Time.get_date_dict_from_unix_time(Time.get_unix_time_from_datetime_string("1573-06-01T00:00:00") + days * 86400)
-	return "%02d · %02d" % [date.month, date.day]
+	return "%s %d" % [MONTHS[date.month - 1], date.day]

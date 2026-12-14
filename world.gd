@@ -221,5 +221,7 @@ func _draw() -> void:
 	draw_rect(Rect2(630,47,4,250),Color("162e3277"))
 	var scale_y := 250.0 / LAND.get_height()
 	draw_rect(Rect2(630,47 + scroll_y * scale_y,4,VIEW_HEIGHT * scale_y),PAPER)
-	panel(Rect2(10,10,145,32))
-	text_at(10,31,145,"SUMMER   /   "+model.calendar(),13,GOLD)
+	var date_label := "SUMMER   /   " + model.calendar()
+	var width := ceilf(ThemeDB.fallback_font.get_string_size(date_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 24
+	panel(Rect2(10,10,width,32))
+	text_at(10,31,width,date_label,13,GOLD)
