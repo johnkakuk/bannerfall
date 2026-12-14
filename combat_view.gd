@@ -34,7 +34,10 @@ func track(b: RefCounted, delta: float) -> void:
 	var aim := project(b.cursor)
 	if b.mode == "Walking":
 		aim = path_position(b)
-	elif b.mode in ["Forecast","Strike","Impact"]:
+	elif b.mode == "Forecast":
+		# Frame the target above the central selector even along the lower edge.
+		aim.y = (aim.y+17.0)/0.70
+	elif b.mode in ["Strike","Impact"]:
 		aim = aim.lerp(project(b.game.active.pos),0.4)
 	framing = lerpf(framing,-78.0 if b.mode in b.MENUS else 0.0,1.0-exp(-10*delta))
 	focus = focus.lerp(aim,1.0-exp(-10*delta))
@@ -313,6 +316,24 @@ func card(w: Node2D,f: Battle.Fighter,x: int, projected := -1) -> void:
 	else:
 		w.text_at(x+44,318,172,"Speed %d   •   %d EXP" % [u.speed(),u.experience],11)
 
+func confirmation(w: Node2D, choice: int) -> void:
+	for i in 2:
+		var selected := i == choice
+		var x := 240 if selected else 250
+		var y := 146+36*i
+		var fill: Color = w.PAPER if selected else Color("b6d7d8")
+		var box := StyleBoxFlat.new()
+		box.bg_color = fill
+		box.border_color = w.INK
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(16)
+		w.draw_style_box(box,Rect2(x,y,150,32))
+		w.draw_circle(Vector2(x+20,y+16),6,w.INK)
+		w.draw_circle(Vector2(x+20,y+16),4,GOLD if selected else fill)
+		if selected:
+			w.draw_circle(Vector2(x+20,y+16),2,Color("c87124"))
+		w.text_at(x+30,y+22,103,["Do it","Cancel"][i],16,w.INK)
+
 func banner(w: Node2D, text: String) -> void:
 	w.panel(Rect2(119,9,402,32))
 	w.text_at(119,30,402,text,13,GOLD)
@@ -390,8 +411,11 @@ func hud(w: Node2D,b: RefCounted) -> void:
 		elif b.mode == "Forecast":
 			var value := game.amount(b.skill,hovered)
 			var label := "+%d HP" % value if a.member.healing(b.skill)>0 else "%d damage" % value
-			banner(w,"%s    /    %s    /    %d%% hit" % [b.skill,label,game.accuracy(b.skill,hovered)])
-			hint = "J   Execute      K   Change target"
+			confirmation(w,b.choice)
+			w.panel(Rect2(236,257,168,68))
+			w.text_at(236,282,168,b.skill,14,GOLD)
+			w.text_at(236,306,168,"%s   •   %d%% hit" % [label,game.accuracy(b.skill,hovered)],12)
+			hint = "W S   Choose      J   Confirm      K   Back"
 	if b.announcement > 0:
 		banner(w,"Defeat Red Pine House")
 	elif b.feedback != "":

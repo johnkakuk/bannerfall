@@ -78,6 +78,12 @@ func run() -> void:
 	press(KEY_J)
 	press(KEY_J)
 	assert(field.mode == "Forecast")
+	press(KEY_S)
+	assert(field.choice == 1)
+	press(KEY_J)
+	assert(field.mode == "Target" and not field.game.acted)
+	press(KEY_J)
+	assert(field.choice == 0)
 	field.update(0.5)
 	await process_frame
 	press(KEY_K)
@@ -147,6 +153,8 @@ func run() -> void:
 	assert(not world.rival.engaged)
 	# Give the last arrival cue a mixer frame before tearing down the scene.
 	await create_timer(0.35).timeout
+	world.music.stop()
+	await create_timer(0.15).timeout
 	world.queue_free()
 	await process_frame
 	print("Play tests passed")

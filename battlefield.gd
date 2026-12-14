@@ -225,9 +225,14 @@ func confirm() -> void:
 			target = game.at(cursor)
 			if game.valid(skill,target):
 				mode = "Forecast"
+				choice = 0
 			else:
 				feedback = "Choose a highlighted unit"
-		"Forecast": windup()
+		"Forecast":
+			if choice == 0:
+				windup()
+			else:
+				cancel()
 		"Facing":
 			game.active.facing = pending_facing
 			next()
@@ -262,6 +267,10 @@ func handle(event: InputEvent) -> bool:
 		if mode == "Formation" and formation_pick == null:
 			menu()
 			announcement = 1.5
+	elif mode == "Forecast":
+		if event.is_action_pressed("north") or event.is_action_pressed("south"):
+			choice = 1-choice
+			sound.emit("move")
 	elif mode in MENUS:
 		var direction := int(event.is_action_pressed("south"))-int(event.is_action_pressed("north"))
 		if direction:
