@@ -19,13 +19,33 @@ func _init() -> void:
 			max_bend = maxf(max_bend, pos.distance_to(straight))
 		assert(max_bend > 5.0)
 	assert(world.calendar() == "1573 · 06 · 01")
-	for i in range(5):
-		for j in range(5):
+	# Compute independent shortest distances for every pair.
+	var n := Travel.POINTS.size()
+	var distances := []
+	for i in range(n):
+		var row := []
+		for j in range(n):
+			row.append(0 if i == j else (1 if j in world.adjacent(i) else n))
+		distances.append(row)
+	for k in range(n):
+		for i in range(n):
+			for j in range(n):
+				distances[i][j] = mini(distances[i][j], distances[i][k] + distances[k][j])
+	for i in range(n):
+		var reachable := []
+		for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			world.cursor = i
+			world.navigate(direction)
+			reachable.append(world.cursor)
+		for neighbor in world.adjacent(i):
+			assert(neighbor in reachable)
+		for j in range(n):
 			world.current = i
 			world.cursor = j
 			var before := world.days
 			world.depart()
-			var expected := 0 if i == j else (1 if j in world.adjacent(i) else 2)
+			var expected: int = distances[i][j]
+			assert(expected < n)
 			assert(world.remaining.size() == expected)
 			while not world.remaining.is_empty():
 				assert(world.remaining.front() in world.adjacent(world.current))

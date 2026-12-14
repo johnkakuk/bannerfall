@@ -13,7 +13,7 @@ Travel between towns, hear rumors and accept work at a pub, choose a fighting pa
 
 ### Map and time
 
-The full map follows Japan's shape. Unlock new locations progressively and let the player choose among valid sites so campaigns vary. The balance between fixed historical towns and movable locations is open. In the MVP, five towns have fixed positions on a regional map.
+The full map follows Japan's shape. Unlock new locations progressively and let the player choose among valid sites so campaigns vary. The balance between fixed historical towns and movable locations is open. The playable map is a stylized vertical Japan scroll with muted colors and enlarged Kansai. Its 28 fixed destinations include seven towns, four forests, four plains, four mountain sites, four river sites and five unmarked blue dots. All sites of a given type share art. Blue dots are travel stops. Placement rules remain open.
 
 Selecting a destination computes a shortest route. Each completed road advances one day. After clan wars unlock, rival avatars sometimes emerge from uncontrolled locations and travel on that same clock. Simultaneous arrival at a location triggers battle. Crossing on a road has no agreed encounter rule.
 
@@ -66,13 +66,13 @@ Track the job credited for mastery separately from the displayed skill set. Monk
 
 ## Presentation and controls
 
-Aim for the warmth of a handheld RPG with larger modern graphics. Target 16:9 at 1280×720 with a provisional 640×360 pixel grid and nearest-neighbor integer scaling. Start with lush summer greens, bright paddies, wooded hills, turquoise water, tiled roofs and small ambient movements. Plan for three to seven variants per season later. Keep terrain rules independent of seasonal art.
+Aim for the warmth of a handheld RPG with larger modern graphics. Target 16:9 at 1280×720 with a provisional 640×360 pixel grid and nearest-neighbor integer scaling. Use restrained parchment colors for the atlas, with green and ochre land, blue water and red roads. Plan for three to seven variants per season later. Keep terrain rules independent of seasonal art.
 
 | Action | Keyboard | Controller intent |
 |---|---|---|
 | Navigate | W A S D | D-pad |
 | Confirm / cancel | J / K | A / B |
-| Previous / next | Q / E | L / R |
+| Scroll map north / south | Q / E | L / R |
 | Start / select | Return / right Shift | Start / Select |
 
 John plays exclusively by keyboard. Design around the ten handheld inputs. Rebinding and controller support come later. Mouse selection can supplement keyboard navigation. See [Development](DEVELOPMENT.md) for the implemented subset.

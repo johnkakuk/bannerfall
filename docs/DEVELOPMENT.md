@@ -20,15 +20,15 @@ git log -5 --oneline --graph
 
 ## Scope and architecture
 
-The initial loop runs on a static, schematic Kansai map. Select Kyoto, Osaka, Nara, Ōtsu or Iga, confirm the shortest journey and watch the calendar advance. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
+The 640×1440 Japan atlas scrolls only vertically. Hold Q/E, scroll the wheel or hover at the top/bottom edge to browse. WASD recenters on the selected stop, K returns to the avatar, and travel follows the avatar. The HUD stays fixed. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
 
 | File | Responsibility |
 |---|---|
 | project.godot | Godot 4.3+ target, GL Compatibility, 640×360 viewport, 1280×720 window and integer scaling |
 | world.tscn / world.gd | Node2D scene, named input bindings, prompt, traversal animation, map drawing, UI and audio |
-| travel.gd | RefCounted model, five town indices, six undirected roads, directional selection, breadth-first search and calendar |
+| travel.gd | RefCounted model, 28 location indices, 38 undirected links, directional selection, breadth-first search and calendar |
 | tests/check.py | Independent static checks of keyboard reachability, graph coverage and asset formats |
-| tests/travel_test.gd | Godot model assertions for all ordered town pairs, daily increments and June rollover |
+| tests/travel_test.gd | Godot model assertions for all 784 ordered location pairs, daily increments and June rollover |
 
 The cursor can move through several towns before departure. Its path is independent of the route taken. A route excludes its origin. The avatar walks at 110 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Input stays locked through these pauses and unlocks immediately at the destination. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
 
@@ -36,7 +36,7 @@ The cursor can move through several towns before departure. Its path is independ
 
 Godot 4.3 stable (77dcf97d8) was verified on Apple Silicon at /Applications/Godot.app/Contents/MacOS/Godot. Substitute that path for godot below. The Python checks, import, travel assertions, headless startup and windowed keyboard simulation passed. Both headless and windowed runs originally reported summer.wav still in use on exit. The world now stops both players and waits 80 ms on scene exit for the audio mixer to release them. Check the logs as well as the exit code when testing other audio devices.
 
-Each road uses a single Curve2D through the intermediate map coordinates in travel.gd BENDS. Enter bends from the lower town index to the higher. The road drawing, route highlights and avatar share the baked curve. Reverse trips sample it backwards. The travel test checks endpoints, bends and alignment in both directions on all six roads. When adjusting terrain, check the road crossings and town labels in the running scene.
+Each road uses a single Curve2D through the intermediate map coordinates in travel.gd BENDS. Enter bends from the lower town index to the higher. The road drawing, route highlights and avatar share the baked curve. Reverse trips sample it backwards. The travel test checks endpoints, bends and alignment in both directions on all 38 links. When adjusting terrain, check the road crossings and town labels in the running scene.
 
 ```sh
 python3 tests/check.py
@@ -47,19 +47,21 @@ godot --headless --quit-after 120
 godot --path .
 ```
 
-Inspect output for script or import errors. The model test should print “Travel tests passed”. Its two-road maximum is specific to the starter graph. Update both tests when the map expands.
+Inspect output for script or import errors. The model test should print “Travel tests passed”. The test compares routes to independently computed shortest distances. Update both tests when the map expands.
 
 1. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
 2. Press D twice to select Iga via Ōtsu. Expect two days. J opens the prompt. K cancels without moving. Another K returns selection to Kyoto.
-3. Press A, D, D to reach Iga via Osaka and Nara with the cursor. The route should still cost two days. J twice departs. Check the brief idle stop at Nara on June 2. Kyoto to Nara should take about 1.52 seconds and Nara to Iga about 1.86 seconds. Confirm the two daily increments and arrival in Iga on June 3.
+3. Press A, D, D to reach Iga via Osaka and Nara with the cursor. The route should still cost two days. J twice departs. Check the brief idle stop at Nara on June 2. Confirm the two daily increments and arrival in Iga on June 3.
 4. Return via W then A and confirm twice. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
-5. Confirm water, cursor and sprite animation, readable labels, four sound cues and music repeating at the track end (24 seconds for the fallback). Check for clipping and input errors at 1280×720.
+5. Confirm cursor and sprite animation, readable labels, four sound cues and music repeating at the track end (24 seconds for the fallback). Check for clipping and input errors at 1280×720.
+
+6. Scroll to both ends with Q/E and the mouse. Check the fixed HUD and vertical limits. Press K to return to Kyoto, W to select an unmarked blue dot, and J twice to travel. Check the camera follows the avatar. Test a multi-island trip as well.
 
 ## Replaceable assets
 
-- art/summer.png is 640×360. Keep landmarks aligned with travel.gd points. Roads, labels, cursor and panels are drawn in code. A redesigned geography requires updating coordinates.
-- art/kyoto.png, osaka.png, nara.png, otsu.png and iga.png are 48×48 with anchor (24,39). Keep the icon array aligned with town indices.
+- art/atlas.py uses Pillow to regenerate japan.png (640×1440) and terrain.png (five 48×48 frames in forest, mountain, plains, river, blank order). Run it only to replace these files. All towns use art/kyoto.png. All icons anchor at (24,39). The older summer background and individual town variants are retained as source assets.
+- Keep travel.gd NAMES, TYPES and POINTS aligned. CROSSINGS identifies the links to render as dashed blue routes. Named sites have labels. Empty names render as blue markers and use “Unmarked site” in prompts.
 - art/samurai.png contains four horizontal 24×32 frames. Frame zero is idle. Preserve the layout for a drop-in swap.
 - audio/summer.wav is the original fallback. The four cues are move, confirm, cancel and arrival. Optional local audio/overworld.ogg takes priority after import.
-- The [Epidemic Sound candidate](https://www.epidemicsound.com/music/tracks/a31f4d05-1ab7-3915-92ed-d69b460ad449/) is “Parks of Kyoto” by Sight of Wonders. The full mix was tested as a local override (122.9 seconds). Game distribution rights have not been verified. Git ignores the override, but exports may still include it.
+- The [Epidemic Sound candidate](https://www.epidemicsound.com/music/tracks/a31f4d05-1ab7-3915-92ed-d69b460ad449/) is “Parks of Kyoto” by Sight of Wonders. The full mix was tested as a local override (122.9 seconds). John reports commercial use rights for the catalog and intends personal use only. Use Epidemic Sound for future music selections. Keep recordings local and out of Git. Git ignores the override, but exports may still include it.
 - Running art/build.py or audio/build.py from its own directory overwrites placeholders. The art generator uses Pillow. Neither generator is required to run the game.
