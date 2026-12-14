@@ -39,7 +39,7 @@ func walk(tangent: Vector2, pixels: float) -> void:
 		facing = posmod(roundi(tangent.angle() / (PI / 4)), 8)
 	distance += pixels
 
-func draw(canvas: Node2D, feet: Vector2, elapsed: float) -> void:
+func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE) -> void:
 	var walking := distance > 0.0
 	var row: int = ROWS[facing]
 	var phase := distance / STEP_PIXELS
@@ -51,4 +51,4 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float) -> void:
 	var flip := facing in [3, 4, 5] or (facing == 6 and pose == 2)
 	canvas.draw_set_transform(feet, 0, Vector2(-1 if flip else 1, 1))
 	var foot_y := roundf((BASELINES[row][pose] - ROW_Y[row]) * float(FRAME_SIZE.y) / CELL_SIZE.y)
-	canvas.draw_texture(frames[row * 3 + pose], Vector2(-18, 4 - foot_y - lift))
+	canvas.draw_texture(frames[row * 3 + pose], Vector2(-18, 4 - foot_y - lift), tint)
