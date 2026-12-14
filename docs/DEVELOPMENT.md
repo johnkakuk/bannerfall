@@ -20,7 +20,7 @@ git log -5 --oneline --graph
 
 ## Scope and architecture
 
-The 640×1440 Japan atlas scrolls only vertically. Hold Q/E, scroll the wheel or hover at the top/bottom edge to browse. WASD recenters on the selected stop, K returns to the avatar, and travel follows the avatar. The HUD stays fixed. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
+The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD recenters on the selected stop, K returns to the avatar, and travel follows the avatar. The HUD stays fixed. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
 
 | File | Responsibility |
 |---|---|
@@ -55,7 +55,7 @@ Inspect output for script or import errors. The model test should print “Trave
 4. Return via W then A and confirm twice. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
 5. Confirm cursor and sprite animation, readable labels, four sound cues and music repeating at the track end (24 seconds for the fallback). Check for clipping and input errors at 1280×720.
 
-6. Scroll to both ends with Q/E and the mouse. Check the fixed HUD and vertical limits. Press K to return to Kyoto, W to select an unmarked blue dot, and J twice to travel. Check the camera follows the avatar. Test a multi-island trip as well.
+6. Scroll to both ends with Q/E. Confirm mouse clicks, wheel and edge motion have no effect. Check the tantō hovers above both named locations and blue dots. Check the fixed HUD and vertical limits. Press K to return to Kyoto, W to select an unmarked blue dot, and J twice to travel. Check the camera follows the avatar. Test a multi-island trip as well.
 
 ## Replaceable assets
 

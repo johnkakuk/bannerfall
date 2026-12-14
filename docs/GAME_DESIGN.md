@@ -75,4 +75,4 @@ Aim for the warmth of a handheld RPG with larger modern graphics. Target 16:9 at
 | Scroll map north / south | Q / E | L / R |
 | Start / select | Return / right Shift | Start / Select |
 
-John plays exclusively by keyboard. Design around the ten handheld inputs. Rebinding and controller support come later. Mouse selection can supplement keyboard navigation. See [Development](DEVELOPMENT.md) for the implemented subset.
+John plays exclusively by keyboard. Design around the ten handheld inputs. Rebinding and controller support come later. The map ignores mouse input. A downward-pointing tantō marks the keyboard selection. See [Development](DEVELOPMENT.md) for the implemented subset.

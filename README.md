@@ -2,7 +2,7 @@
 
 ## Overworld MVP
 
-Import project.godot in Godot 4.3+ and run the main scene. WASD selects adjacent locations. Hold Q/E to scroll north/south, use the wheel, or move the pointer to the top or bottom edge. K returns to the avatar when browsing. J previews a journey and J again departs. K cancels the prompt or returns the cursor to your current town. Starting in Kyoto, press A, D, D to preview Osaka → Nara → Iga selections. The actual route travels two roads from Kyoto by shortest path. Travel follows each curve at a steady speed, with a short stop at intermediate towns. Each completed road costs one day. The summer region stays green regardless of date.
+Import project.godot in Godot 4.3+ and run the main scene. WASD selects adjacent locations. Hold Q/E to scroll north or south. The downward-pointing tantō marks the selected location. K returns to the avatar when browsing. J previews a journey and J again departs. K cancels the prompt or returns the cursor to your current town. Starting in Kyoto, press A, D, D to preview Osaka → Nara → Iga selections. The actual route travels two roads from Kyoto by shortest path. Travel follows each curve at a steady speed, with a short stop at intermediate towns. Each completed road costs one day. The summer region stays green regardless of date.
 
 The 640×1440 Japan map scrolls vertically behind a fixed 640×360 view. Its 28 stops include seven towns, four each of forests, mountains, plains and rivers, and five unmarked blue dots. All are travel destinations. Dashed blue crossings connect islands. See the development notes for sprite sizes and map generation.
 
