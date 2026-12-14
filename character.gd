@@ -23,6 +23,7 @@ var rng: RandomNumberGenerator
 func _init(member_name: String, profession: String, random: RandomNumberGenerator) -> void:
 	title = member_name
 	job = profession
+	equipment = KITS[job].keys()[0]
 	rng = random
 	var base: Vector4i = PROFILES[job]
 	strength = base.x + rng.randi_range(-1, 1)
@@ -96,5 +97,59 @@ func missing(target: String, events: Array) -> String:
 func change_job(target: String, events: Array) -> bool:
 	if not missing(target, events).is_empty():
 		return false
+	if job != target:
+		equipment = KITS[target].keys()[0]
 	job = target
 	return true
+
+# Each job supplies a choice of teaching items. Each item teaches one technique.
+const KITS := {
+	"Ashigaru": {"Iron sash":"Shove", "Oak crest":"Heavy blow"},
+	"Archer": {"Reed charm":"Long shot", "Hawk crest":"Sure shot"},
+	"Herbalist": {"Herb pouch":"Poultice", "Silk roll":"Revive"},
+	"Monk": {"Prayer beads":"Palm strike", "Cotton wrap":"Mend"},
+	"Scout": {"Soft boots":"Rush", "Fox mask":"Steal"},
+	"Samurai": {"Crane crest":"Cleave", "Sun sash":"Resolve"},
+	"Sniper": {"Falcon hood":"Far sight", "Kite crest":"Pierce"},
+	"Physician": {"Remedy box":"Treatment", "White robe":"Resuscitate"},
+	"Warrior Monk": {"Temple cord":"Mountain fist", "Bronze bell":"Renew"},
+	"Shinobi": {"Night hood":"Twin strike", "Crow cloak":"Ambush"},
+	"Kensei": {"Dawn crest":"Sunrise", "Moon sash":"Moonfall"},
+	"Spymaster": {"Raven mask":"Shadow", "Black seal":"Extort"},
+	"Gunner": {"Red sash":"Volley", "Brass crest":"Deadeye"}
+}
+const AP_COST := 100
+var equipment := ""
+var progress: Dictionary = {}
+var secondary := ""
+
+func equip(item: String) -> bool:
+	if item not in KITS[job]:
+		return false
+	equipment = item
+	return true
+
+func technique() -> String:
+	return KITS[job][equipment]
+
+func select_secondary(skill: String) -> bool:
+	if skill != "" and skill not in mastered:
+		return false
+	secondary = skill
+	return true
+
+func gain_ap(amount: int) -> void:
+	var skill := technique()
+	if skill in mastered or amount <= 0:
+		return
+	var earned := roundi(amount * (1.0 + intelligence * 0.05))
+	progress[skill] = mini(AP_COST, progress.get(skill, 0) + earned)
+	if progress[skill] == AP_COST:
+		mastered[skill] = job
+
+func healing(skill: String) -> int:
+	match skill:
+		"Treatment", "Resuscitate": return 12 + intelligence * 4
+		"Poultice", "Revive": return 8 + intelligence * 3
+		"Mend", "Renew": return 6 + intelligence * 2
+	return 0

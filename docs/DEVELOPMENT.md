@@ -74,3 +74,4 @@ Inspect output for script or import errors. The model test should print “Trave
 
 Run `godot --headless --script tests/character_test.gd`. Starting attributes vary by one around job profiles. Each 100 EXP grants three weighted attribute rolls in the active job. Levels are uncapped. All formulas are provisional.
 Job gates count distinct mastered techniques by teaching job. Tier III also checks campaign events supplied by the caller.
+Each job offers two reusable teaching items. Equip one and optionally pair its technique with any one mastered technique. Partial progress persists. Intelligence adds 5% AP per point and scales healing.
