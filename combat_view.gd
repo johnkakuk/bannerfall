@@ -238,9 +238,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_line(flag+Vector2(-4,5),flag+Vector2(5,5),w.PAPER,2)
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
 	if f.member == w.house.roster[0]:
-		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump,true,planted)
+		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump,true,planted,b.mode in ["Strike","Impact"])
 	else:
-		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,planted)
+		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,planted,b.mode in ["Strike","Impact"])
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	w.draw_rect(Rect2(p.x-14,p.y+4,maxf(1.0,28.0*f.hp/f.member.max_hp()),3),RED if f.enemy else BLUE)
