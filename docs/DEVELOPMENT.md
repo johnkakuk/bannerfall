@@ -20,17 +20,17 @@ git log -5 --oneline --graph
 
 ## Scope and architecture
 
-The 640×1440 Japan atlas scrolls only vertically. Hold Q/E, scroll the wheel or hover at the top/bottom edge to browse. WASD recenters on the selected stop, K returns to the avatar, and travel follows the avatar. The HUD stays fixed. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
+The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD moves the caret freely and scrolls the map near the vertical edges, K returns to the avatar, and travel follows the avatar. The HUD stays fixed. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
 
 | File | Responsibility |
 |---|---|
 | project.godot | Godot 4.3+ target, GL Compatibility, 640×360 viewport, 1280×720 window and integer scaling |
 | world.tscn / world.gd | Node2D scene, named input bindings, prompt, traversal animation, map drawing, UI and audio |
-| travel.gd | RefCounted model, 28 location indices, 38 undirected links, directional selection, breadth-first search and calendar |
-| tests/check.py | Independent static checks of keyboard reachability, graph coverage and asset formats |
+| travel.gd | RefCounted model, 28 location indices, 38 undirected links, nearby marker detection, breadth-first search and calendar |
+| tests/check.py | Independent static checks of map bounds, graph connectivity and asset formats |
 | tests/travel_test.gd | Godot model assertions for all 784 ordered location pairs, daily increments and June rollover |
 
-The cursor can move through several towns before departure. Its path is independent of the route taken. A route excludes its origin. The avatar walks at 110 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Input stays locked through these pauses and unlocks immediately at the destination. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
+The caret moves at 178 map pixels per second. Within 28 pixels of a marker it steers slightly sideways on approach and settles on release. A cursor index of -1 means open space. No route is shown there and J is inactive. Its path is independent of the route taken. A route excludes its origin. The avatar walks at 110 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Input stays locked through these pauses and unlocks immediately at the destination. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
 
 ## Verification
 
@@ -50,12 +50,12 @@ godot --path .
 Inspect output for script or import errors. The model test should print “Travel tests passed”. The test compares routes to independently computed shortest distances. Update both tests when the map expands.
 
 1. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
-2. Press D twice to select Iga via Ōtsu. Expect two days. J opens the prompt. K cancels without moving. Another K returns selection to Kyoto.
-3. Press A, D, D to reach Iga via Osaka and Nara with the cursor. The route should still cost two days. J twice departs. Check the brief idle stop at Nara on June 2. Confirm the two daily increments and arrival in Iga on June 3.
-4. Return via W then A and confirm twice. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
+2. Hold D toward Ōtsu. Check the caret passes fully through it if held and settles if released nearby. Press K and move southeast to Iga. Expect two days. J opens the prompt. K cancels without moving. Another K returns selection to Kyoto.
+3. Move the caret through Osaka and Nara to Iga. Check J has no effect between locations. The route should still cost two days. J twice departs. Check the brief idle stop at Nara on June 2. Confirm the two daily increments and arrival in Iga on June 3.
+4. Move northwest to Kyoto and confirm twice. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
 5. Confirm cursor and sprite animation, readable labels, four sound cues and music repeating at the track end (24 seconds for the fallback). Check for clipping and input errors at 1280×720.
 
-6. Scroll to both ends with Q/E and the mouse. Check the fixed HUD and vertical limits. Press K to return to Kyoto, W to select an unmarked blue dot, and J twice to travel. Check the camera follows the avatar. Test a multi-island trip as well.
+6. Scroll to both ends with Q/E. Confirm mouse clicks, wheel and edge motion have no effect. Check the tantō hovers above both named locations and blue dots. Check the fixed HUD and vertical limits. Press K to return to Kyoto, move slightly left and north to an unmarked blue dot, and J twice to travel. Check the camera follows the avatar. Test a multi-island trip as well.
 
 ## Replaceable assets
 

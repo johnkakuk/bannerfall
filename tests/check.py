@@ -1,6 +1,6 @@
 """Independent graph and asset checks without the editor."""
 from pathlib import Path
-import re,ast,math,wave,struct
+import re,ast,wave,struct
 source=Path('travel.gd').read_text()
 def data(key):
  return ast.literal_eval(re.search('const '+key+r' = (\[.*?^\])',source,re.S|re.M)[1].replace('Vector2',''))
@@ -11,19 +11,10 @@ assert all(36<=x<=604 and 55<=y<=1408 for x,y in points)
 assert len(set(points))==count
 assert len(set(map(tuple,roads)))==len(roads)
 assert all(0<=a<b<count for a,b in roads)
-links=[]
-for i,(x,y) in enumerate(points):
- adj=[a+b-i for a,b in roads if i in (a,b)]
- available=set()
- for u,v in [(1,0),(-1,0),(0,1),(0,-1)]:
-  best=0;choice=i
-  for j in adj:
-   dx,dy=points[j][0]-x,points[j][1]-y
-   score=(u*dx+v*dy)/math.hypot(dx,dy)
-   if score>best:choice=j;best=score
-  available.add(choice)
- assert set(adj)<=available,(i,adj,available)
- links.append(available)
+links=[set() for _ in points]
+for a,b in roads:
+ links[a].add(b)
+ links[b].add(a)
 for origin in range(count):
  seen={origin}
  stack=[origin]
@@ -37,4 +28,4 @@ for asset in Path('art').glob('*.png'):
  assert struct.unpack('>II',asset.read_bytes()[16:24])==expected
 for name in ['summer','arrival','move','confirm','cancel']:
  with wave.open('audio/'+name+'.wav') as f:assert f.getnframes()>0
-print(f'{count} locations, {count**2} pairs, direct keyboard edges and asset formats passed')
+print(f'{count} locations, {count**2} pairs, graph connectivity and asset formats passed')

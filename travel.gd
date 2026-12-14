@@ -128,19 +128,25 @@ func route(start: int, goal: int) -> Array:
 				queue.append(path + [neighbor])
 	return []
 
-func navigate(direction: Vector2) -> void:
-	var best := 0.0
-	var choice := cursor
-	for neighbor in adjacent(cursor):
-		var delta: Vector2 = POINTS[neighbor] - POINTS[cursor]
-		var score := direction.dot(delta.normalized())
-		if score > best:
-			best = score
-			choice = neighbor
-	cursor = choice
+func caret_anchor(index: int) -> Vector2:
+	var height := 10 if TYPES[index] == "blank" else 21
+	if index == current:
+		height = 35
+	return POINTS[index] - Vector2(0, height)
+
+func nearby_location(position: Vector2) -> int:
+	var nearest := -1
+	var best := 28.0 * 28.0
+	for i in range(POINTS.size()):
+		var distance := position.distance_squared_to(caret_anchor(i))
+		if distance < best:
+			best = distance
+			nearest = i
+	return nearest
 
 func depart() -> void:
-	remaining = route(current, cursor)
+	if cursor >= 0:
+		remaining = route(current, cursor)
 
 func arrive() -> void:
 	if not remaining.is_empty():
