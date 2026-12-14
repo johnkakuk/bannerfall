@@ -32,6 +32,13 @@ func _ready() -> void:
 	music.finished.connect(music.play.bind(0.0))
 	music.play()
 
+func _exit_tree() -> void:
+	music.stop()
+	sound.stop()
+	# Godot releases stopped streams on subsequent audio mixes. At shutdown
+	# there are no more scene frames to give the mixer that time.
+	OS.delay_msec(80)
+
 func cue(id: String) -> void:
 	sound.stream = load("res://audio/%s.wav" % id)
 	sound.play()
