@@ -107,8 +107,11 @@ Humans only. No judges, laws, law cards or fantasy monsters. Historically approp
 | Attack | Strength, Agility and Dexterity |
 | Defense | Strength and Agility |
 | Ability mastery rate | Intelligence |
+| Effectiveness of selected abilities, including healing | Intelligence |
 
-Speed determines how often a retainer acts. Agility also influences movement, and Dexterity influences technical skills and stealing. Exact weights, growth rates and turn scheduling remain open. Intelligence helps retainers learn abilities. Its effect on individual techniques is still a proposal. For example, an Herbalist with 10 Intelligence could restore more HP than one with 5.
+Speed determines how often a retainer acts. Agility also influences movement, and Dexterity influences technical skills and stealing. Exact weights, growth rates and turn scheduling remain open.
+
+Higher Intelligence speeds up mastery of all abilities. It also makes certain abilities more effective. For example, with the same equipment and healing technique, an Herbalist with 10 Intelligence restores more HP than one with 5. Decide whether and how much Intelligence affects each technique’s effectiveness when designing it. The house’s Medicine stat governs recovery time after a KO.
 
 ### Progression and replay
 
