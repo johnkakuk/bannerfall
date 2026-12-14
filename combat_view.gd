@@ -163,7 +163,6 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var tint := RED if f.enemy else BLUE
 	var jump := 0.0
 	var marching: bool = f.hp > 0 and b.mode not in ["Strike","Impact","Results"]
-	var planted: bool = not (active and b.mode == "Walking")
 	sprite.distance = sprite.cycle(w.elapsed + f.pos.x*0.19 + f.pos.y*0.07,false) if marching else 0.0
 	if active and b.mode == "Walking":
 		p = path_position(b)+offset
@@ -240,9 +239,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_line(flag+Vector2(-4,5),flag+Vector2(5,5),w.PAPER,2)
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
 	if f.member == w.house.roster[0]:
-		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump,true,planted,b.mode in ["Strike","Impact"])
+		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump,true,b.mode in ["Strike","Impact"])
 	else:
-		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,planted,b.mode in ["Strike","Impact"])
+		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,b.mode in ["Strike","Impact"])
 	w.draw_set_transform(Vector2.ZERO)
 	if active and b.mode in ["Strike","Impact"]:
 		var chest := p-Vector2(0,21)

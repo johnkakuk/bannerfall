@@ -24,6 +24,7 @@ const MARCH_SECONDS := 0.80
 static func cycle(time: float, moving: bool) -> float:
 	return fposmod(time / (STRIDE_SECONDS if moving else MARCH_SECONDS),1.0) * 44.0 + 0.001
 
+var march := {}
 var frames: Array[Texture2D] = []
 var facing := 2 # E, SE, S, SW, W, NW, N, NE
 var distance := 0.0
@@ -42,15 +43,36 @@ func _init() -> void:
 			frame.resize(FRAME_SIZE.x, FRAME_SIZE.y, Image.INTERPOLATE_LANCZOS)
 			frames.append(ImageTexture.create_from_image(frame))
 
+	for row in [1,2,3]:
+		var layers: Array[Image] = []
+		for i in [0,2,3,1]:
+			var image := frames[row*COLUMN_X.size()+i].get_image()
+			var line := baseline(row,i)
+			layers.append(image.get_region(Rect2i(0,line-46,36,46)))
+		if row == 2:
+			# In profile both contacts show separated feet.
+			# Both source strides lead with the same sleeve. Reverse the
+			# second torso and legs while keeping the face pointed ahead.
+			layers[3].flip_x()
+			march[row] = []
+			for stride in [layers[1],layers[3]]:
+				var cel := Image.create(48,48,false,Image.FORMAT_RGBA8)
+				Gait.layer(cel,stride,18,46,Vector2i(0,-2))
+				Gait.layer(cel,layers[0],0,20,Vector2i(0,2))
+				march[row].append(ImageTexture.create_from_image(cel))
+		else:
+			march[row] = Gait.contacts(layers[0],layers[1],layers[2],row == 3,layers[3])
+
+static func baseline(row: int, pose: int) -> int:
+	return roundi((BASELINES[row][pose]-ROW_Y[row])*float(FRAME_SIZE.y)/CELL_SIZE.y)
+
 func walk(tangent: Vector2, pixels: float) -> void:
 	# A small angular dead band keeps a nearly diagonal road from flickering.
 	if distance == 0.0 or absf(angle_difference(facing * PI / 4, tangent.angle())) > deg_to_rad(27):
 		facing = posmod(roundi(tangent.angle() / (PI / 4)), 8)
 	distance += pixels
 
-func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, planted := false, attacking := false) -> void:
-	if not combat:
-		planted = distance == 0
+func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, attacking := false) -> void:
 	var travel := distance if combat else cycle(elapsed,distance>0)
 	var row: int = ROWS[facing]
 	var pose := Gait.pose(travel,attacking)
@@ -63,10 +85,10 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 		pose = 3
 		flip = true
 	canvas.draw_set_transform(feet, 0, Vector2(-1 if flip else 1, 1))
-	var foot_y := roundf((BASELINES[row][pose] - ROW_Y[row]) * float(FRAME_SIZE.y) / CELL_SIZE.y)
+	if pose >= 3 and march.has(row):
+		canvas.draw_texture(march[row][pose-3],Vector2(-24,-44-jump),tint)
+		return
+	var foot_y := baseline(row,pose)
 	var frame := frames[row * COLUMN_X.size() + pose]
 	var origin := Vector2(-18,(3 if combat else 4)-foot_y-lift-jump)
-	if pose == 4 and row in [1,2,3]:
-		Gait.compact_step(canvas,frame,origin,int(foot_y),row == 3,planted,tint)
-	else:
-		canvas.draw_texture(frame,origin,tint)
+	canvas.draw_texture(frame,origin,tint)
