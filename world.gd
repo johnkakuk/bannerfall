@@ -26,6 +26,8 @@ const GOLD = Color("ffdc79")
 const PAPER = Color("fff6d8")
 var land: Texture2D
 var icons: Dictionary = {}
+const Deployment = preload("res://deployment.gd")
+var deployment: Deployment
 var rival := preload("res://rival.gd").new()
 var house := preload("res://house.gd").new()
 var roster := preload("res://roster.gd").new(house)
@@ -112,8 +114,17 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
 		return
-	if rival.engaged:
+	if deployment != null:
 		if event.is_action_pressed("back"):
+			deployment = null
+		else:
+			deployment.handle(event)
+		return
+	if rival.engaged:
+		if event.is_action_pressed("accept_trip") and rival.timer >= 0.6:
+			var cap := 6 if Travel.TYPES[model.current] in ["town","plains"] else 4
+			deployment = Deployment.new(house, model.days, cap)
+		elif event.is_action_pressed("back"):
 			rival.clear()
 		return
 	if roster.opened:
@@ -291,3 +302,5 @@ func _draw() -> void:
 	rival.draw(self,scroll)
 	if roster.opened:
 		roster.draw(self)
+	if deployment != null:
+		deployment.draw(self)

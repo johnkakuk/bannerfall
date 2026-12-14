@@ -31,6 +31,16 @@ func run() -> void:
 	assert(world.rival.engaged and world.model.days == 1 and world.model.remaining.is_empty())
 	world._process(0.8)
 	await process_frame
+	world.house.injured[world.house.roster[0]] = 1
+	press(KEY_J)
+	await process_frame
+	assert(world.deployment.team.size() == 5)
+	press(KEY_J)
+	assert(world.deployment.team.size() == 5)
+	press(KEY_S)
+	press(KEY_J)
+	assert(world.deployment.team.size() == 4)
+	press(KEY_K)
 	press(KEY_K)
 	assert(not world.rival.engaged)
 	print("Play tests passed")
