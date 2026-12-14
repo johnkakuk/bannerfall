@@ -24,7 +24,7 @@ for origin in range(count):
    stack.append(neighbor)
  assert len(seen)==count,origin
 for asset in Path('art').glob('*.png'):
- expected={'japan':(640,1440),'terrain':(240,48),'summer':(640,360),'samurai':(96,32)}.get(asset.stem,(48,48))
+ expected={'retainer':(1024,1536),'japan':(640,1440),'terrain':(240,48),'summer':(640,360),'samurai':(96,32)}.get(asset.stem,(48,48))
  assert struct.unpack('>II',asset.read_bytes()[16:24])==expected
 for name in ['summer','arrival','move','confirm','cancel']:
  with wave.open('audio/'+name+'.wav') as f:assert f.getnframes()>0

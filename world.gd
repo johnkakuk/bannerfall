@@ -4,7 +4,7 @@ const Travel = preload("res://travel.gd")
 const WALK_PIXELS_PER_SECOND := 137.5
 const STOP_SECONDS := 0.3
 const LAND = preload("res://art/japan.png")
-const HERO = preload("res://art/samurai.png")
+const Retainer = preload("res://retainer.gd")
 const TOWN = preload("res://art/kyoto.png")
 const TERRAIN = preload("res://art/terrain.png")
 const FRAMES = {"forest":0, "mountain":1, "plains":2, "river":3, "blank":4}
@@ -16,6 +16,7 @@ const INK = Color("162e32")
 const GOLD = Color("ffdc79")
 const PAPER = Color("fff6d8")
 var model := Travel.new()
+var retainer := Retainer.new()
 var caret := model.caret_anchor(model.current)
 var departure: Tween
 var impact := 0.0
@@ -137,10 +138,16 @@ func _process(delta: float) -> void:
 	elif not model.remaining.is_empty():
 		var next: int = model.remaining.front()
 		var length := model.road(model.current, next).get_baked_length()
+		var previous := progress
 		progress = minf(1.0, progress + delta * WALK_PIXELS_PER_SECOND / length)
+		var span := 8.0 / length
+		var behind := model.road_position(model.current, next, maxf(0.0, progress - span))
+		var ahead := model.road_position(model.current, next, minf(1.0, progress + span))
+		retainer.walk(ahead - behind, (progress - previous) * length)
 		hero = model.road_position(model.current, next, progress).round()
 		if progress >= 1.0:
 			progress = 0.0
+			retainer.distance = 0.0
 			model.arrive()
 			if model.remaining.is_empty():
 				caret = model.caret_anchor(model.current)
@@ -217,18 +224,15 @@ func _draw() -> void:
 			draw_rect(Rect2(p + Vector2(-34,8),Vector2(68,18)),INK)
 			text_at(p.x-34,p.y+22,68,Travel.NAMES[i],12,GOLD if model.cursor==i else PAPER)
 	var traveling := not model.remaining.is_empty()
-	var walking := traveling and stop_remaining <= 0.0
-	var frame := int(elapsed*8) % 4 if walking else 0
-	var offset := Vector2(-12,-29)
-	if not walking:
-		offset.y += roundf(sin(elapsed*3))
-	draw_texture_rect_region(HERO,Rect2(hero+offset, Vector2(24,32)),Rect2(frame*24,0,24,32))
+	var scroll := Vector2(0, roundf(scroll_y))
+	retainer.draw(self, hero - scroll, elapsed)
+	draw_set_transform(-scroll)
 	var tip := model.caret_anchor(model.cursor) if traveling else caret
 	if departure == null:
 		tip.y -= sin(elapsed * 4) * 2
 	elif impact > 0.0:
 		draw_arc(tip, 4 + impact * 17, 0, TAU, 24, Color(GOLD, 1.0 - impact), 2)
-	draw_tanto(tip.round() - Vector2(0, roundf(scroll_y)))
+	draw_tanto(tip.round() - scroll)
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(630,47,4,250),Color("162e3277"))
 	var scale_y := 250.0 / LAND.get_height()
