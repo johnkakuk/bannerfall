@@ -38,12 +38,12 @@ func prepare(frame: Image) -> Texture2D:
 func pose(job: String, enemy := false, rear := false, step := 0) -> Texture2D:
 	return frames[job][4*step+int(enemy)*2+int(rear)]
 
-func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, distance: float, lift := 0.0) -> void:
+func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, distance: float, lift := 0.0, planted := false) -> void:
 	var step: int = CYCLE[int(distance/11.0)%4] if distance > 0 else 0
 	var frame := pose(job,enemy,dir.x+dir.y < 0,step)
 	var flip := dir.x-dir.y < 0
 	w.draw_set_transform(feet,0,Vector2(1,0.34))
 	w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
-	var stride := absf(sin(PI*distance/22.0))
+	var stride := 0.0 if planted else absf(sin(PI*distance/22.0))
 	w.draw_set_transform(feet,0,Vector2(-1 if flip else 1,1))
 	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),2-frame.get_height()-roundi(stride+lift)))
