@@ -39,6 +39,10 @@ func run() -> void:
 	press(KEY_S)
 	press(KEY_J)
 	assert(field.mode == "Orient")
+	for key in [KEY_D,KEY_S,KEY_A,KEY_W]:
+		press(key)
+		assert(field.pending_facing == field.game.DIRECTIONS[[KEY_D,KEY_S,KEY_A,KEY_W].find(key)])
+		await process_frame
 	press(KEY_A)
 	press(KEY_J)
 	assert(field.game.active.facing == Vector2i.LEFT)
@@ -84,6 +88,7 @@ func run() -> void:
 	await process_frame
 	field.update(1.5)
 	assert(field.mode == "Facing")
+	await process_frame
 	press(KEY_A)
 	press(KEY_J)
 	assert(field.game.turns == 2)
