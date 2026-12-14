@@ -88,6 +88,11 @@ func _ready() -> void:
 	music.stream = load(custom) if ResourceLoader.exists(custom) else preload("res://audio/summer.wav")
 	music.finished.connect(music.play.bind(0.0))
 	music.play()
+	start_battle(house.roster)
+
+func start_battle(team: Array) -> void:
+	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current))
+	field.sound.connect(cue)
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
@@ -124,7 +129,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if deployment != null:
 		if event.is_action_pressed("ledger") and not deployment.team.is_empty():
-			field = Battlefield.new(Battlefield.Battle.new(house,deployment.team,model.days,model.current))
+			start_battle(deployment.team)
 			deployment = null
 			cue("confirm")
 		elif event.is_action_pressed("back"):
@@ -274,6 +279,9 @@ func draw_tanto(tip: Vector2) -> void:
 	draw_rect(Rect2(-3,-17,6,2), GOLD)
 
 func _draw() -> void:
+	if field != null:
+		field.draw(self)
+		return
 	draw_set_transform(Vector2(0, -roundf(scroll_y)))
 	draw_texture(land, Vector2.ZERO)
 	for region in [[477, 257, "E Z O"], [115, 421, "S E A   O F   J A P A N"], [475, 1110, "P A C I F I C"], [380, 1280, "K Y U S H U"]]:
@@ -315,9 +323,6 @@ func _draw() -> void:
 	var width := ceilf(ThemeDB.fallback_font.get_string_size(date_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 24
 	panel(Rect2(10,10,width,32))
 	text_at(10,31,width,date_label,13,GOLD)
-	if field != null:
-		field.draw(self)
-		return
 	rival.draw(self,scroll)
 	if roster.opened:
 		roster.draw(self)

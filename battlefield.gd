@@ -1,152 +1,281 @@
 extends RefCounted
 
 const Battle = preload("res://battle.gd")
-const Retainer = preload("res://retainer.gd")
-var tile := PackedVector2Array([Vector2(-32,0), Vector2(0,-16), Vector2(32,0), Vector2(0,16)])
+const View = preload("res://combat_view.gd")
+const DIRECTIONS := {"north":Vector2i.UP,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"east":Vector2i.RIGHT}
+const MENUS := ["Command","Action","Techniques"]
 var game: Battle
-var sprite := Retainer.new()
+var view := View.new()
+var mode := "Command"
 var cursor: Vector2i
 var choice := 0
-var delay := 0.0
-var retreat := false
-var cells: Array[Vector2i]
+var skill := ""
+var target: Battle.Fighter
+var timer := 0.0
+var announcement := 1.5
+var route: Array[Vector2i] = []
+var before_move := Vector2i.RIGHT
+var pending_facing := Vector2i.RIGHT
+var formation_pick: Battle.Fighter
+var feedback := ""
+var leveled := false
+var cells: Array[Vector2i] = []
+signal sound(id: String)
 
 func _init(model: Battle) -> void:
 	game = model
 	reset()
+	view.focus = view.project(cursor)
 
 func reset() -> void:
-	cursor = game.active.pos
-	choice = 0
-	delay = 0.6
+	target = null
+	feedback = ""
+	route.clear()
 	cells = game.reachable()
+	cursor = game.active.pos
+	menu()
+	if game.active.enemy:
+		mode = "Rival"
+		timer = 0.0
 
-func update(delta: float) -> void:
-	if game.result == "" and game.active.enemy:
-		delay -= delta
-		if delay <= 0:
-			game.enemy_turn()
-			reset()
+func menu() -> void:
+	cursor = game.active.pos
+	mode = "Command"
+	choice = 0
+	if game.moved:
+		choice = 1
+	if game.moved and game.acted:
+		face()
 
-func aim() -> void:
+func face() -> void:
+	mode = "Facing"
+	cursor = game.active.pos
+	pending_facing = game.active.facing
+
+func options() -> Array:
+	match mode:
+		"Command": return ["Move","Action","Wait","Status"]
+		"Action": return ["Attack","Techniques"]
+		"Techniques": return game.actions().slice(1,-1)
+	return []
+
+func enabled(label: String) -> bool:
+	return not ((label == "Move" and game.moved) or (label == "Action" and game.acted))
+
+func aim(name: String) -> void:
+	mode = "Target"
+	skill = name
 	cursor = game.active.pos
 	for f in game.units:
-		if game.valid(game.actions()[choice],f):
+		if game.valid(skill,f):
 			cursor = f.pos
 			return
+	feedback = "No valid target in range"
+
+func walk(dest: Vector2i) -> void:
+	route = game.path_to(dest)
+	if route.is_empty():
+		feedback = "Choose a blue tile"
+		return
+	before_move = game.active.facing
+	game.move(dest)
+	mode = "Walking"
+	timer = 0.0
+	cursor = dest
+
+func windup() -> void:
+	mode = "Strike"
+	timer = 0.0
+	cursor = target.pos
+	var delta := cursor - game.active.pos
+	if delta != Vector2i.ZERO:
+		game.active.facing = Vector2i(signi(delta.x),0) if absi(delta.x) >= absi(delta.y) else Vector2i(0,signi(delta.y))
+
+func next() -> void:
+	game.end_turn()
+	reset()
+
+func update(delta: float) -> void:
+	timer += delta
+	announcement = maxf(0.0,announcement-delta)
+	view.track(self,delta)
+	match mode:
+		"Rival":
+			if timer >= 0.55:
+				walk(game.enemy_destination())
+		"Walking":
+			if timer < (route.size()-1)*View.STEP:
+				return
+			if route.size() > 1:
+				game.active.facing = route.back()-route[-2]
+			if game.active.enemy:
+				var plan := game.best_action()
+				if plan[0] == "Wait":
+					next()
+				else:
+					skill = plan[0]
+					target = plan[1]
+					windup()
+			else:
+				menu()
+		"Strike":
+			if timer >= 0.40:
+				var level := game.active.member.level
+				game.resolve(skill,target)
+				leveled = level < game.active.member.level
+				sound.emit("confirm")
+				timer = 0.0
+				mode = "Impact"
+		"Impact":
+			if timer >= (0.9 if game.active.enemy else 1.35):
+				if game.result != "":
+					mode = "Results"
+					sound.emit("arrival")
+				elif game.active.enemy:
+					next()
+				else:
+					menu()
+
+func cancel() -> void:
+	match mode:
+		"Command":
+			if game.moved and not game.move_committed:
+				game.undo()
+				game.active.facing = before_move
+				menu()
+			else:
+				mode = "Withdraw"
+		"Withdraw","Move","Status","Action": menu()
+		"Formation":
+			if formation_pick != null:
+				formation_pick = null
+			else:
+				menu()
+		"Techniques":
+			mode = "Action"
+			choice = 1
+		"Target":
+			mode = "Action" if skill == "Attack" else "Techniques"
+			choice = options().find(skill)
+			cursor = game.active.pos
+		"Forecast": mode = "Target"
+		"Facing":
+			if game.moved and game.acted:
+				if not game.move_committed:
+					game.undo()
+					game.active.facing = before_move
+					menu()
+				else:
+					feedback = "Choose a direction and press J"
+			else:
+				menu()
+
+func formation() -> void:
+	if cursor.x > 1:
+		feedback = "Place allies in the blue zone"
+		return
+	var other := game.at(cursor)
+	if formation_pick == null:
+		formation_pick = other
+		return
+	if other != null:
+		other.pos = formation_pick.pos
+	formation_pick.pos = cursor
+	formation_pick = null
+	game.origin = game.active.pos
+	cells = game.reachable()
+
+func confirm() -> void:
+	match mode:
+		"Command":
+			match options()[choice]:
+				"Wait": face()
+				"Move","Action","Status":
+					mode = options()[choice]
+					choice = 0
+		"Action":
+			if choice == 0:
+				aim("Attack")
+			else:
+				mode = "Techniques"
+				choice = 0
+		"Techniques": aim(options()[choice])
+		"Move": walk(cursor)
+		"Target":
+			target = game.at(cursor)
+			if game.valid(skill,target):
+				mode = "Forecast"
+			else:
+				feedback = "Choose a highlighted unit"
+		"Forecast": windup()
+		"Facing":
+			game.active.facing = pending_facing
+			next()
+		"Formation": formation()
+		"Status": menu()
+		"Withdraw":
+			game.finish("Withdrawn")
+			mode = "Results"
 
 func handle(event: InputEvent) -> bool:
+	if not event.is_pressed() or event.is_echo() or mode in ["Walking","Strike","Impact","Rival"]:
+		return false
 	var ok := event.is_action_pressed("accept_trip")
 	var back := event.is_action_pressed("back")
-	if game.result != "":
+	if mode == "Results":
 		if ok or back:
 			game.house.decide(ok)
 			return true
 		return false
-	if game.active.enemy:
+	if event.is_action_pressed("turbo"):
 		return false
-	if retreat:
-		if ok:
-			game.finish("Withdrawn")
-		if ok or back:
-			retreat = false
-		return false
+	announcement = 0.0
+	feedback = ""
 	if back:
-		if game.moved:
-			game.undo()
-			reset()
-		else:
-			retreat = true
-		return false
-	var directions := {"north":Vector2i.UP,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"east":Vector2i.RIGHT}
-	for key in directions:
-		if event.is_action_pressed(key) and Battle.BOARD.has_point(cursor+directions[key]):
-			cursor += directions[key]
-	if game.moved:
-		for key in ["pan_north","pan_south"]:
-			if event.is_action_pressed(key):
-				choice = posmod(choice + (1 if key == "pan_south" else -1),game.actions().size())
-				aim()
-	if ok:
-		if not game.moved:
-			if game.move(cursor):
-				aim()
-			else:
-				game.message = "Choose a highlighted tile."
-		elif game.act(game.actions()[choice],game.at(cursor)):
-			reset()
-		else:
-			game.message = "Choose a highlighted target or switch actions."
+		cancel()
+		sound.emit("cancel")
+	elif ok:
+		confirm()
+		sound.emit("confirm")
+	elif event.is_action_pressed("ledger"):
+		if mode == "Formation":
+			formation_pick = null
+			menu()
+		elif mode == "Command" and game.turns == 1 and not game.moved and not game.acted:
+			mode = "Formation"
+	elif mode in MENUS:
+		var direction := int(event.is_action_pressed("south"))-int(event.is_action_pressed("north"))
+		if direction:
+			var list := options()
+			choice = posmod(choice+direction,list.size())
+			while not enabled(list[choice]):
+				choice = posmod(choice+direction,list.size())
+			sound.emit("move")
+	else:
+		for key in DIRECTIONS:
+			if not event.is_action_pressed(key):
+				continue
+			if mode == "Facing":
+				pending_facing = DIRECTIONS[key]
+			elif mode in ["Move","Target","Status","Formation"]:
+				var dest: Vector2i = cursor + DIRECTIONS[key]
+				if Battle.BOARD.has_point(dest):
+					cursor = dest
+			sound.emit("move")
+		if mode in ["Status","Target","Formation"]:
+			for key in ["pan_north","pan_south"]:
+				if event.is_action_pressed(key):
+					var index := game.units.find(game.at(cursor))
+					for i in game.units.size():
+						index = posmod(index+(1 if key == "pan_south" else -1),game.units.size())
+						var unit := game.units[index]
+						if mode == "Target" and not game.valid(skill,unit):
+							continue
+						if mode == "Formation" and unit.enemy:
+							continue
+						cursor = unit.pos
+						break
 	return false
 
-func screen(cell: Vector2i) -> Vector2:
-	return Vector2(288 + (cell.x-cell.y)*32,74 + (cell.x+cell.y)*16)
-
 func draw(w: Node2D) -> void:
-	w.draw_set_transform(Vector2.ZERO)
-	w.draw_rect(Rect2(0,0,640,360),Color("162d31db"))
-	var a := game.active
-	var skill: String = game.actions()[choice]
-	for y in Battle.BOARD.size.y:
-		for x in Battle.BOARD.size.x:
-			var cell := Vector2i(x,y)
-			var color := Color("ad9969") if (x+y)%2 == 0 else Color("baa877")
-			if not a.enemy:
-				if not game.moved and cell in cells:
-					color = Color("6da693")
-				elif game.moved and game.valid(skill,game.at(cell)):
-					color = Color("d78459")
-			w.draw_set_transform(screen(cell)+Vector2.DOWN*6)
-			w.draw_colored_polygon(tile,Color("624d37"))
-			w.draw_set_transform(screen(cell))
-			w.draw_colored_polygon(tile,color)
-			var border: Color = w.GOLD if cell == cursor else Color("554733")
-			for i in 4:
-				w.draw_line(tile[i],tile[(i+1)%4],border,3 if cell == cursor else 1)
-	for depth in 13:
-		for f in game.units:
-			if f.pos.x+f.pos.y != depth:
-				continue
-			var p := screen(f.pos)
-			var tint := Color("ff8475") if f.enemy else Color("9bdfff")
-			if f.hp == 0:
-				w.draw_set_transform(Vector2.ZERO)
-				w.text_at(p.x-16,p.y+4,32,"KO",12,w.INK)
-				continue
-			sprite.facing = 5 if f.enemy else 1
-			sprite.draw(w,p,w.elapsed,tint)
-			w.draw_set_transform(Vector2.ZERO)
-			w.draw_rect(Rect2(p.x-14,p.y+3,28,5),w.INK)
-			w.draw_rect(Rect2(p.x-13,p.y+4,26.0*f.hp/f.member.max_hp(),3),tint)
-			if f == a:
-				w.draw_circle(p+Vector2(-15,0),4,w.GOLD)
-	w.draw_set_transform(Vector2.ZERO)
-	w.panel(Rect2(8,6,624,34))
-	w.text_at(10,28,300,"%s  /  %s   %d HP" % [a.member.title,a.member.job,a.hp],13,w.GOLD)
-	var target := game.at(cursor)
-	if target != null:
-		w.text_at(310,28,320,"%s   Lv %d   %d / %d HP" % [target.member.title,target.member.level,target.hp,target.member.max_hp()],13)
-	w.panel(Rect2(8,292,624,62))
-	w.text_at(10,315,620,game.message,13,w.GOLD)
-	var hint := "WASD   Move      J   Commit position      K   Withdraw"
-	if game.moved:
-		hint = "Q E   ‹ %s ›     WASD   Aim     J   Act     K   Undo" % skill
-	if a.enemy:
-		hint = "Rival turn"
-	if retreat:
-		hint = "Leave battle?     J   Withdraw     K   Resume"
-	w.text_at(10,338,620,hint,13)
-	if game.result != "":
-		w.panel(Rect2(92,82,456,186))
-		w.text_at(92,118,456,game.result,21,w.GOLD)
-		var recruit := game.house.candidate
-		var reward := "No victory rewards"
-		if game.result == "Victory":
-			reward = "50 base House EXP    •    30 base AP    •    +1 House Point"
-		w.text_at(92,149,456,reward,12)
-		if recruit != null:
-			w.text_at(92,177,456,"%s   /   Lv %d %s wants to join" % [recruit.title,recruit.level,recruit.job],14,w.GOLD)
-			w.text_at(92,202,456,"STR %d    AGI %d    DEX %d    INT %d" % [recruit.strength,recruit.agility,recruit.dexterity,recruit.intelligence],12)
-			w.text_at(92,241,456,"J   Accept      K   Refuse")
-		else:
-			w.text_at(92,234,456,"J   Return to map")
+	view.draw(w,self)

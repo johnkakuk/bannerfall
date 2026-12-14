@@ -12,7 +12,7 @@ func _init() -> void:
 	hero.mastered["Revive"] = "Herbalist"
 	hero.select_secondary("Revive")
 	var b := Battle.new(h,h.roster.slice(0,2),0,0)
-	assert(not b.move(Vector2i(1,3)) and not b.move(Vector2i(-1,2)))
+	assert(not b.move(Vector2i(1,4)) and not b.move(Vector2i(-1,2)))
 	assert(b.move(b.origin))
 	b.units[1].hp = 0
 	assert(b.act("Revive",b.units[1]))
@@ -24,7 +24,7 @@ func _init() -> void:
 			b.enemy_turn()
 		else:
 			if b.active.member == hero:
-				b.move(Vector2i(5,2))
+				b.move(Vector2i(4,3))
 			if not b.moved:
 				b.move(b.origin)
 			if not b.act("Attack",b.units.back()):
