@@ -71,8 +71,8 @@ Aim for the warmth of a handheld RPG with larger modern graphics. Target 16:9 at
 | Action | Keyboard | Controller intent |
 |---|---|---|
 | Navigate | W A S D | D-pad |
-| Confirm / cancel | J / K | A / B |
+| Depart / return caret to avatar | J / K | A / B |
 | Scroll map north / south | Q / E | L / R |
 | Start / select | Return / right Shift | Start / Select |
 
-John plays exclusively by keyboard. Design around the ten handheld inputs. Rebinding and controller support come later. The map ignores mouse input. WASD moves a downward-pointing tantō freely. It gently attracts to nearby locations and the map scrolls vertically as it approaches the top or bottom edge. See [Development](DEVELOPMENT.md) for the implemented subset.
+John plays exclusively by keyboard. Design around the ten handheld inputs. Rebinding and controller support come later. Pressing J on a destination starts travel immediately with a rise and downward strike of the tantō. The map ignores mouse input. WASD moves a downward-pointing tantō freely. It gently attracts to nearby locations and the map scrolls vertically as it approaches the top or bottom edge. See [Development](DEVELOPMENT.md) for the implemented subset.
