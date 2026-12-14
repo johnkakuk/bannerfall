@@ -69,8 +69,7 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	if not model.remaining.is_empty():
 		progress = minf(1.0, progress + delta / 1.15)
-		var start: Vector2 = Travel.POINTS[model.current]
-		hero = start.lerp(Travel.POINTS[model.remaining.front()], progress).round()
+		hero = model.road_position(model.current, model.remaining.front(), progress).round()
 		if progress >= 1.0:
 			progress = 0.0
 			model.arrive()
@@ -93,15 +92,15 @@ func _draw() -> void:
 		draw_line(p,p + Vector2(8,0), Color("c6f9ee"), 1)
 	var route := model.route(model.current,model.cursor)
 	for edge in Travel.ROADS:
-		var a: Vector2 = Travel.POINTS[edge[0]]
-		var b: Vector2 = Travel.POINTS[edge[1]]
-		draw_line(a,b,Color("785838"),7)
-		draw_line(a,b,Color("e4bf80"),4)
-	var prev: Vector2 = Travel.POINTS[model.current]
+		var path := model.road(edge[0], edge[1]).get_baked_points()
+		draw_polyline(path, Color("785838"), 6)
+		draw_polyline(path, Color("e4bf80"), 4)
+	var prev := model.current
 	for index in route:
-		var dest: Vector2 = Travel.POINTS[index]
-		draw_dashed_line(prev,dest,Color("fff781"),4,7)
-		prev = dest
+		var curve := model.road(prev, index)
+		for distance in range(0, int(curve.get_baked_length()), 12):
+			draw_line(curve.sample_baked(distance), curve.sample_baked(distance + 7), Color("fff781"), 3)
+		prev = index
 	for i in range(ICONS.size()):
 		var p: Vector2 = Travel.POINTS[i]
 		draw_texture(ICONS[i],p - Vector2(24,39))
@@ -109,7 +108,7 @@ func _draw() -> void:
 		text_at(p.x-32,p.y+22,64,Travel.TOWNS[i],12,GOLD if model.cursor==i else PAPER)
 	var walking := not model.remaining.is_empty()
 	var frame := int(elapsed*8) % 4 if walking else 0
-	var offset := Vector2(-35,-29) if not walking else Vector2(-12,-29)
+	var offset := Vector2(-12,-29)
 	if not walking:
 		offset.y += roundf(sin(elapsed*3))
 	draw_texture_rect_region(HERO,Rect2(hero+offset, Vector2(24,32)),Rect2(frame*24,0,24,32))

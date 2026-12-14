@@ -3,6 +3,21 @@ const Travel = preload("res://travel.gd")
 
 func _init() -> void:
 	var world := Travel.new()
+	for edge in Travel.ROADS:
+		var a: int = edge[0]
+		var b: int = edge[1]
+		var curve := world.road(a, b)
+		assert(world.road_position(a, b, 0.0).is_equal_approx(Travel.POINTS[a]))
+		assert(world.road_position(a, b, 1.0).is_equal_approx(Travel.POINTS[b]))
+		var max_bend := 0.0
+		for step in range(101):
+			var t := step / 100.0
+			var pos := world.road_position(a, b, t)
+			assert(pos.distance_to(world.road_position(b, a, 1.0 - t)) < 0.01)
+			assert(pos.distance_to(curve.get_closest_point(pos)) < 0.01)
+			var straight := Geometry2D.get_closest_point_to_segment(pos, Travel.POINTS[a], Travel.POINTS[b])
+			max_bend = maxf(max_bend, pos.distance_to(straight))
+		assert(max_bend > 5.0)
 	assert(world.calendar() == "1573 · 06 · 01")
 	for i in range(5):
 		for j in range(5):
