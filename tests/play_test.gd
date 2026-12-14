@@ -18,11 +18,19 @@ func run() -> void:
 	for job in world.house.roster[0].PROFILES:
 		for enemy in [false,true]:
 			for rear in [false,true]:
-				for step in 3:
+				for step in 5:
 					var pose: Texture2D = world.portraits.pose(job,enemy,rear,step)
 					assert(pose.get_height() == 46 and pose.get_width() <= 52)
 					images[pose.get_image().get_data().hex_encode()] = true
-	assert(images.size() == 156)
+	assert(images.size() == 260)
+	var sprite = world.retainer
+	assert(sprite.frames.size() == 25)
+	for moving in [true,false]:
+		var period: float = sprite.STRIDE_SECONDS if moving else sprite.MARCH_SECONDS
+		var sequence := []
+		for beat in 9:
+			sequence.append(sprite.pose_index(sprite.cycle(period * beat / 8.0,moving)))
+		assert(sequence == [1,3,0,4,2,4,0,3,1])
 	if ResourceLoader.exists("res://audio/combat.ogg"):
 		assert(world.music.stream.resource_path.ends_with("combat.ogg"))
 	assert(world.deployment.team.size() == 3 and world.deployment.limit == 3)
