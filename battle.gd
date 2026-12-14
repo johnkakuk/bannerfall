@@ -45,6 +45,7 @@ var active: Fighter
 var origin: Vector2i
 var result := ""
 var message := ""
+var missed := false
 var acted := false
 var move_committed := false
 var turns := 0
@@ -204,19 +205,27 @@ func amount(skill: String, target: Fighter) -> int:
 	var base := active.member.attack()-target.member.defense()*0.75
 	return maxi(1,roundi(base*POWER.get(skill,1.0)*(1.0+height*0.1)))
 
+static func toward(delta: Vector2i) -> Vector2i:
+	if absi(delta.x) >= absi(delta.y):
+		return Vector2i(signi(delta.x),0)
+	return Vector2i(0,signi(delta.y))
+
 func resolve(skill: String, target: Fighter) -> bool:
 	if skill == "Wait" or not valid(skill,target):
 		return false
 	var u := active.member
-	var other := target.member
+	missed = false
 	var value := amount(skill,target)
 	if u.healing(skill) > 0:
 		target.hp += value
 		target.ready = maxf(target.ready,active.ready)
 		message = "+%d" % value
 	else:
-		message = "Miss"
-		if house.rng.randi_range(1,100) <= accuracy(skill,target):
+		missed = house.rng.randi_range(1,100) > accuracy(skill,target)
+		if missed:
+			target.facing = toward(active.pos-target.pos)
+			message = "Miss!"
+		else:
 			target.hp = maxi(0,target.hp-value)
 			message = "-%d" % value
 			if skill == "Shove" and target.hp > 0:

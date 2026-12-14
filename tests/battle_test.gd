@@ -45,5 +45,26 @@ func _init() -> void:
 			loss.act("Wait",loss.active)
 	assert(loss.result == "Defeat" and h.remaining(h.roster[1],10) == 7)
 	assert(h.points == 1)
+	var duel := Battle.new(h,[hero],0,0)
+	var defender := duel.units[1]
+	defender.pos = Vector2i(2,3)
+	defender.member.agility = 50
+	var hp := 50000
+	defender.hp = hp
+	for trial in 100:
+		defender.facing = Vector2i.RIGHT
+		duel.acted = false
+		duel.resolve("Shove",defender)
+		if duel.missed:
+			break
+		defender.hp = hp
+		defender.pos = Vector2i(2,3)
+	assert(duel.missed and defender.hp == hp and defender.pos == Vector2i(2,3))
+	assert(defender.facing == Vector2i.LEFT)
+	for start in Battle.DIRECTIONS:
+		for facing in Battle.DIRECTIONS:
+			var view := preload("res://combat_view.gd")
+			assert(view.spin(start,facing,0.0) == start)
+			assert(view.spin(start,facing,0.5) == facing)
 	print("Battle tests passed")
 	quit()
