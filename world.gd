@@ -10,7 +10,7 @@ const TERRAIN = preload("res://art/terrain.png")
 const FRAMES = {"forest":0, "mountain":1, "plains":2, "river":3, "blank":4}
 const VIEW_HEIGHT := 360
 const PAN_SPEED := 390.0
-const BINDINGS = {"north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E}
+const BINDINGS = {"north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
 const CARET_SPEED := 222.5
 const INK = Color("162e32")
 const GOLD = Color("ffdc79")
@@ -53,6 +53,7 @@ func _ready() -> void:
 	music.play()
 
 func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 	Input.mouse_mode = previous_mouse_mode
 	music.stop()
 	sound.stop()
@@ -63,6 +64,17 @@ func _exit_tree() -> void:
 func cue(id: String) -> void:
 	sound.stream = load("res://audio/%s.wav" % id)
 	sound.play()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		Engine.time_scale = 1.0
+
+func _input(event: InputEvent) -> void:
+	# Turbo remains available during departure and travel, when navigation is locked.
+	if event.is_action_pressed("turbo"):
+		Engine.time_scale = 2.0
+	elif event.is_action_released("turbo"):
+		Engine.time_scale = 1.0
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
