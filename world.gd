@@ -56,6 +56,9 @@ func prepare_atlas() -> void:
 		var icon := sheet.get_region(ICON_REGIONS[kind])
 		var width := 22 if kind == "blank" else 60
 		var height := roundi(float(icon.get_height()) * width / icon.get_width())
+		if kind == "blank":
+			# A circular marker lying flat on the map, viewed from 25° above it.
+			height = roundi(width * sin(deg_to_rad(25.0)))
 		icon.resize(width, height, Image.INTERPOLATE_LANCZOS)
 		icons[kind] = ImageTexture.create_from_image(icon)
 
@@ -233,10 +236,13 @@ func _draw() -> void:
 		var p: Vector2 = Travel.POINTS[i]
 		var kind: String = Travel.TYPES[i]
 		var icon: Texture2D = icons[kind]
-		var base := 9 if kind == "blank" else 6
 		# Ease the landmark into the background as the retainer steps onto it.
 		var opacity := lerpf(0.48, 1.0, smoothstep(0.0, 32.0, p.distance_to(hero)))
-		draw_texture(icon, p + Vector2(-icon.get_width() / 2, base - icon.get_height()), Color(1, 1, 1, opacity))
+		var anchor := Vector2(-icon.get_width() / 2, 6 - icon.get_height())
+		if kind == "blank":
+			anchor = -(icon.get_size() / 2).floor()
+			draw_texture(icon, p + anchor + Vector2.DOWN * 2, Color(0.35, 0.22, 0.12, opacity))
+		draw_texture(icon, p + anchor, Color(1, 1, 1, opacity))
 		var occupied := i == model.current and model.remaining.is_empty() and departure == null
 		if kind != "blank" and (occupied or i == model.cursor):
 			draw_rect(Rect2(p + Vector2(-34,8),Vector2(68,18)),INK)
