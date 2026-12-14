@@ -2,12 +2,16 @@ extends RefCounted
 
 # Four columns per row: blue front, blue rear, red front, red rear.
 const SHEETS = [
-	[[preload("res://art/battle/levies.png"), preload("res://art/battle/levies_left.png"), preload("res://art/battle/levies_right.png")], ["Ashigaru","Archer","Herbalist"]],
-	[[preload("res://art/battle/vanguard.png"), preload("res://art/battle/vanguard_left.png"), preload("res://art/battle/vanguard_right.png")], ["Monk","Scout","Samurai"]],
-	[[preload("res://art/battle/specialists.png"), preload("res://art/battle/specialists_left.png"), preload("res://art/battle/specialists_right.png")], ["Sniper","Physician","Warrior Monk"]],
-	[[preload("res://art/battle/elite.png"), preload("res://art/battle/elite_left.png"), preload("res://art/battle/elite_right.png")], ["Shinobi","Kensei","Spymaster","Gunner"]]
+	[[preload("res://art/battle/levies.png"), preload("res://art/battle/levies_left.png"), preload("res://art/battle/levies_right.png"),
+		preload("res://art/battle/levies_half_left.png"), preload("res://art/battle/levies_half_right.png")], ["Ashigaru","Archer","Herbalist"]],
+	[[preload("res://art/battle/vanguard.png"), preload("res://art/battle/vanguard_left.png"), preload("res://art/battle/vanguard_right.png"),
+		preload("res://art/battle/vanguard_half_left.png"), preload("res://art/battle/vanguard_half_right.png")], ["Monk","Scout","Samurai"]],
+	[[preload("res://art/battle/specialists.png"), preload("res://art/battle/specialists_left.png"), preload("res://art/battle/specialists_right.png"),
+		preload("res://art/battle/specialists_half_left.png"), preload("res://art/battle/specialists_half_right.png")], ["Sniper","Physician","Warrior Monk"]],
+	[[preload("res://art/battle/elite.png"), preload("res://art/battle/elite_left.png"), preload("res://art/battle/elite_right.png"),
+		preload("res://art/battle/elite_half_left.png"), preload("res://art/battle/elite_half_right.png")], ["Shinobi","Kensei","Spymaster","Gunner"]]
 ]
-const CYCLE := [1,0,2,0]
+const Retainer = preload("res://retainer.gd")
 var frames := {}
 var cheers := {}
 
@@ -46,7 +50,7 @@ func pose(job: String, enemy := false, rear := false, step := 0) -> Texture2D:
 	return frames[job][4*step+int(enemy)*2+int(rear)]
 
 func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, distance: float, lift := 0.0, planted := false) -> void:
-	var step: int = CYCLE[int(distance/11.0)%4] if distance > 0 else 0
+	var step := Retainer.pose_index(distance)
 	var frame := pose(job,enemy,dir.x+dir.y < 0,step)
 	var flip := dir.x-dir.y < 0
 	w.draw_set_transform(feet,0,Vector2(1,0.34))
