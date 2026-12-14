@@ -72,4 +72,4 @@ func draw(w: Node2D, scroll: Vector2) -> void:
 		w.text_at(320+x,179,320,"RIVAL HOUSE",20)
 		if timer >= 0.6:
 			w.panel(Rect2(184,216,272,34))
-			w.text_at(184,238,272,"K   Withdraw",13)
+			w.text_at(184,238,272,"J   Deploy     /     K   Withdraw",13)

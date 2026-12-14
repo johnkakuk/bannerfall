@@ -79,3 +79,4 @@ Each job offers two reusable teaching items. Equip one and optionally pair its t
 Run `godot --headless --script tests/house_test.gd` for roster, mission checks, rewards, recruitment and recovery. House ranks persist in memory. Warfare, Training, Diplomacy and Medicine have active effects. Economy, intelligence reports, schools and mission content are pending.
 Return opens the roster while idle. Q/E change tabs, A/D switch retainers, W/S select, J applies, K closes. Run `godot --headless --script tests/play_test.gd` for scene integration.
 Shift toggles a rival challenge while idle. Aim at your destination first. The rival starts one road from your first stop and pursues the next stop each day. Meeting interrupts the route. K withdraws. This manual trigger stands in for the story unlock.
+J opens deployment after the banners meet. Towns and plains allow six, other sites four. W/S navigate, J toggles eligible members and K returns.
