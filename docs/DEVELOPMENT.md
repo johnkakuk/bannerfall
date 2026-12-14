@@ -99,3 +99,5 @@ The first deployed unit opens. Speed schedules subsequent turns by adding 100 / 
 
 Startup and subsequent encounters open the roster. J toggles eligible units. Return opens a two-column formation zone with the selected team staged in order. J picks, J places or swaps, WASD sets facing and J confirms. Return starts combat. K cancels a pending edit or goes back to the roster. Battlefield steps now take 0.2133 seconds. Hold a direction in Status for 220 ms to repeat every 65 ms. Idle sprites, cursors and tile highlights stay still.
 Local deployment and combat music uses [Ferocious Fire by Isaku Kageyama](https://www.epidemicsound.com/music/tracks/312708d3-1a2d-4c04-8227-c0a35640dfdf/) at audio/combat.ogg. The map score is the fallback. Keep both licensed files and import sidecars out of Git.
+
+Battlefield materials live in art/battle/terrain.png. Godot splits the sheet into soil, grass, paving and masonry in reading order and projects them onto the existing tile surfaces and retaining walls. Keep the original texture atlas intact.
