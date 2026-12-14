@@ -20,7 +20,7 @@ git log -5 --oneline --graph
 
 ## Scope and architecture
 
-The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD moves the caret freely and scrolls the map near the vertical edges, K returns to the avatar, and travel follows the avatar. The HUD stays fixed. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
+The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD moves the caret freely and scrolls the map near the vertical edges, K returns to the avatar, and travel follows the avatar. The calendar and scroll indicator stay fixed. The map extends to the bottom edge. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
 
 | File | Responsibility |
 |---|---|
@@ -60,7 +60,7 @@ Inspect output for script or import errors. The model test should print “Trave
 ## Replaceable assets
 
 - art/atlas.py uses Pillow to regenerate japan.png (640×1440) and terrain.png (five 48×48 frames in forest, mountain, plains, river, blank order). Run it only to replace these files. All towns use art/kyoto.png. All icons anchor at (24,39). The older summer background and individual town variants are retained as source assets.
-- Keep travel.gd NAMES, TYPES and POINTS aligned. CROSSINGS identifies the links to render as dashed blue routes. Named sites have labels. Empty names render as blue markers and use “Unmarked site” in the route display.
+- Keep travel.gd NAMES, TYPES and POINTS aligned. CROSSINGS identifies the links to render as dashed blue routes. Named sites have labels. Empty names render as unlabeled blue markers.
 - art/samurai.png contains four horizontal 24×32 frames. Frame zero is idle. Preserve the layout for a drop-in swap.
 - audio/summer.wav is the original fallback. The four cues are move, confirm, cancel and arrival. Optional local audio/overworld.ogg takes priority after import.
 - The [Epidemic Sound candidate](https://www.epidemicsound.com/music/tracks/a31f4d05-1ab7-3915-92ed-d69b460ad449/) is “Parks of Kyoto” by Sight of Wonders. The full mix was tested as a local override (122.9 seconds). John reports commercial use rights for the catalog and intends personal use only. Use Epidemic Sound for future music selections. Keep recordings local and out of Git. Git ignores the override, but exports may still include it.

@@ -114,8 +114,8 @@ func move_caret(delta: float) -> void:
 		if nearest >= 0:
 			cue("move")
 
-	# Keep the blade below the date and above the controls while browsing.
-	target_y = clampf(target_y, caret.y - 284.0, caret.y - 82.0)
+	# Keep the blade below the date and leave room for location labels while browsing.
+	target_y = clampf(target_y, caret.y - (VIEW_HEIGHT - 40.0), caret.y - 82.0)
 	target_y = clampf(target_y, 0.0, LAND.get_height() - VIEW_HEIGHT)
 
 func _process(delta: float) -> void:
@@ -223,16 +223,3 @@ func _draw() -> void:
 	draw_rect(Rect2(630,47 + scroll_y * scale_y,4,VIEW_HEIGHT * scale_y),PAPER)
 	panel(Rect2(10,10,185,32))
 	text_at(10,31,185,"SUMMER   /   "+model.calendar(),13,GOLD)
-	panel(Rect2(10,311,620,39))
-	var days := route.size()
-	var duration := str(days) + (" day" if days==1 else " days")
-	var label := "Select a location"
-	if model.cursor >= 0:
-		label = model.location_name(model.cursor) + "   ·   " + duration
-	text_at(15,336,210,label,14,GOLD)
-	var controls := "WASD  Move     Q/E  Scroll     J  Travel     K  Back"
-	if departure != null:
-		controls = "Departing…"
-	elif traveling:
-		controls = "On the road…"
-	text_at(225,335,395,controls)
