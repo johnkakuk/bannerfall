@@ -11,11 +11,12 @@ const FRAMES = {"forest":0, "mountain":1, "plains":2, "river":3, "blank":4}
 const VIEW_HEIGHT := 360
 const PAN_SPEED := 390.0
 const BINDINGS = {"north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E}
-const DIRS = {"north":Vector2.UP, "south":Vector2.DOWN, "west":Vector2.LEFT, "east":Vector2.RIGHT}
+const CARET_SPEED := 178.0
 const INK = Color("162e32")
 const GOLD = Color("ffdc79")
 const PAPER = Color("fff6d8")
 var model := Travel.new()
+var caret := model.caret_anchor(model.current)
 var asking := false
 var elapsed := 0.0
 var progress := 0.0
@@ -68,27 +69,46 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("back"):
 		if not asking:
 			model.cursor = model.current
+			caret = model.caret_anchor(model.current)
 		center_on(Travel.POINTS[model.cursor].y)
 		asking = false
 		cue("cancel")
-	elif event.is_action_pressed("accept_trip") and model.cursor != model.current:
+	elif event.is_action_pressed("accept_trip") and model.cursor >= 0 and model.cursor != model.current:
 		if asking:
 			model.depart()
 			center_on(hero.y)
 			scroll_y = target_y
 		else:
+			caret = model.caret_anchor(model.cursor)
 			center_on(Travel.POINTS[model.cursor].y)
 		asking = not asking
 		cue("confirm")
-	elif not asking:
-		for action in DIRS:
-			if event.is_action_pressed(action):
-				var old := model.cursor
-				model.navigate(DIRS[action])
-				center_on(Travel.POINTS[model.cursor].y)
-				if old != model.cursor:
-					cue("move")
-				break
+
+func move_caret(delta: float) -> void:
+	var direction := Input.get_vector("west", "east", "north", "south")
+	var pan := Input.get_axis("pan_north", "pan_south")
+	var old_target := target_y
+	target_y = clampf(target_y + pan * PAN_SPEED * delta, 0.0, LAND.get_height() - VIEW_HEIGHT)
+	caret.y += target_y - old_target
+	caret += direction * CARET_SPEED * delta
+	caret = caret.clamp(Vector2(10, 40), Vector2(LAND.get_width() - 18, LAND.get_height() - 8))
+
+	var nearest := model.nearby_location(caret)
+	if nearest >= 0 and pan == 0.0:
+		var offset := model.caret_anchor(nearest) - caret
+		if direction == Vector2.ZERO:
+			caret += offset * (1.0 - exp(-14.0 * delta))
+		elif offset.dot(direction) > 0.0:
+			# Only steer sideways on approach. Never brake or pull back on departure.
+			caret += offset.slide(direction) * (1.0 - exp(-3.0 * delta))
+	if nearest != model.cursor:
+		model.cursor = nearest
+		if nearest >= 0:
+			cue("move")
+
+	# Keep the blade below the date and above the controls while browsing.
+	target_y = clampf(target_y, caret.y - 284.0, caret.y - 82.0)
+	target_y = clampf(target_y, 0.0, LAND.get_height() - VIEW_HEIGHT)
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -103,14 +123,14 @@ func _process(delta: float) -> void:
 			progress = 0.0
 			model.arrive()
 			if model.remaining.is_empty():
+				caret = model.caret_anchor(model.current)
 				cue("arrival")
 			else:
 				stop_remaining = STOP_SECONDS
 	if not model.remaining.is_empty():
 		center_on(hero.y)
 	elif not asking:
-		var pan := Input.get_axis("pan_north", "pan_south")
-		target_y = clampf(target_y + pan * PAN_SPEED * delta, 0.0, LAND.get_height() - VIEW_HEIGHT)
+		move_caret(delta)
 	scroll_y = move_toward(scroll_y, target_y, delta * 760.0)
 	queue_redraw()
 
@@ -152,7 +172,7 @@ func _draw() -> void:
 	draw_texture(LAND, Vector2.ZERO)
 	for region in [[448, 244, "E Z O"], [115, 421, "S E A   O F   J A P A N"], [475, 1110, "P A C I F I C"], [380, 1280, "K Y U S H U"]]:
 		text_at(region[0]-100, region[1], 200, region[2], 11, Color("436b6caf"))
-	var route := model.route(model.current,model.cursor)
+	var route := model.route(model.current, model.cursor) if model.cursor >= 0 else []
 	for edge in Travel.ROADS:
 		var road := model.road(edge[0], edge[1])
 		var path := road.get_baked_points()
@@ -183,9 +203,8 @@ func _draw() -> void:
 	if not walking:
 		offset.y += roundf(sin(elapsed*3))
 	draw_texture_rect_region(HERO,Rect2(hero+offset, Vector2(24,32)),Rect2(frame*24,0,24,32))
-	var clearance := 18 if Travel.TYPES[model.cursor] == "blank" and model.cursor != model.current else 42
-	var tip: Vector2 = Travel.POINTS[model.cursor] - Vector2(0, clearance + roundf(sin(elapsed * 4) * 2))
-	draw_tanto(tip - Vector2(0, roundf(scroll_y)))
+	var tip := model.caret_anchor(model.cursor) if traveling else caret
+	draw_tanto(tip.round() - Vector2(0, roundf(scroll_y) + roundf(sin(elapsed * 4) * 2)))
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(630,47,4,250),Color("162e3277"))
 	var scale_y := 250.0 / LAND.get_height()
@@ -195,8 +214,11 @@ func _draw() -> void:
 	panel(Rect2(10,311,620,39))
 	var days := route.size()
 	var duration := str(days) + (" day" if days==1 else " days")
-	text_at(15,336,210,model.location_name(model.cursor)+"   ·   "+duration,14,GOLD)
-	text_at(225,335,395,"On the road…" if traveling else "WASD  Select     Q/E  Scroll     J  Travel     K  Back")
+	var label := "Select a location"
+	if model.cursor >= 0:
+		label = model.location_name(model.cursor) + "   ·   " + duration
+	text_at(15,336,210,label,14,GOLD)
+	text_at(225,335,395,"On the road…" if traveling else "WASD  Move     Q/E  Scroll     J  Travel     K  Back")
 	if asking:
 		panel(Rect2(140,218,360,80))
 		text_at(140,249,360,"Travel to "+model.location_name(model.cursor)+" in "+duration+"?",17)

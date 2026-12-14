@@ -32,13 +32,11 @@ func _init() -> void:
 			for j in range(n):
 				distances[i][j] = mini(distances[i][j], distances[i][k] + distances[k][j])
 	for i in range(n):
-		var reachable := []
-		for direction in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			world.cursor = i
-			world.navigate(direction)
-			reachable.append(world.cursor)
-		for neighbor in world.adjacent(i):
-			assert(neighbor in reachable)
+		world.current = 0
+		var anchor := world.caret_anchor(i)
+		assert(world.nearby_location(anchor) == i)
+		assert(world.nearby_location(anchor + Vector2(18, 10)) == i)
+		assert(world.nearby_location(anchor + Vector2(32, 0)) == -1)
 		for j in range(n):
 			world.current = i
 			world.cursor = j
