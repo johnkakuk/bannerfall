@@ -4,3 +4,6 @@ audio/overworld.ogg
 audio/overworld.ogg.import
 audio/combat.ogg
 audio/combat.ogg.import
+
+# Local licensed score and effects, including import sidecars
+audio/local/

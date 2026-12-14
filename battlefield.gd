@@ -119,6 +119,7 @@ func update(delta: float) -> void:
 			repeat_delay += 0.065
 	else:
 		repeat_key = ""
+	var previous := timer
 	timer += delta
 	announcement = maxf(0.0,announcement-delta)
 	view.track(self,delta)
@@ -127,6 +128,9 @@ func update(delta: float) -> void:
 			if timer >= 0.55:
 				walk(game.enemy_destination())
 		"Walking":
+			var step := mini(floori(timer/View.STEP),route.size()-1)
+			if step > floori(previous/View.STEP):
+				sound.emit("step_a" if step%2 else "step_b")
 			if timer < (route.size()-1)*View.STEP:
 				return
 			if route.size() > 1:
@@ -142,11 +146,22 @@ func update(delta: float) -> void:
 			else:
 				menu()
 		"Strike":
+			if attack_style == Motion.Style.SWORD and previous < 0.39 and timer >= 0.39:
+				sound.emit("swing")
+			if attack_style == Motion.Style.BOW and previous < Motion.RELEASE and timer >= Motion.RELEASE:
+				sound.emit("release")
 			if timer >= Motion.contact(attack_style):
 				var level := game.active.member.level
 				game.resolve(skill,target)
 				leveled = level < game.active.member.level
-				sound.emit("move" if game.missed else "confirm")
+				if game.missed:
+					sound.emit("move")
+				elif game.active.member.healing(skill) > 0:
+					sound.emit("remedy")
+				elif attack_style == Motion.Style.SWORD:
+					sound.emit("clash")
+				else:
+					sound.emit("body")
 				timer = 0.0
 				mode = "Impact"
 		"Impact":
@@ -154,7 +169,7 @@ func update(delta: float) -> void:
 				if game.result == "Victory":
 					mode = "Celebration"
 					timer = 0.0
-					sound.emit("arrival")
+					sound.emit("victory")
 				elif game.result != "":
 					show_results()
 				elif game.active.enemy:
