@@ -23,7 +23,14 @@ func run() -> void:
 					assert(pose.get_height() == 46 and pose.get_width() <= 52)
 					images[pose.get_image().get_data().hex_encode()] = true
 	assert(images.size() == 260)
+	# Compare the silhouettes, not just pose IDs. The crossing foot hides
+	# the far shoe while the open contact shows two separated feet.
+	for job in world.portraits.march:
+		for pair in world.portraits.march[job]:
+			check_contacts(pair)
 	var sprite = world.retainer
+	for row in [1,3]:
+		check_contacts(sprite.march[row])
 	assert(sprite.frames.size() == 25)
 	for moving in [true,false]:
 		var period: float = sprite.STRIDE_SECONDS if moving else sprite.MARCH_SECONDS
@@ -222,3 +229,13 @@ func run() -> void:
 	await process_frame
 	print("Play tests passed")
 	quit()
+
+func check_contacts(pair: Array) -> void:
+	var crossing: Image = pair[0].get_image()
+	var wide: Image = pair[1].get_image()
+	var head := Rect2i(0,2,48,14)
+	var sandals := Rect2i(0,40,48,6)
+	assert(crossing.get_region(head).get_data() == wide.get_region(head).get_data())
+	var narrow_span := crossing.get_region(sandals).get_used_rect().size.x
+	var wide_span := wide.get_region(sandals).get_used_rect().size.x
+	assert(narrow_span > 0 and wide_span > narrow_span)

@@ -13,6 +13,7 @@ const SHEETS = [
 ]
 const Retainer = preload("res://retainer.gd")
 var frames := {}
+var march := {}
 var cheers := {}
 
 func _init() -> void:
@@ -34,6 +35,12 @@ func _init() -> void:
 					var frame := source.get_region(Rect2i(Vector2i(col,row)*size,size))
 					frames[jobs[row]].append(prepare(frame))
 
+		for job in jobs:
+			march[job] = []
+			for i in 4:
+				march[job].append(Retainer.Gait.contacts(frames[job][i].get_image(),
+					frames[job][4+i].get_image(),frames[job][12+i].get_image(),i%2 == 1))
+
 func prepare(frame: Image) -> Texture2D:
 	# Keep each contact registered to the same ground line as the idle pose.
 	frame.resize(96,96,Image.INTERPOLATE_LANCZOS)
@@ -49,21 +56,19 @@ func prepare(frame: Image) -> Texture2D:
 func pose(job: String, enemy := false, rear := false, step := 0) -> Texture2D:
 	return frames[job][4*step+int(enemy)*2+int(rear)]
 
-func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, distance: float, lift := 0.0, planted := false, attacking := false) -> void:
+func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, distance: float, lift := 0.0, attacking := false) -> void:
 	var step := Retainer.Gait.pose(distance,attacking)
 	var rear := dir.x+dir.y < 0
-	var frame := pose(job,enemy,rear,step)
+	var frame: Texture2D
+	if step >= 3:
+		frame = march[job][int(enemy)*2+int(rear)][step-3]
+	else:
+		frame = pose(job,enemy,rear,step)
 	var flip := dir.x-dir.y < 0
 	w.draw_set_transform(feet,0,Vector2(1,0.34))
 	w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
-	var stride := 1 if step == 0 and distance > 0 and not attacking else 0
 	w.draw_set_transform(feet,0,Vector2(-1 if flip else 1,1))
-	var x := -floorf(frame.get_width()/2.0)
-	var origin := Vector2(x,2-frame.get_height()-roundi(stride+lift))
-	if step == 4:
-		Retainer.Gait.compact_step(w,frame,origin,frame.get_height(),rear,planted,Color.WHITE)
-	else:
-		w.draw_texture(frame,origin)
+	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),-44-roundi(lift)))
 
 const FALLEN := [preload("res://art/battle/fallen_a.png"),preload("res://art/battle/fallen_b.png")]
 const ORDER := ["Ashigaru","Archer","Herbalist","Monk","Scout","Samurai","Sniper","Physician",
