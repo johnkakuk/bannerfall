@@ -109,3 +109,4 @@ See [art prompts](ART_PROMPTS.md) for the four original sheets in art/battle. cl
 In formation and after acting, four dots above the unit show the four isometric directions. WASD changes the gold dot and J accepts. Menus and text hide while choosing.
 
 Combat reactions resolve at 0.4 seconds. Melee and ranged attacks share one hit roll. A miss spins the defender toward the attacker without moving the unit off its tile or applying damage. A diagonal tie favors the board X axis. tests/battle_test.gd covers the miss outcome and all sixteen starting and ending facing combinations.
+Targeting highlights range in green and hostile targets in red. The target card marks the HP change on a successful hit, including capped healing and overkill. Walking hides the HUD and marks the destination until landing.

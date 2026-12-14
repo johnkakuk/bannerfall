@@ -205,6 +205,12 @@ func amount(skill: String, target: Fighter) -> int:
 	var base := active.member.attack()-target.member.defense()*0.75
 	return maxi(1,roundi(base*POWER.get(skill,1.0)*(1.0+height*0.1)))
 
+func projected_hp(skill: String, target: Fighter) -> int:
+	var value := amount(skill,target)
+	if active.member.healing(skill) > 0:
+		return target.hp + value
+	return maxi(0,target.hp-value)
+
 static func toward(delta: Vector2i) -> Vector2i:
 	if absi(delta.x) >= absi(delta.y):
 		return Vector2i(signi(delta.x),0)

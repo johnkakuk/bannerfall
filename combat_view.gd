@@ -94,7 +94,11 @@ func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 	if (b.mode == "Move" and cell in b.cells) or (b.mode == "Formation" and cell.x<=1):
 		glow = Color("298afb")
 	elif b.mode == "Target" and g.distance(g.active.pos,cell)<=g.reach(b.skill):
-		glow = Color("42b896") if g.active.member.healing(b.skill)>0 else Color("ce5336")
+		glow = Color("45be83")
+		if g.valid(b.skill,g.at(cell)):
+			glow = Color("85edbd") if g.active.member.healing(b.skill)>0 else Color("ce5336")
+	elif b.mode == "Walking" and cell == b.cursor:
+		glow = Color("f27c57") if g.active.enemy else GOLD
 	w.draw_set_transform(project(cell)+offset)
 	if glow.a > 0:
 		w.draw_colored_polygon(TILE,Color(glow,0.68))
@@ -284,7 +288,7 @@ func draw(w: Node2D,b: RefCounted) -> void:
 		return
 	hud(w,b)
 
-func card(w: Node2D,f: Battle.Fighter,x: int) -> void:
+func card(w: Node2D,f: Battle.Fighter,x: int, projected := -1) -> void:
 	var u := f.member
 	var tint := RED if f.enemy else BLUE
 	w.panel(Rect2(x,257,222,68))
@@ -298,7 +302,14 @@ func card(w: Node2D,f: Battle.Fighter,x: int) -> void:
 	w.text_at(x+44,294,172,"Lv %d    HP %d / %d" % [u.level,f.hp,u.max_hp()],12)
 	w.draw_rect(Rect2(x+56,300,148,4),Color("40595b"))
 	w.draw_rect(Rect2(x+56,300,148.0*f.hp/u.max_hp(),4),tint)
-	w.text_at(x+44,318,172,"Speed %d   •   %d EXP" % [u.speed(),u.experience],11)
+	if projected >= 0:
+		var start := 148.0*mini(projected,f.hp)/u.max_hp()
+		var span := 148.0*absi(projected-f.hp)/u.max_hp()
+		var color := Color("83f0ad") if projected > f.hp else GOLD
+		w.draw_rect(Rect2(x+56+start,299,span,6),color)
+		w.text_at(x+44,318,172,"HP  %d  →  %d" % [f.hp,projected],12,color)
+	else:
+		w.text_at(x+44,318,172,"Speed %d   •   %d EXP" % [u.speed(),u.experience],11)
 
 func banner(w: Node2D, text: String) -> void:
 	w.panel(Rect2(119,9,402,32))
@@ -312,7 +323,9 @@ func hud(w: Node2D,b: RefCounted) -> void:
 	if b.mode == "Results":
 		results(w,game)
 		return
-	if b.mode in ["Rival","Walking","Strike","Impact"]:
+	if b.mode == "Walking":
+		return
+	if b.mode in ["Rival","Strike","Impact"]:
 		var caption := a.member.title + "   /   " + ("Red Pine" if a.enemy else "Your house")
 		if b.mode in ["Strike","Impact"]:
 			caption = a.member.title + "    •    " + b.skill
@@ -322,12 +335,15 @@ func hud(w: Node2D,b: RefCounted) -> void:
 					caption += "    •    Level up!"
 		banner(w,caption)
 		return
+	var predicted := -1
+	if b.mode in ["Target","Forecast"] and game.valid(b.skill,hovered):
+		predicted = game.projected_hp(b.skill,hovered)
 	if b.mode in ["Formation","Orient"]:
 		var selected: Battle.Fighter = b.formation_pick if b.formation_pick != null else hovered
 		if selected != null:
 			card(w,selected,10)
 	else:
-		card(w,a,10)
+		card(w,a,10,predicted if hovered == a else -1)
 	if b.mode in b.MENUS:
 		var list: Array = b.options()
 		var top := 320-list.size()*27-35
@@ -358,7 +374,7 @@ func hud(w: Node2D,b: RefCounted) -> void:
 			hint = "WASD   Move     J   Place or swap     K   Cancel"
 	else:
 		if hovered != null and hovered != a:
-			card(w,hovered,408)
+			card(w,hovered,408,predicted)
 		if b.mode == "Status":
 			if hovered != null:
 				var u := hovered.member
