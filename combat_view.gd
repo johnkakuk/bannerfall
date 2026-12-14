@@ -13,7 +13,11 @@ const TILE := [Vector2(-40,0),Vector2(0,-20),Vector2(40,0),Vector2(0,20)]
 const TERRAIN = preload("res://art/battle/terrain.png")
 var textures: Array[Texture2D] = []
 
-func _init() -> void:
+const Backdrop = preload("res://backdrop.gd")
+var backdrop: Backdrop
+
+func _init(site := 0) -> void:
+	backdrop = Backdrop.new(site)
 	var sheet := TERRAIN.get_image()
 	var size := sheet.get_size()/2
 	for corner in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]:
@@ -47,26 +51,6 @@ func track(b: RefCounted, delta: float) -> void:
 	framing = lerpf(framing,-78.0 if b.mode in b.MENUS else 0.0,1.0-exp(-10*delta))
 	focus = focus.lerp(aim,1.0-exp(-10*delta))
 
-func landscape(w: Node2D) -> void:
-	w.draw_set_transform(Vector2.ZERO)
-	for i in 90:
-		w.draw_rect(Rect2(0,i*4,640,4),Color("e3aa76").lerp(Color("ffedba"),minf(i/39.0,1.0)))
-	w.draw_circle(Vector2(526,59),33,Color("ffebbb"))
-	for layer in 3:
-		var ridge := PackedVector2Array([Vector2(0,360)])
-		for i in 81:
-			var y := 81 + 48*layer + 27*sin(0.16*i+layer*4) + 11*cos(0.33*i) + 5*sin(3*i)
-			ridge.append(Vector2(i*8,y))
-		ridge.append(Vector2(640,360))
-		w.draw_colored_polygon(ridge,[Color("bc9b76"),Color("818776"),Color("496563")][layer])
-		if layer == 2:
-			for i in 80:
-				var p := ridge[i+1]
-				var h := 12+9*sin(i*5.7)
-				w.draw_colored_polygon([p+Vector2(-9,10),p+Vector2(0,-h),p+Vector2(9,10)],Color("496563"))
-	for i in 18:
-		w.draw_rect(Rect2(0,210+i*9,640,9),Color("496563").lerp(Color("263f44"),i/18.0))
-
 func ground(w: Node2D, cell: Vector2i) -> void:
 	var height := Battle.elevation(cell)
 	var grass := height == 3 or (cell.y >= 5 and cell.x > 3) or (cell.x>=6 and cell.y<3) or (cell.x<2 and cell.y>=4)
@@ -92,9 +76,31 @@ func ground(w: Node2D, cell: Vector2i) -> void:
 	var uv := PackedVector2Array()
 	for corner in [Vector2.DOWN,Vector2.ZERO,Vector2.RIGHT,Vector2.ONE]:
 		uv.append((Vector2(cell%3)+corner)/3.0)
-	w.draw_colored_polygon(TILE,Color.WHITE,uv,textures[surface])
+	w.draw_colored_polygon(TILE,backdrop.light,uv,textures[surface])
+	# Shade the lower side of ledges without obscuring the tile highlights.
+	for i in 2:
+		var neighbor := cell + (Vector2i.LEFT if i == 0 else Vector2i.UP)
+		if Battle.BOARD.has_point(neighbor) and Battle.elevation(neighbor) > height:
+			var a: Vector2 = TILE[i]
+			var b: Vector2 = TILE[i+1]
+			w.draw_colored_polygon([a,b,b*0.72,a*0.72],Color("241c3b3a"))
+	if surface == 1 and (cell.x*3+cell.y*7)%5 < 2:
+		grass_tuft(w,cell)
 	for i in 4:
 		w.draw_line(TILE[i],TILE[(i+1)%4],Color("54392166") if i>=2 else Color("fff5b566"))
+
+func grass_tuft(w: Node2D, cell: Vector2i) -> void:
+	# Stable placement independent of the battle RNG. Leave tile centres clear.
+	var seed_id := cell.y*31+cell.x*71
+	var at := Vector2(-19 if seed_id%3 else 18,seed_id%11-5)
+	w.draw_line(at-Vector2(4,0),at+Vector2(5,0),Color("3e421da8"),2)
+	var breeze := roundf(sin(w.elapsed*2+cell.x*0.4+cell.y*0.8))
+	for i in 5:
+		var tip := at+Vector2(2*i-4+breeze,-3-(seed_id+i*3)%4)
+		w.draw_line(at+Vector2(i-2,0),tip,Color("37401d"),2)
+		w.draw_line(at+Vector2(i-2,0),tip,Color("b5be56"))
+		if i%2 and seed_id%4 == 1:
+			w.draw_rect(Rect2(tip.x-1,tip.y-1,3,2),Color("fff0ba"))
 
 func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 	var g: Battle = b.game
@@ -377,7 +383,7 @@ func foot_depth(b: RefCounted, f: Battle.Fighter) -> float:
 
 func draw(w: Node2D,b: RefCounted) -> void:
 	var g: Battle = b.game
-	landscape(w)
+	backdrop.draw(w,focus,w.elapsed)
 	offset = (Vector2(300+framing,164)-focus*0.70-Vector2(20,135)*0.30).round()
 	for y in Battle.BOARD.size.y:
 		for x in Battle.BOARD.size.x:

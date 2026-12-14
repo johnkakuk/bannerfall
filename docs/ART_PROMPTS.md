@@ -59,3 +59,13 @@ Built-in imagegen with transparent output. For each of levies, vanguard, special
 For art/battle/retainer_half.png use art/retainer.png as the reference.
 
 > Edit the provided 3 column by 5 row sprite atlas. Preserve the exact character, angles, framing, head, proportions and 15 separate figures on transparency. Keep the first column untouched. Change only columns 2 and 3 to HALF STEPS: legs much closer together, heel raised under hip, just beginning a stride, gentle halfway arm swing, halfway between column one and the old column 2 or 3 respectively. Opposite leg leading in column 3 vs 2. Keep one foot planted. No lunges. Rows remain south, southeast, east, northeast, north. Precision pixel RPG sprites, no text, no shadows or ground, fully transparent background.
+
+## Regional panoramas
+
+Built-in imagegen. Each original 1672×941 PNG in art/battle uses the same base prompt followed by its scene description.
+
+> A wide 16:9 painted pixel art BACKGROUND ONLY for Bannerfall, an original Sengoku Japan tactical RPG, as if a premium 32-bit era Japanese pixel artist painted a detailed scenic panorama at 640x360. Full bleed edge-to-edge, no frame, no UI, no text, no game board, no tiles, no characters. Restrained palette, broken-color clusters of crisp pixel brushwork, atmospheric distance, rich painterly lighting, layered silhouettes, elegant and idyllic. Composition is viewed from a mountain high above the landscape, horizon near upper quarter. Keep focal points at outer edges and highest quarter. The broad center must be subdued empty haze, the bottom third darker, quiet and low contrast behind the playing field.
+
+- **kyoto.png** Sunset over Kyoto, perched view over distant old tiled roofs and a pagoda silhouette at the far left edge, Kamo river winding through the valley at right, layers of wooded mountain ridges and glowing apricot sun in upper right, amber and peach sky with thin luminous horizontal clouds transitioning through lavender mist to smoky blue-green shadows. A tiny flight of birds.
+- **cedars.png** Misty forest shrine at dawn, seen from above the treeline. Distant cedar mountains, muted jade green and slate blue, glowing pale gold sky, narrow strands of light fog, an ancient scarlet torii on the far upper left edge, deep emerald foliage framing both lower corners.
+- **lake.png** Lake Biwa from a mountain overlook at late morning, long ribbons of soft clouds over pale cerulean sky and distant ultramarine mountains, silvery sunlight on still turquoise water, two tiny traditional fishing boats far to the right, a rocky pine headland in the upper left. Shadowy blue teals at the lower edge.

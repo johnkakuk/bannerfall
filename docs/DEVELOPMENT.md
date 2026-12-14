@@ -93,14 +93,14 @@ Startup opens roster selection for the Red Pine House encounter. This temporary 
 
 Run `godot --headless --script tests/battle_test.gd` for battle rules, `godot --headless --script tests/engagement_test.gd` for a seeded level-one battle through results and `godot --headless --script tests/play_test.gd` for startup, menus, map integration and redeployment.
 
-The first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. All sites share one 9×8 battlefield. Inventory items, permanent death and automated rival spawning remain future work.
+The first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. All sites share one 9×8 battlefield with three regional panoramas. Inventory items, permanent death and automated rival spawning remain future work.
 
 ### Deployment update
 
 Startup and subsequent encounters open the roster. J toggles eligible units. Return opens a two-column formation zone with the selected team staged in order. J picks, J places or swaps, WASD sets facing and J confirms. Return starts combat. K cancels a pending edit or goes back to the roster. Battlefield steps now take 0.2133 seconds. Hold a direction in Status for 220 ms to repeat every 65 ms. Cursors and tile highlights stay still.
 Local deployment and combat music uses [Ferocious Fire by Isaku Kageyama](https://www.epidemicsound.com/music/tracks/312708d3-1a2d-4c04-8227-c0a35640dfdf/) at audio/combat.ogg. The map score is the fallback. Keep both licensed files and import sidecars out of Git.
 
-Battlefield materials live in art/battle/terrain.png. Godot splits the sheet into soil, grass, paving and masonry in reading order and projects them onto the existing tile surfaces and retaining walls. Keep the original texture atlas intact.
+Battlefield materials live in art/battle/terrain.png. Godot splits the sheet into soil, grass, paving and masonry in reading order and projects them onto the existing tile surfaces and retaining walls. Keep the original texture atlas intact. backdrop.gd selects the lake for Ōtsu and rivers, the cedar shrine for Iga, forests and mountains, and the sunset valley elsewhere. It scales the panorama to 672×378 once and clamps the pan to the overscan. Terrain light and the breeze are visual only.
 
 
 ### Unit artwork
