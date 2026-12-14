@@ -19,7 +19,7 @@ const CYCLE = [1, 0, 2, 0]
 const FRAME_SIZE := Vector2i(36, 48)
 const STEP_PIXELS := 22.0
 var frames: Array[Texture2D] = []
-var facing := 0 # E, SE, S, SW, W, NW, N, NE
+var facing := 2 # E, SE, S, SW, W, NW, N, NE
 var distance := 0.0
 
 func _init() -> void:
@@ -41,15 +41,14 @@ func walk(tangent: Vector2, pixels: float) -> void:
 
 func draw(canvas: Node2D, feet: Vector2, elapsed: float) -> void:
 	var walking := distance > 0.0
-	var direction := facing if walking else 2
-	var row: int = ROWS[direction]
+	var row: int = ROWS[facing]
 	var phase := distance / STEP_PIXELS
 	var pose: int = CYCLE[int(phase * 2) % 4] if walking else 0
 	var lift := roundf(2.0 * sin(PI * phase) ** 2) if walking else roundf(0.5 + 0.5 * sin(elapsed * 3))
 	canvas.draw_set_transform(feet, 0, Vector2(1, 0.32))
 	canvas.draw_circle(Vector2.ZERO, 13, Color("211c2a66"))
 	# Reverse the second northbound contact so the leading foot alternates.
-	var flip := direction in [3, 4, 5] or (direction == 6 and pose == 2)
+	var flip := facing in [3, 4, 5] or (facing == 6 and pose == 2)
 	canvas.draw_set_transform(feet, 0, Vector2(-1 if flip else 1, 1))
 	var foot_y := roundf((BASELINES[row][pose] - ROW_Y[row]) * float(FRAME_SIZE.y) / CELL_SIZE.y)
 	canvas.draw_texture(frames[row * 3 + pose], Vector2(-18, 4 - foot_y - lift))
