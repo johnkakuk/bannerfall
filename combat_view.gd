@@ -2,7 +2,7 @@ extends RefCounted
 
 const Battle = preload("res://battle.gd")
 const VICTORY_DURATION := 5.4
-const CONTACT := 0.4
+const Motion = preload("res://attack_motion.gd")
 const STEP := 0.16 / 0.75
 const BLUE := Color("88ceff")
 const RED := Color("ff9381")
@@ -179,14 +179,16 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	if b.mode in ["Strike","Impact"]:
 		var axis := project(b.game.active.pos).direction_to(project(b.cursor))
 		var heal: bool = b.game.active.member.healing(b.skill)>0
-		if active and not heal:
+		if active and b.attack_style == Motion.Style.BOW:
+			sprite.distance = 17.0 if b.mode == "Strike" or b.timer < 0.18 else 0.0
+		elif active and not heal:
 			var melee: bool = b.game.distance(f.pos,b.cursor) == 1
 			var reach := 17.0 if melee else 5.0
 			if b.mode == "Strike":
 				var load := smoothstep(0.0,0.22,b.timer)
-				var lunge := smoothstep(0.22,CONTACT,b.timer)
+				var lunge := smoothstep(0.32 if b.attack_style == Motion.Style.SWORD else 0.22,Motion.contact(b.attack_style),b.timer)
 				p += axis * (-6*load+(reach+6)*lunge)
-				sprite.distance = 25.0 if b.timer < 0.22 else 5.0
+				sprite.distance = 25.0 if lunge < 0.4 else 5.0
 			elif b.timer < 0.25:
 				p += axis * reach*(1.0-smoothstep(0.05,0.25,b.timer))
 				sprite.distance = 5.0
@@ -242,6 +244,14 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	else:
 		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,planted,b.mode in ["Strike","Impact"])
 	w.draw_set_transform(Vector2.ZERO)
+	if active and b.mode in ["Strike","Impact"]:
+		var chest := p-Vector2(0,21)
+		var target := project(b.cursor)+offset-Vector2(0,19)
+		var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
+		if b.attack_style == Motion.Style.SWORD and time < Motion.CUT+0.28:
+			Motion.sword(w,chest,target,time,f.enemy,b.skill in ["Twin strike","Cleave","Moonfall"])
+		elif b.attack_style == Motion.Style.BOW and time < Motion.SHOT+0.18:
+			Motion.bow(w,chest,target,time,f.enemy)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	w.draw_rect(Rect2(p.x-14,p.y+4,maxf(1.0,28.0*f.hp/f.member.max_hp()),3),RED if f.enemy else BLUE)
 	if b.mode not in ["Orient","Facing","Strike","Impact","Walking"] and (active or f == b.formation_pick):
@@ -265,8 +275,12 @@ func effects(w: Node2D, b: RefCounted) -> void:
 		return
 	var heal: bool = b.game.active.member.healing(b.skill)>0
 	if b.mode == "Strike":
+		if b.attack_style == Motion.Style.BOW:
+			Motion.flight_arrow(w,project(b.game.active.pos)+offset-Vector2(0,21),p,b.timer)
+		if b.attack_style != Motion.Style.OTHER:
+			return
 		var start := project(b.game.active.pos)+offset-Vector2(0,24)
-		var t := clampf((b.timer-0.16)/(CONTACT-0.16),0,1)
+		var t := clampf((b.timer-0.16)/(Motion.contact(b.attack_style)-0.16),0,1)
 		if heal:
 			for i in 3:
 				var radius := 26-15*t+i*3
@@ -280,21 +294,15 @@ func effects(w: Node2D, b: RefCounted) -> void:
 					w.draw_line(start.lerp(p,tail)+arc*sin(PI*tail),head,GOLD,2)
 					w.draw_circle(head,2,Color.WHITE)
 		elif t>0:
-			var double: bool = b.skill in ["Twin strike","Cleave","Moonfall"]
 			var angle := (start-p).angle()
-			for i in (2 if double else 1):
-				var swing := clampf(1.6*t-0.6*i,0,1) if double else t
-				if swing <= 0 or swing >= 1:
-					continue
-				var sign_x := 1 if i == 0 else -1
-				var trail := PackedVector2Array()
-				for j in 13:
-					var a := angle+sign_x*(swing*3.1-j*0.13-1.0)
-					trail.append(p+Vector2.RIGHT.rotated(a)*26)
-				for j in range(12,-1,-1):
-					trail.append(trail[j].lerp(p,0.23*sin(j*PI/12.0)))
-				w.draw_colored_polygon(trail,GOLD)
-				w.draw_polyline(trail.slice(0,13),Color.WHITE,1.5)
+			var trail := PackedVector2Array()
+			for j in 13:
+				var a := angle+t*3.1-j*0.13-1.0
+				trail.append(p+Vector2.RIGHT.rotated(a)*26)
+			for j in range(12,-1,-1):
+				trail.append(trail[j].lerp(p,0.23*sin(j*PI/12.0)))
+			w.draw_colored_polygon(trail,GOLD)
+			w.draw_polyline(trail.slice(0,13),Color.WHITE,1.5)
 		return
 	var t: float = b.timer
 	if t<0.4 and not b.game.missed:

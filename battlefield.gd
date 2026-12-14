@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Battle = preload("res://battle.gd")
+const Motion = preload("res://attack_motion.gd")
+var attack_style := Motion.Style.OTHER
 const View = preload("res://combat_view.gd")
 const DIRECTIONS := {"north":Vector2i.UP,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"east":Vector2i.RIGHT}
 const MENUS := ["Command","Action","Techniques"]
@@ -94,6 +96,7 @@ func walk(dest: Vector2i) -> void:
 	cursor = dest
 
 func windup() -> void:
+	attack_style = Motion.style(game.active.member.job,skill)
 	mode = "Strike"
 	timer = 0.0
 	cursor = target.pos
@@ -139,7 +142,7 @@ func update(delta: float) -> void:
 			else:
 				menu()
 		"Strike":
-			if timer >= View.CONTACT:
+			if timer >= Motion.contact(attack_style):
 				var level := game.active.member.level
 				game.resolve(skill,target)
 				leveled = level < game.active.member.level
