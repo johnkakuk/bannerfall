@@ -20,7 +20,7 @@ git log -5 --oneline --graph
 
 ## Scope and architecture
 
-The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD moves the caret freely and scrolls the map near the vertical edges, K returns to the avatar, and travel follows the avatar. The fixed calendar shows the season, full month name and day. The year stays internal. The map extends to the bottom edge. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
+The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD moves the caret freely and scrolls the map near the vertical edges, K returns to the avatar, and travel follows the avatar. The fixed calendar shows the season, full month name and day. The year stays internal. The map extends to the bottom edge. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. The prototype now includes opt-in rival battles and roster menus. No story, mission board, placement, save files, settings, controller or other seasons yet.
 
 | File | Responsibility |
 |---|---|
@@ -80,3 +80,11 @@ Run `godot --headless --script tests/house_test.gd` for roster, mission checks, 
 Return opens the roster while idle. Q/E change tabs, A/D switch retainers, W/S select, J applies, K closes. Run `godot --headless --script tests/play_test.gd` for scene integration.
 Shift toggles a rival challenge while idle. Aim at your destination first. The rival starts one road from your first stop and pursues the next stop each day. Meeting interrupts the route. K withdraws. This manual trigger stands in for the story unlock.
 J opens deployment after the banners meet. Towns and plains allow six, other sites four. W/S navigate, J toggles eligible members and K returns.
+
+## Rival battle prototype
+
+Start at Kyoto. Hover Ōtsu, press Shift once to call a rival and J to depart. After arrival press J to deploy and Return to start. Repeat the challenge from any stop. The game starts after joining the house, with temporary names and no persistence. There are no story flags to unlock Tier III through play yet.
+
+Use WASD to select a tile and J to move (stay on the current tile to stand still). Q/E cycle Attack, the equipped technique, optional secondary and Wait. WASD adjusts the automatic target. J resolves the action. K undoes movement or opens a withdrawal prompt. At results, J accepts a candidate and K refuses. Both return to the map. All keyboards use the same Shift binding.
+
+Run `godot --headless --script tests/battle_test.gd` for battle rules. Speed schedules turns by adding 100 / Speed to the acting unit's next turn time. Units can move once before acting. KO tiles remain occupied for revival. Active actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards. Base values precede Training, Intelligence and Warfare bonuses. The opponent fields one fewer unit (minimum one), with basic attacks at house level. Provisional flat board, shared tinted sprites and simplified effects. No terrain, elevation, combat animation, permanent death or automated rival spawning yet.

@@ -40,8 +40,28 @@ func run() -> void:
 	press(KEY_S)
 	press(KEY_J)
 	assert(world.deployment.team.size() == 4)
+	press(KEY_ENTER)
+	await process_frame
+	assert(world.field != null)
+	for i in 10:
+		if not world.field.game.active.enemy:
+			break
+		world._process(1.0)
+	press(KEY_J)
+	press(KEY_Q)
+	assert(world.field.game.moved)
+	await process_frame
 	press(KEY_K)
 	press(KEY_K)
+	press(KEY_J)
+	await process_frame
+	assert(world.field.game.result == "Withdrawn")
+	press(KEY_J)
+	assert(world.field == null)
 	assert(not world.rival.engaged)
+	# Give the last arrival cue a mixer frame before tearing down the scene.
+	await create_timer(0.35).timeout
+	world.queue_free()
+	await process_frame
 	print("Play tests passed")
 	quit()

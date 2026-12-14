@@ -26,6 +26,8 @@ const GOLD = Color("ffdc79")
 const PAPER = Color("fff6d8")
 var land: Texture2D
 var icons: Dictionary = {}
+const Battlefield = preload("res://battlefield.gd")
+var field: Battlefield
 const Deployment = preload("res://deployment.gd")
 var deployment: Deployment
 var rival := preload("res://rival.gd").new()
@@ -114,8 +116,18 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
 		return
+	if field != null:
+		if field.handle(event):
+			field = null
+			rival.clear()
+			cue("arrival")
+		return
 	if deployment != null:
-		if event.is_action_pressed("back"):
+		if event.is_action_pressed("ledger") and not deployment.team.is_empty():
+			field = Battlefield.new(Battlefield.Battle.new(house,deployment.team,model.days,model.current))
+			deployment = null
+			cue("confirm")
+		elif event.is_action_pressed("back"):
 			deployment = null
 		else:
 			deployment.handle(event)
@@ -190,6 +202,10 @@ func move_caret(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if field != null:
+		field.update(delta)
+		queue_redraw()
+		return
 	if rival.engaged:
 		rival.timer += delta
 		queue_redraw()
@@ -299,6 +315,9 @@ func _draw() -> void:
 	var width := ceilf(ThemeDB.fallback_font.get_string_size(date_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 24
 	panel(Rect2(10,10,width,32))
 	text_at(10,31,width,date_label,13,GOLD)
+	if field != null:
+		field.draw(self)
+		return
 	rival.draw(self,scroll)
 	if roster.opened:
 		roster.draw(self)
