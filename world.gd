@@ -34,6 +34,7 @@ var rival := preload("res://rival.gd").new()
 var house := preload("res://house.gd").new()
 var roster := preload("res://roster.gd").new(house)
 var model := Travel.new()
+var portraits := preload("res://class_art.gd").new()
 var retainer := Retainer.new()
 var caret := model.caret_anchor(model.current)
 var departure: Tween
@@ -300,6 +301,11 @@ func _draw() -> void:
 		return
 	draw_set_transform(Vector2(0, -roundf(scroll_y)))
 	draw_texture(land, Vector2.ZERO)
+	if deployment != null:
+		draw_set_transform(Vector2.ZERO)
+		draw_rect(Rect2(0,0,640,360),Color("10292c88"))
+		deployment.draw(self)
+		return
 	for region in [[477, 257, "E Z O"], [115, 421, "S E A   O F   J A P A N"], [475, 1110, "P A C I F I C"], [380, 1280, "K Y U S H U"]]:
 		text_at(region[0]-100, region[1], 200, region[2], 11, Color("fff1c8bb"))
 	for crossing in Travel.CROSSINGS:
@@ -340,5 +346,3 @@ func _draw() -> void:
 	rival.draw(self,scroll)
 	if roster.opened:
 		roster.draw(self)
-	if deployment != null:
-		deployment.draw(self)

@@ -1,0 +1,25 @@
+# Battle artwork
+
+Created with built-in imagegen. Originals are in art/battle. Each sprite sheet used a transparent background and the following template with its own row list, row count, total and format.
+
+> An original tactical RPG sprite atlas on transparent background. EXACTLY {total} separated full-body tiny Sengoku Japan people, tidy {count} ROWS x FOUR COLUMNS. {format}. Strict equal-size grid cells, centered at 12.5%,37.5%,62.5%,87.5% of width. Uniform margins, no outlines around cells. Each row repeats ONE class in two different faction outfits, each seen from two angles. Column 1: friendly front three-quarter facing lower RIGHT. Column 2: same friendly from BEHIND facing upper RIGHT, back visible. Column 3: enemy front three-quarter facing lower RIGHT. Column 4: same enemy from BEHIND facing upper RIGHT. Columns 1 and 2 wear saturated cobalt blue and ivory uniforms with gold detailing. Columns 3 and 4 wear rich scarlet vermilion and charcoal uniforms with brass detailing. {rows}. No text, no shadows, no banners, no lettering or numbers, no grid lines. Beautiful detailed hand-pixelled 16-bit JRPG sprite art, warm gold rim light from upper left, chunky dark ink outline, compact 2.5-head-tall chibi adults, standing relaxed with feet visible, 25 degrees viewed from above. No protruding objects. Keep figures separate with transparent gaps between every row and column.
+
+## levies.png · 12 · 3 · Landscape 4:3
+
+Row 1 all four: Ashigaru foot guard iron conical jingasa helmet and short lamellar uniform. Row 2 all four: Archer high tied ponytail, asymmetric archery sleeve, quiver. Row 3 all four: Herbalist young woman in wide wicker sun hat, cream robes and herbal satchel.
+
+## vanguard.png · 12 · 3 · Landscape 4:3
+
+Row 1 all four: Monk shaved head prayer beads saffron robes. Row 2 all four: Scout slim with short cape and high scarf, wild brown hair. Row 3 all four: Samurai lord tall ornate gold crescent helmet and lacquer armour.
+
+## specialists.png · 12 · 3 · Landscape 4:3
+
+Row 1 all four: Sniper archer with feathered headband and quiver, fur mantle. Row 2 all four: Physician elderly white beard, white medical robes, tall black cap, medicine bag. Row 3 all four: Warrior monk athletic, white wrapped cowl, prayer beads and heavy armor.
+
+## elite.png · 16 · 4 · Square
+
+Row 1 all four: Shinobi masked dark hood, flowing scarf. Row 2 all four: Kensei grizzled grey topknot in flowing hakama robes. Row 3 all four: Spymaster stylish woman with white fox mask on forehead and long dark hair. Row 4 all four: Gunner broad brimmed black lacquer hat, bandolier, European cuirass.
+
+## terrain.png
+
+> Original high quality game texture atlas square, FOUR EQUAL square textures as a 2x2 grid, perfectly top-down orthographic ground, edge to edge perfectly full bleed, no dividers, no borders, no objects casting long shadows. Rich painstakingly detailed handpainted pixel art textures for a Japanese mountain pass, warm sunlight from upper left. Top left quadrant warm pale ocher worn flat packed earth road with occasional tiny pebbles and wagon ruts. Top right quadrant lush golden-green meadow grass with scattered tiny ivory wildflowers and sparse mossy rocks. Bottom left quadrant weathered warm sandstone irregular flat flagstone paving, lightly moss in cracks, walkable. Bottom right quadrant side view ancient Japanese castle stone retaining wall gray brown rugged interlocking stone blocks with traces of moss. All 4 seamless tileable textures low contrast, fine crisp detail. About 12 stones across each quadrant. No characters, no icons, no writing, no isometric shapes, just solid surface textures.

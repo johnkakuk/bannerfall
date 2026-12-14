@@ -49,13 +49,13 @@ godot --path .
 
 Inspect output for script or import errors. The model test should print “Travel tests passed”. The test compares routes to independently computed shortest distances. Update both tests when the map expands.
 
-1. From the opening Command menu press K, J, J to withdraw and return to the map. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
+1. Press K at the opening roster to go directly to the map. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
 2. Hold D toward Ōtsu. Check the caret passes fully through it if held and settles if released nearby. Press K and move southeast to Iga. Expect two days. K returns the caret to Kyoto without moving.
 3. Move the caret through Osaka and Nara to Iga. Check J has no effect between locations. The route should still cost two days. Press J once. Check the rise, strike and impact cue, then automatic departure. Extra J and K presses during the animation must have no effect. Check the brief idle stop at Nara on June 2. Confirm the two daily increments and arrival in Iga on June 3.
 4. Move northwest to Kyoto and press J once. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
 5. Confirm cursor and sprite animation, readable labels, four sound cues and music repeating at the track end (24 seconds for the fallback). Check for clipping and input errors at 1280×720.
 
-6. Scroll to both ends with Q/E. Confirm mouse clicks, wheel and edge motion have no effect. Check the tantō hovers above both named locations and blue dots. Check the fixed HUD and vertical limits. Press K to return to Kyoto, move slightly left and north to an unmarked blue dot, and press J once to travel. Check the camera follows the avatar. Test a multi-island trip as well.
+6. Scroll to both ends with Q/E. Confirm mouse clicks, wheel and edge motion have no effect. Check the tantō stays still above both named locations and blue dots. Check the fixed HUD and vertical limits. Press K to return to Kyoto, move slightly left and north to an unmarked blue dot, and press J once to travel. Check the camera follows the avatar. Test a multi-island trip as well.
 
 7. Hold Space while browsing, departing and walking. Check that movement quadruples, release restores normal speed mid-road, and switching away while holding Space clears turbo. Verify one day per road.
 
@@ -83,17 +83,17 @@ J opens deployment after the banners meet. Towns and plains allow six, other sit
 
 ## Combat playtest
 
-Startup enters a six-on-five encounter against Red Pine House with the protagonist ready. This is a temporary playtest entry point. K then J withdraws from the starting menu. J dismisses results and returns to Kyoto. On the map, hover Ōtsu, press Shift once and J to depart, then J to deploy and Return to start another fight. Progress lasts for the current session. No story flags unlock Tier III through play yet.
+Startup opens roster selection for the Red Pine House encounter. This is a temporary playtest entry point. K then J withdraws from the starting menu. J dismisses results and returns to Kyoto. On the map, hover Ōtsu, press Shift once and J to depart, then J to deploy, Return for formation and Return again to start another fight. Progress lasts for the current session. No story flags unlock Tier III through play yet.
 
-- Before the opening move or action, Return toggles formation. Use WASD to browse the blue zone and J to pick up, swap or place an ally.
+- Use WASD to browse the blue zone. J picks a unit, J previews placement or a swap, WASD sets facing and J commits. Return starts combat.
 - W/S selects Move, Action, Wait or Status. J confirms, K goes back. In Move, WASD follows the isometric axes. D goes down-right and S down-left. Select a blue tile and press J. K from Command undoes an uncommitted move.
 - Action offers Attack and Techniques. Pick a target with WASD or cycle valid targets with Q/E. J opens the damage or healing forecast. J again executes and K cancels. Each turn permits one move and one action in either order. An executed action cannot be undone.
 - Wait skips remaining steps. WASD sets final facing and J ends the turn. Status lets Q/E browse units. Holding Space accelerates combat. J accepts a candidate at results and K refuses.
-- Quick opening attack: J, D three times, J. After the walk, J selects Action, J selects Attack, J previews and J executes. After impact choose facing and press J.
+- Quick opening attack with the default roster and formation: Return twice, J, D three times, J. After the walk, J selects Action, J selects Attack, J previews and J executes. After impact choose facing and press J.
 
 Run `godot --headless --script tests/battle_test.gd` for battle rules, `godot --headless --script tests/engagement_test.gd` for a seeded level-one battle through results and `godot --headless --script tests/play_test.gd` for startup, menus, map integration and redeployment.
 
-The first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. All sites share one procedural 9×8 battlefield and tinted retainer sprites. Job-specific artwork, inventory items, permanent death and automated rival spawning remain future work.
+The first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. All sites share one 9×8 battlefield. Inventory items, permanent death and automated rival spawning remain future work.
 
 ### Deployment update
 
@@ -101,3 +101,8 @@ Startup and subsequent encounters open the roster. J toggles eligible units. Ret
 Local deployment and combat music uses [Ferocious Fire by Isaku Kageyama](https://www.epidemicsound.com/music/tracks/312708d3-1a2d-4c04-8227-c0a35640dfdf/) at audio/combat.ogg. The map score is the fallback. Keep both licensed files and import sidecars out of Git.
 
 Battlefield materials live in art/battle/terrain.png. Godot splits the sheet into soil, grass, paving and masonry in reading order and projects them onto the existing tile surfaces and retaining walls. Keep the original texture atlas intact.
+
+
+### Unit artwork
+
+See [art prompts](ART_PROMPTS.md) for the four original sheets in art/battle. class_art.gd registers rows by job and the columns as friendly front, friendly rear, enemy front and enemy rear. Mirror horizontally for the other two directions. The game trims faint alpha during load and derives 46-pixel poses. Movement adds a step lift to each NPC pose. The protagonist keeps the original animated retainer sheet. tests/play_test.gd checks 52 unique poses and the keyboard path through deployment.
