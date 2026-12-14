@@ -244,7 +244,8 @@ func _draw() -> void:
 		# Ease the landmark into the background as the retainer steps onto it.
 		var opacity := lerpf(0.48, 1.0, smoothstep(0.0, 32.0, p.distance_to(hero)))
 		draw_texture(icon, p + Vector2(-icon.get_width() / 2, base - icon.get_height()), Color(1, 1, 1, opacity))
-		if kind != "blank":
+		var occupied := i == model.current and model.remaining.is_empty() and departure == null
+		if kind != "blank" and (occupied or i == model.cursor):
 			draw_rect(Rect2(p + Vector2(-34,8),Vector2(68,18)),INK)
 			text_at(p.x-34,p.y+22,68,Travel.NAMES[i],12,GOLD if model.cursor==i else PAPER)
 	var traveling := not model.remaining.is_empty()
