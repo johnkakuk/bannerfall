@@ -129,9 +129,9 @@ func route(start: int, goal: int) -> Array:
 	return []
 
 func caret_anchor(index: int) -> Vector2:
-	var height := 10 if TYPES[index] == "blank" else 21
+	var height := 5 if TYPES[index] == "blank" else 12
 	if index == current:
-		height = 35
+		height = 23
 	return POINTS[index] - Vector2(0, height)
 
 func nearby_location(position: Vector2) -> int:

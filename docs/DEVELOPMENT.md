@@ -25,12 +25,12 @@ The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map h
 | File | Responsibility |
 |---|---|
 | project.godot | Godot 4.3+ target, GL Compatibility, 640×360 viewport, 1280×720 window and integer scaling |
-| world.tscn / world.gd | Node2D scene, named input bindings, prompt, traversal animation, map drawing, UI and audio |
+| world.tscn / world.gd | Node2D scene, named input bindings, departure and traversal animations, map drawing, UI and audio |
 | travel.gd | RefCounted model, 28 location indices, 38 undirected links, nearby marker detection, breadth-first search and calendar |
 | tests/check.py | Independent static checks of map bounds, graph connectivity and asset formats |
 | tests/travel_test.gd | Godot model assertions for all 784 ordered location pairs, daily increments and June rollover |
 
-The caret moves at 178 map pixels per second. Within 28 pixels of a marker it steers slightly sideways on approach and settles on release. A cursor index of -1 means open space. No route is shown there and J is inactive. Its path is independent of the route taken. A route excludes its origin. The avatar walks at 110 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Input stays locked through these pauses and unlocks immediately at the destination. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
+The caret moves at 222.5 map pixels per second. Within 28 pixels of a marker it steers slightly sideways on approach and settles on release. A cursor index of -1 means open space. No route is shown there and J is inactive. One J press on another location locks input, raises the tantō for 0.16 seconds, strikes for 0.08 seconds and holds the impact for 0.12 seconds before travel. The caret path is independent of the route taken. A route excludes its origin. The avatar walks at 110 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Input stays locked through these pauses and unlocks immediately at the destination. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
 
 ## Verification
 
@@ -50,17 +50,17 @@ godot --path .
 Inspect output for script or import errors. The model test should print “Travel tests passed”. The test compares routes to independently computed shortest distances. Update both tests when the map expands.
 
 1. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
-2. Hold D toward Ōtsu. Check the caret passes fully through it if held and settles if released nearby. Press K and move southeast to Iga. Expect two days. J opens the prompt. K cancels without moving. Another K returns selection to Kyoto.
-3. Move the caret through Osaka and Nara to Iga. Check J has no effect between locations. The route should still cost two days. J twice departs. Check the brief idle stop at Nara on June 2. Confirm the two daily increments and arrival in Iga on June 3.
-4. Move northwest to Kyoto and confirm twice. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
+2. Hold D toward Ōtsu. Check the caret passes fully through it if held and settles if released nearby. Press K and move southeast to Iga. Expect two days. K returns the caret to Kyoto without moving.
+3. Move the caret through Osaka and Nara to Iga. Check J has no effect between locations. The route should still cost two days. Press J once. Check the rise, strike and impact cue, then automatic departure. Extra J and K presses during the animation must have no effect. Check the brief idle stop at Nara on June 2. Confirm the two daily increments and arrival in Iga on June 3.
+4. Move northwest to Kyoto and press J once. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
 5. Confirm cursor and sprite animation, readable labels, four sound cues and music repeating at the track end (24 seconds for the fallback). Check for clipping and input errors at 1280×720.
 
-6. Scroll to both ends with Q/E. Confirm mouse clicks, wheel and edge motion have no effect. Check the tantō hovers above both named locations and blue dots. Check the fixed HUD and vertical limits. Press K to return to Kyoto, move slightly left and north to an unmarked blue dot, and J twice to travel. Check the camera follows the avatar. Test a multi-island trip as well.
+6. Scroll to both ends with Q/E. Confirm mouse clicks, wheel and edge motion have no effect. Check the tantō hovers above both named locations and blue dots. Check the fixed HUD and vertical limits. Press K to return to Kyoto, move slightly left and north to an unmarked blue dot, and press J once to travel. Check the camera follows the avatar. Test a multi-island trip as well.
 
 ## Replaceable assets
 
 - art/atlas.py uses Pillow to regenerate japan.png (640×1440) and terrain.png (five 48×48 frames in forest, mountain, plains, river, blank order). Run it only to replace these files. All towns use art/kyoto.png. All icons anchor at (24,39). The older summer background and individual town variants are retained as source assets.
-- Keep travel.gd NAMES, TYPES and POINTS aligned. CROSSINGS identifies the links to render as dashed blue routes. Named sites have labels. Empty names render as blue markers and use “Unmarked site” in prompts.
+- Keep travel.gd NAMES, TYPES and POINTS aligned. CROSSINGS identifies the links to render as dashed blue routes. Named sites have labels. Empty names render as blue markers and use “Unmarked site” in the route display.
 - art/samurai.png contains four horizontal 24×32 frames. Frame zero is idle. Preserve the layout for a drop-in swap.
 - audio/summer.wav is the original fallback. The four cues are move, confirm, cancel and arrival. Optional local audio/overworld.ogg takes priority after import.
 - The [Epidemic Sound candidate](https://www.epidemicsound.com/music/tracks/a31f4d05-1ab7-3915-92ed-d69b460ad449/) is “Parks of Kyoto” by Sight of Wonders. The full mix was tested as a local override (122.9 seconds). John reports commercial use rights for the catalog and intends personal use only. Use Epidemic Sound for future music selections. Keep recordings local and out of Git. Git ignores the override, but exports may still include it.

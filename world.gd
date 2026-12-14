@@ -11,13 +11,14 @@ const FRAMES = {"forest":0, "mountain":1, "plains":2, "river":3, "blank":4}
 const VIEW_HEIGHT := 360
 const PAN_SPEED := 390.0
 const BINDINGS = {"north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E}
-const CARET_SPEED := 178.0
+const CARET_SPEED := 222.5
 const INK = Color("162e32")
 const GOLD = Color("ffdc79")
 const PAPER = Color("fff6d8")
 var model := Travel.new()
 var caret := model.caret_anchor(model.current)
-var asking := false
+var departure: Tween
+var impact := 0.0
 var elapsed := 0.0
 var progress := 0.0
 var stop_remaining := 0.0
@@ -64,25 +65,32 @@ func cue(id: String) -> void:
 	sound.play()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouse or not model.remaining.is_empty():
+	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
 		return
 	if event.is_action_pressed("back"):
-		if not asking:
-			model.cursor = model.current
-			caret = model.caret_anchor(model.current)
-		center_on(Travel.POINTS[model.cursor].y)
-		asking = false
+		model.cursor = model.current
+		caret = model.caret_anchor(model.current)
+		center_on(hero.y)
 		cue("cancel")
 	elif event.is_action_pressed("accept_trip") and model.cursor >= 0 and model.cursor != model.current:
-		if asking:
-			model.depart()
-			center_on(hero.y)
-			scroll_y = target_y
-		else:
-			caret = model.caret_anchor(model.cursor)
-			center_on(Travel.POINTS[model.cursor].y)
-		asking = not asking
-		cue("confirm")
+		start_departure()
+
+func start_departure() -> void:
+	var anchor := model.caret_anchor(model.cursor)
+	var strike := anchor + Vector2.DOWN * 8
+	departure = create_tween()
+	departure.tween_property(self, "caret", anchor + Vector2.UP * 21, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	departure.tween_property(self, "caret", strike, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	departure.tween_callback(cue.bind("confirm"))
+	departure.tween_property(self, "impact", 1.0, 0.12)
+	departure.tween_callback(begin_trip)
+
+func begin_trip() -> void:
+	impact = 0.0
+	departure = null
+	model.depart()
+	center_on(hero.y)
+	scroll_y = target_y
 
 func move_caret(delta: float) -> void:
 	var direction := Input.get_vector("west", "east", "north", "south")
@@ -129,7 +137,7 @@ func _process(delta: float) -> void:
 				stop_remaining = STOP_SECONDS
 	if not model.remaining.is_empty():
 		center_on(hero.y)
-	elif not asking:
+	elif departure == null:
 		move_caret(delta)
 	scroll_y = move_toward(scroll_y, target_y, delta * 760.0)
 	queue_redraw()
@@ -204,7 +212,11 @@ func _draw() -> void:
 		offset.y += roundf(sin(elapsed*3))
 	draw_texture_rect_region(HERO,Rect2(hero+offset, Vector2(24,32)),Rect2(frame*24,0,24,32))
 	var tip := model.caret_anchor(model.cursor) if traveling else caret
-	draw_tanto(tip.round() - Vector2(0, roundf(scroll_y) + roundf(sin(elapsed * 4) * 2)))
+	if departure == null:
+		tip.y -= sin(elapsed * 4) * 2
+	elif impact > 0.0:
+		draw_arc(tip, 4 + impact * 17, 0, TAU, 24, Color(GOLD, 1.0 - impact), 2)
+	draw_tanto(tip.round() - Vector2(0, roundf(scroll_y)))
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(630,47,4,250),Color("162e3277"))
 	var scale_y := 250.0 / LAND.get_height()
@@ -218,8 +230,9 @@ func _draw() -> void:
 	if model.cursor >= 0:
 		label = model.location_name(model.cursor) + "   ·   " + duration
 	text_at(15,336,210,label,14,GOLD)
-	text_at(225,335,395,"On the road…" if traveling else "WASD  Move     Q/E  Scroll     J  Travel     K  Back")
-	if asking:
-		panel(Rect2(140,218,360,80))
-		text_at(140,249,360,"Travel to "+model.location_name(model.cursor)+" in "+duration+"?",17)
-		text_at(180,278,280,"J   Depart        K   Cancel",14,GOLD)
+	var controls := "WASD  Move     Q/E  Scroll     J  Travel     K  Back"
+	if departure != null:
+		controls = "Departing…"
+	elif traveling:
+		controls = "On the road…"
+	text_at(225,335,395,controls)
