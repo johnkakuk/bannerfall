@@ -20,7 +20,7 @@ git log -5 --oneline --graph
 
 ## Scope and architecture
 
-The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD moves the caret freely and scrolls the map near the vertical edges, K returns to the avatar, and travel follows the avatar. The calendar and scroll indicator stay fixed. The map extends to the bottom edge. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
+The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD moves the caret freely and scrolls the map near the vertical edges, K returns to the avatar, and travel follows the avatar. The fixed calendar shows the season, month and day. The year stays internal. The map extends to the bottom edge. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
 
 | File | Responsibility |
 |---|---|
@@ -30,7 +30,7 @@ The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map h
 | tests/check.py | Independent static checks of map bounds, graph connectivity and asset formats |
 | tests/travel_test.gd | Godot model assertions for all 784 ordered location pairs, daily increments and June rollover |
 
-The caret moves at 222.5 map pixels per second. Within 28 pixels of a marker it steers slightly sideways on approach and settles on release. A cursor index of -1 means open space. No route is shown there and J is inactive. One J press on another location locks input, raises the tantō for 0.16 seconds, strikes for 0.08 seconds and holds the impact for 0.12 seconds before travel. The caret path is independent of the route taken. A route excludes its origin. The avatar walks at 110 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Input stays locked through these pauses and unlocks immediately at the destination. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
+The caret moves at 222.5 map pixels per second. Within 28 pixels of a marker it steers slightly sideways on approach and settles on release. A cursor index of -1 means open space. No route is shown there and J is inactive. One J press on another location locks input, raises the tantō for 0.16 seconds, strikes for 0.08 seconds and holds the impact for 0.12 seconds before travel. The caret path is independent of the route taken. A route excludes its origin. The avatar walks at 137.5 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Input stays locked through these pauses and unlocks immediately at the destination. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
 
 ## Verification
 
