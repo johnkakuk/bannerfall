@@ -186,6 +186,8 @@ func run() -> void:
 	field.skill = "Attack"
 	field.windup()
 	world._process(0.5)
+	assert(field.mode == "Strike" and field.target.hp == 1)
+	world._process(0.1)
 	assert(field.game.result == "Victory")
 	world._process(1.5)
 	assert(field.mode == "Celebration")
@@ -201,6 +203,20 @@ func run() -> void:
 	assert(field.game.earned_exp[field.game.active.member] == 20)
 	press(KEY_K)
 	assert(world.field == null and world.house.candidate == null)
+	# An archer releases before contact. No damage or XP during flight.
+	world.start_battle([world.house.roster[2]])
+	field = world.field
+	press(KEY_ENTER)
+	field.target = field.game.units[1]
+	field.skill = "Attack"
+	field.windup()
+	assert(field.attack_style == field.Motion.Style.BOW)
+	var hp: int = field.target.hp
+	var xp: int = field.game.active.member.experience
+	field.update(0.71)
+	assert(field.mode == "Strike" and field.target.hp == hp and field.game.active.member.experience == xp)
+	field.update(0.18)
+	assert(field.mode == "Impact" and field.game.acted)
 	# Give the last arrival cue a mixer frame before tearing down the scene.
 	await create_timer(0.35).timeout
 	world.music.stop()
