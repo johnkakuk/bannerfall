@@ -151,6 +151,32 @@ func run() -> void:
 	press(KEY_J)
 	assert(world.field == null)
 	assert(not world.rival.engaged)
+	# Finish a forced one-hit encounter, then check the map overlay and dismissal.
+	world.start_battle([world.house.roster[1]])
+	field = world.field
+	press(KEY_ENTER)
+	field.game.active.member.dexterity = 80
+	field.target = field.game.units[1]
+	field.target.pos = Vector2i(2,3)
+	field.target.hp = 1
+	field.skill = "Attack"
+	field.windup()
+	world._process(0.5)
+	assert(field.game.result == "Victory")
+	world._process(1.5)
+	assert(field.mode == "Celebration")
+	world._process(0.6)
+	await process_frame
+	press(KEY_J)
+	world._process(0.6)
+	assert(field.mode == "Results" and world.deployment == null)
+	assert(not world.music.stream.resource_path.ends_with("combat.ogg"))
+	world._process(1.2)
+	await process_frame
+	assert(field.game.house_points == 1 and field.game.house_xp == 50)
+	assert(field.game.earned_exp[field.game.active.member] == 20)
+	press(KEY_K)
+	assert(world.field == null and world.house.candidate == null)
 	# Give the last arrival cue a mixer frame before tearing down the scene.
 	await create_timer(0.35).timeout
 	world.music.stop()

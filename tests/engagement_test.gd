@@ -61,6 +61,9 @@ func _init() -> void:
 				field.update(2)
 	print("Level 1 engagement: ", g.result, " after ", g.turns, " turns")
 	assert(g.result == "Victory" and h.points == 1 and g.turns > 6)
+	assert(field.mode == "Results" and g.house_xp == 50 and g.house_points == 1)
+	assert(g.earned_ap.size() == 6 and g.earned_exp.size() == 6)
+	assert(not press("accept_trip"))
 	assert(press("accept_trip"))
 	# An attack before moving permits repositioning without a second attack.
 	var duel := Battle.new(h,[h.roster[0]],0,0)

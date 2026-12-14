@@ -99,8 +99,18 @@ func score(combat: bool) -> void:
 func start_battle(team: Array) -> void:
 	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current))
 	field.sound.connect(cue)
+	field.map_return.connect(return_from_battle)
 	field.mode = "Formation"
 	field.announcement = 0.0
+
+func return_from_battle() -> void:
+	deployment = null
+	rival.clear()
+	score(false)
+	caret = model.caret_anchor(model.current)
+	model.cursor = model.current
+	center_on(hero.y)
+	scroll_y = target_y
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
@@ -134,10 +144,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			field = null
 			return
 		if field.handle(event):
-			deployment = null
-			score(false)
 			field = null
-			rival.clear()
 			cue("arrival")
 		return
 	if deployment != null:
@@ -296,7 +303,7 @@ func draw_tanto(tip: Vector2) -> void:
 	draw_rect(Rect2(-3,-17,6,2), GOLD)
 
 func _draw() -> void:
-	if field != null:
+	if field != null and field.mode != "Results":
 		field.draw(self)
 		return
 	draw_set_transform(Vector2(0, -roundf(scroll_y)))
@@ -324,12 +331,16 @@ func _draw() -> void:
 			draw_texture(icon, p + anchor + Vector2.DOWN, Color(0.35, 0.22, 0.12, opacity))
 		draw_texture(icon, p + anchor, Color(1, 1, 1, opacity))
 		var occupied := i == model.current and model.remaining.is_empty() and departure == null
-		if kind != "blank" and (occupied or i == model.cursor):
+		if field == null and kind != "blank" and (occupied or i == model.cursor):
 			draw_rect(Rect2(p + Vector2(-34,8),Vector2(68,18)),INK)
 			text_at(p.x-34,p.y+22,68,Travel.NAMES[i],12,GOLD if model.cursor==i else PAPER)
 	var traveling := not model.remaining.is_empty()
 	var scroll := Vector2(0, roundf(scroll_y))
 	retainer.draw(self, hero - scroll, elapsed)
+	if field != null:
+		draw_set_transform(Vector2.ZERO)
+		field.view.results(self,field)
+		return
 	draw_set_transform(-scroll)
 	var tip := model.caret_anchor(model.cursor) if traveling else caret
 	if impact > 0.0:

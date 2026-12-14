@@ -9,9 +9,15 @@ const SHEETS = [
 ]
 const CYCLE := [1,0,2,0]
 var frames := {}
+var cheers := {}
 
 func _init() -> void:
 	load_fallen()
+	var sheet_cheers := preload("res://art/battle/cheer.png").get_image()
+	var cell := sheet_cheers.get_size()/4
+	for i in ORDER.size():
+		var region := Rect2i(Vector2i(i%4,i/4)*cell,cell)
+		cheers[ORDER[i]] = prepare(sheet_cheers.get_region(region))
 	for sheet in SHEETS:
 		var jobs: Array = sheet[1]
 		for job in jobs:

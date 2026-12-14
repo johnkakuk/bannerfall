@@ -49,6 +49,11 @@ var missed := false
 var acted := false
 var move_committed := false
 var turns := 0
+var earned_exp := {}
+var earned_ap := {}
+var house_xp := 0
+var house_points := 0
+var coins := 0
 var previous: Dictionary = {}
 var moved := false
 
@@ -59,6 +64,7 @@ func _init(owner: House, selected: Array, today: int, site: int) -> void:
 	region = site
 	for i in team.size():
 		units.append(Fighter.new(team[i],false,ROWS[i]))
+		earned_exp[team[i]] = 0
 	for i in maxi(1,team.size()-1):
 		var rival := Member.new(["Toru","Isao","Chiyo","Riku","Mei"][i],House.START[i],house.rng)
 		rival.gain_exp((house.level-1)*100)
@@ -100,7 +106,15 @@ func finish(outcome: String) -> void:
 	for f in units:
 		if not f.enemy and f.hp == 0:
 			down.append(f.member)
+	var old_exp := house.level*100 + house.experience
+	var old_points := house.points
+	for u in team:
+		earned_ap[u] = u.progress.get(u.technique(),0)
 	house.finish(team,down,day,outcome == "Victory",region)
+	house_xp = house.level*100 + house.experience - old_exp
+	house_points = house.points - old_points
+	for u in team:
+		earned_ap[u] = u.progress.get(u.technique(),0) - earned_ap[u]
 
 func at(cell: Vector2i) -> Fighter:
 	for f in units:
@@ -240,11 +254,14 @@ func resolve(skill: String, target: Fighter) -> bool:
 					target.pos = dest
 			if skill in ["Steal","Extort"] and not active.enemy and not target.robbed:
 				target.robbed = true
-				var coins := u.dexterity * (2 if skill == "Extort" else 1)
-				house.funds += coins
-				message += "   +%d coins" % coins
+				var loot := u.dexterity * (2 if skill == "Extort" else 1)
+				house.funds += loot
+				coins += loot
+				message += "   +%d coins" % loot
 	if not active.enemy:
-		u.gain_exp(house.trained(20))
+		var xp := house.trained(20)
+		earned_exp[u] += xp
+		u.gain_exp(xp)
 	acted = true
 	move_committed = moved
 	for f in units:
