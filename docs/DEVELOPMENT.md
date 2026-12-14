@@ -112,3 +112,9 @@ Combat reactions resolve at 0.4 seconds. Melee and ranged attacks share one hit 
 Targeting highlights range in green and hostile targets in red. The target card marks the HP change on a successful hit, including capped healing and overkill. Walking hides the HUD and marks the destination until landing.
 J on a valid target opens a centered Do it / Cancel selector. W/S switches the radio selection. J commits the selected choice and K returns to targeting. The forecast stays between the unit cards.
 Fallen poses use two 4×4 atlases with paired ally and enemy cells. A KO settles on the occupied tile with orbiting lights. Revival returns the retainer to their feet. Multi-hit trails and volleys are visual only and still resolve once.
+
+### Battle ending
+
+After the last KO, surviving allies celebrate with the corresponding pose in art/battle/cheer.png. The victory title and fade last 5.4 game seconds. J after the first half second skips to the fade. The map score resumes as the map returns. The map remains locked until the recap is dismissed. J or K during the reveal completes it without deciding on a recruit. Once the full recap is visible, J accepts and K declines. Defeat and withdrawal go straight to their map recap.
+
+The recap uses actual action EXP, AP applied to the equipped technique up to mastery, changes in House EXP and points, coins taken and recovery days. It does not award anything a second time. tests/play_test.gd checks the transition and dismissal. tests/engagement_test.gd checks the full simulated battle and result gate.

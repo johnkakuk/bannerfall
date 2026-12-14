@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Battle = preload("res://battle.gd")
+const VICTORY_DURATION := 5.4
 const CONTACT := 0.4
 const STEP := 0.16 / 0.75
 const BLUE := Color("88ceff")
@@ -32,7 +33,9 @@ func path_position(b: RefCounted) -> Vector2:
 
 func track(b: RefCounted, delta: float) -> void:
 	var aim := project(b.cursor)
-	if b.mode == "Walking":
+	if b.mode == "Celebration":
+		aim = project(Vector2i(3,3))-Vector2(0,22)
+	elif b.mode == "Walking":
 		aim = path_position(b)
 	elif b.mode == "Forecast":
 		# Frame the target above the central selector even along the lower edge.
@@ -109,7 +112,7 @@ func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 			w.draw_line(TILE[i],TILE[(i+1)%4],glow.lightened(0.46),1)
 		if b.mode == "Target" and g.valid(b.skill,g.at(cell)):
 			w.draw_colored_polygon(TILE,Color(glow,0.76))
-	if cell == b.cursor and b.mode not in ["Walking","Strike","Impact","Orient","Facing"]:
+	if cell == b.cursor and b.mode not in ["Walking","Strike","Impact","Orient","Facing","Celebration"]:
 		for i in 4:
 			for j in [-1,1]:
 				var start: Vector2 = TILE[i]*0.88
@@ -212,6 +215,17 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 			fallen(w,f,p,1.0)
 			return
 		jump = roundf(9*sin(PI*clampf((b.timer-0.17)/0.35,0,1)))
+	if b.mode == "Celebration":
+		var job: String = "Hero" if f.member == w.house.roster[0] else f.member.job
+		var pose: Texture2D = w.portraits.cheers[job]
+		var beat := maxf(0,b.timer-0.09*b.game.team.find(f.member))
+		var phase := fmod(beat,0.82)/0.48
+		var leap := 44*phase*(1-phase) if phase < 1.0 else 0.0
+		w.draw_set_transform(p,0,Vector2(1,0.32))
+		w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
+		w.draw_set_transform(Vector2.ZERO)
+		w.draw_texture(pose,p+Vector2(-floorf(pose.get_width()/2.0),-44-roundf(leap)))
+		return
 	sprite.facing = 1+2*Battle.DIRECTIONS.find(dir)
 	# A compact house standard keeps the two lines legible in a crowd.
 	var flag := p.round() + Vector2(14 if f.enemy else -14,-42-jump)
@@ -350,6 +364,9 @@ func draw(w: Node2D,b: RefCounted) -> void:
 		return foot_depth(b,left) < foot_depth(b,right))
 	for f in order:
 		fighter(w,b,f)
+	if b.mode == "Celebration":
+		celebrate(w,b.timer)
+		return
 	effects(w,b)
 	if b.mode in ["Orient","Facing"]:
 		facing_dots(w,b)
@@ -406,9 +423,6 @@ func hud(w: Node2D,b: RefCounted) -> void:
 	var a := game.active
 	var hovered := game.at(b.cursor)
 	var hint := "W S   Choose      J   Confirm      K   Back"
-	if b.mode == "Results":
-		results(w,game)
-		return
 	if b.mode == "Walking":
 		return
 	if b.mode in ["Rival","Strike","Impact"]:
@@ -488,18 +502,89 @@ func hud(w: Node2D,b: RefCounted) -> void:
 	w.draw_rect(Rect2(0,332,640,28),Color("142932ed"))
 	w.text_at(0,351,640,hint,12)
 
-func results(w: Node2D,game: Battle) -> void:
-	if game.result != "":
-		w.panel(Rect2(92,82,456,186))
-		w.text_at(92,118,456,game.result,21,w.GOLD)
-		var recruit := game.house.candidate
-		var reward := "No victory rewards"
-		if game.result == "Victory":
-			reward = "50 base House EXP    •    30 base AP    •    +1 House Point"
-		w.text_at(92,149,456,reward,12)
-		if recruit != null:
-			w.text_at(92,177,456,"%s   /   Lv %d %s wants to join" % [recruit.title,recruit.level,recruit.job],14,w.GOLD)
-			w.text_at(92,202,456,"STR %d    AGI %d    DEX %d    INT %d" % [recruit.strength,recruit.agility,recruit.dexterity,recruit.intelligence],12)
-			w.text_at(92,241,456,"J   Accept      K   Refuse")
-		else:
-			w.text_at(92,234,456,"J   Return to map")
+func celebrate(w: Node2D, t: float) -> void:
+	var title := "BATTLE WON!"
+	for i in 34:
+		var phase := t-0.045*i
+		if phase < 0 or phase > 2.6:
+			continue
+		var p := Vector2((i*137)%640+18*sin(phase*4+i),phase*148-12)
+		w.draw_set_transform(p,phase*4+i)
+		w.draw_rect(Rect2(-3,-1,6,3),GOLD if i%2 else w.PAPER)
+	w.draw_set_transform(Vector2.ZERO)
+	for i in title.length():
+		var tick := t-0.45-0.105*i
+		if tick < 0 or t > 4.25:
+			continue
+		var slide := 1.0-smoothstep(0,0.58,tick)
+		var p := Vector2(320+(i-5)*34+slide*215,175-85*slide)
+		var opacity := 1.0-smoothstep(3.75,4.25,t)
+		var flash := 1.0-smoothstep(0,0.28,absf(t-2.15))
+		w.draw_set_transform(p.round(),-0.05,Vector2.ONE*(1.0+0.12*flash))
+		for j in 8:
+			var stroke := Vector2.RIGHT.rotated(j*PI/4)*3
+			w.text_at(-22+stroke.x,15+stroke.y,44,title[i],39,Color(Color("6a2716"),opacity))
+		w.text_at(-22,14,44,title[i],39,Color(Color("db5a29"),opacity))
+		w.text_at(-22,11,44,title[i],39,Color(GOLD.lerp(Color.WHITE,flash),opacity))
+	w.draw_set_transform(Vector2.ZERO)
+	w.draw_rect(Rect2(0,0,640,360),Color(0,0,0,smoothstep(VICTORY_DURATION-0.62,VICTORY_DURATION,t)))
+
+func results(w: Node2D,b: RefCounted) -> void:
+	var game: Battle = b.game
+	var won := game.result == "Victory"
+	var t: float = b.timer if won else 2.0
+	w.draw_rect(Rect2(0,0,640,360),Color(0,0,0,1-smoothstep(0,0.48,t)))
+	if t < 0.38:
+		return
+	var leader: Battle.Fighter = game.units[0]
+	for f in game.units:
+		if not f.enemy and f.hp>0:
+			leader = f
+			break
+	var job: String = "Hero" if leader.member == w.house.roster[0] else leader.member.job
+	var portrait: Texture2D = w.portraits.cheers[job] if won else w.portraits.pose(leader.member.job)
+	var top := roundf(13-90*(1-smoothstep(0.38,0.69,t)))
+	var speech := StyleBoxFlat.new()
+	speech.bg_color = Color("fff0cb")
+	speech.border_color = w.INK
+	speech.set_border_width_all(3)
+	speech.set_corner_radius_all(25)
+	w.draw_style_box(speech,Rect2(62,top,516,70))
+	w.draw_texture(portrait,Vector2(103-portrait.get_width()/2,top+12))
+	w.text_at(128,top+25,428,"%s at %s" % [game.result,w.model.location_name(game.region)],17,w.INK)
+	var line := "The road ahead is ours. Let’s keep moving."
+	if game.result == "Defeat":
+		line = "We’ll need time to recover."
+	elif not won:
+		line = "We’ve broken away from Red Pine."
+	w.text_at(128,top+49,428,line.left(maxi(0,int((t-0.5)*84))),13,w.INK)
+	if t<0.9:
+		return
+	var y := roundf(94+48*(1-smoothstep(0.9,1.1,t)))
+	w.draw_rect(Rect2(62,y,516,252),Color("153659ee"))
+	w.draw_rect(Rect2(64,y+2,512,248),Color("ba9458"),false)
+	var summary := "Red Pine House   /   %d %s   •   +%d House EXP   •   +%d %s" % [
+		game.turns,"turn" if game.turns == 1 else "turns",game.house_xp,
+		game.house_points,"point" if game.house_points == 1 else "points"]
+	if game.coins > 0:
+		summary += "   •   +%d coins" % game.coins
+	w.text_at(70,y+23,500,summary,12,GOLD)
+	w.draw_line(Vector2(80,y+34),Vector2(560,y+34),Color("ba9458"))
+	for i in game.team.size():
+		var unit: Battle.Member = game.team[i]
+		var row := y+55+i*21
+		var days := game.house.remaining(unit,game.day)
+		var status := "Ready" if days == 0 else ("Out 1 day" if days == 1 else "Out %d days" % days)
+		w.text_at(76,row,90,unit.title,13)
+		w.text_at(166,row,72,"Lv %d" % unit.level,12)
+		w.text_at(238,row,80,"+%d EXP" % game.earned_exp[unit],12,BLUE)
+		w.text_at(318,row,140,"%s +%d AP" % [unit.technique(),game.earned_ap[unit]],11,GOLD)
+		w.text_at(458,row,102,status,12,RED if days else w.PAPER)
+	w.draw_line(Vector2(80,y+172),Vector2(560,y+172),Color("ba9458"))
+	var recruit := game.house.candidate
+	if recruit != null:
+		w.text_at(64,y+193,512,"%s   /   Lv %d %s wants to join" % [recruit.title,recruit.level,recruit.job],14,GOLD)
+		w.text_at(64,y+213,512,"STR %d    AGI %d    DEX %d    INT %d" % [recruit.strength,recruit.agility,recruit.dexterity,recruit.intelligence],12)
+		w.text_at(64,y+236,512,"J   Accept      K   Refuse")
+	else:
+		w.text_at(64,y+215,512,"J   Continue",14,GOLD)

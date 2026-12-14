@@ -25,6 +25,12 @@ var feedback := ""
 var leveled := false
 var cells: Array[Vector2i] = []
 signal sound(id: String)
+signal map_return
+
+func show_results() -> void:
+	mode = "Results"
+	timer = 0.0
+	map_return.emit()
 
 func _init(model: Battle) -> void:
 	game = model
@@ -142,13 +148,20 @@ func update(delta: float) -> void:
 				mode = "Impact"
 		"Impact":
 			if timer >= (0.9 if game.active.enemy else 1.35):
-				if game.result != "":
-					mode = "Results"
+				if game.result == "Victory":
+					mode = "Celebration"
+					timer = 0.0
 					sound.emit("arrival")
+				elif game.result != "":
+					show_results()
 				elif game.active.enemy:
 					next()
 				else:
 					menu()
+
+		"Celebration":
+			if timer >= View.VICTORY_DURATION:
+				show_results()
 
 func cancel() -> void:
 	match mode:
@@ -243,14 +256,22 @@ func confirm() -> void:
 		"Status": menu()
 		"Withdraw":
 			game.finish("Withdrawn")
-			mode = "Results"
+			show_results()
 
 func handle(event: InputEvent) -> bool:
 	if not event.is_pressed() or event.is_echo() or mode in ["Walking","Strike","Impact","Rival"]:
 		return false
 	var ok := event.is_action_pressed("accept_trip")
 	var back := event.is_action_pressed("back")
+	if mode == "Celebration":
+		if ok and timer > 0.5:
+			timer = maxf(timer,View.VICTORY_DURATION-0.4)
+		return false
 	if mode == "Results":
+		if game.result == "Victory" and timer < 1.1:
+			if ok or back:
+				timer = 1.1
+			return false
 		if ok or back:
 			game.house.decide(ok)
 			return true
