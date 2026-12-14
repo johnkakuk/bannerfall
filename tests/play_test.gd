@@ -23,5 +23,15 @@ func run() -> void:
 	assert(world.house.roster[0].equipment == "Hawk crest")
 	press(KEY_K)
 	assert(not world.roster.opened)
+	world.model.cursor = 4
+	press(KEY_SHIFT)
+	assert(world.rival.site >= 0)
+	world.begin_trip()
+	world._process(3.0)
+	assert(world.rival.engaged and world.model.days == 1 and world.model.remaining.is_empty())
+	world._process(0.8)
+	await process_frame
+	press(KEY_K)
+	assert(not world.rival.engaged)
 	print("Play tests passed")
 	quit()

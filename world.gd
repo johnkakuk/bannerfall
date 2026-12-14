@@ -19,13 +19,14 @@ const ICON_REGIONS = {
 }
 const VIEW_HEIGHT := 360
 const PAN_SPEED := 390.0
-const BINDINGS = {"ledger":KEY_ENTER, "north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
+const BINDINGS = {"challenge":KEY_SHIFT, "ledger":KEY_ENTER, "north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
 const CARET_SPEED := 222.5
 const INK = Color("162e32")
 const GOLD = Color("ffdc79")
 const PAPER = Color("fff6d8")
 var land: Texture2D
 var icons: Dictionary = {}
+var rival := preload("res://rival.gd").new()
 var house := preload("res://house.gd").new()
 var roster := preload("res://roster.gd").new(house)
 var model := Travel.new()
@@ -111,10 +112,17 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
 		return
+	if rival.engaged:
+		if event.is_action_pressed("back"):
+			rival.clear()
+		return
 	if roster.opened:
 		roster.handle(event)
 		return
-	if event.is_action_pressed("ledger"):
+	if event.is_action_pressed("challenge"):
+		rival.challenge(model)
+		cue("confirm")
+	elif event.is_action_pressed("ledger"):
 		roster.opened = true
 		cue("confirm")
 	elif event.is_action_pressed("back"):
@@ -139,6 +147,7 @@ func begin_trip() -> void:
 	impact = 0.0
 	departure = null
 	model.depart()
+	rival.plan(model)
 	center_on(hero.y)
 	scroll_y = target_y
 
@@ -170,6 +179,10 @@ func move_caret(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if rival.engaged:
+		rival.timer += delta
+		queue_redraw()
+		return
 	if stop_remaining > 0.0:
 		stop_remaining = maxf(0.0, stop_remaining - delta)
 	elif not model.remaining.is_empty():
@@ -182,10 +195,12 @@ func _process(delta: float) -> void:
 		var ahead := model.road_position(model.current, next, minf(1.0, progress + span))
 		retainer.walk(ahead - behind, (progress - previous) * length)
 		hero = model.road_position(model.current, next, progress).round()
+		rival.walk(model, progress)
 		if progress >= 1.0:
 			progress = 0.0
 			retainer.distance = 0.0
 			model.arrive()
+			rival.arrive(model)
 			if model.remaining.is_empty():
 				caret = model.caret_anchor(model.current)
 				cue("arrival")
@@ -193,7 +208,7 @@ func _process(delta: float) -> void:
 				stop_remaining = STOP_SECONDS
 	if not model.remaining.is_empty():
 		center_on(hero.y)
-	elif departure == null and not roster.opened:
+	elif departure == null and not roster.opened and not rival.engaged:
 		move_caret(delta)
 	scroll_y = move_toward(scroll_y, target_y, delta * 760.0)
 	queue_redraw()
@@ -273,5 +288,6 @@ func _draw() -> void:
 	var width := ceilf(ThemeDB.fallback_font.get_string_size(date_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 24
 	panel(Rect2(10,10,width,32))
 	text_at(10,31,width,date_label,13,GOLD)
+	rival.draw(self,scroll)
 	if roster.opened:
 		roster.draw(self)
