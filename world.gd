@@ -84,11 +84,16 @@ func _ready() -> void:
 	add_child(sound)
 	add_child(music)
 	music.volume_db = -8
-	var custom := "res://audio/overworld.ogg"
-	music.stream = load(custom) if ResourceLoader.exists(custom) else preload("res://audio/summer.wav")
 	music.finished.connect(music.play.bind(0.0))
-	music.play()
 	deployment = Deployment.new(house,model.days,6)
+	score(true)
+
+func score(combat: bool) -> void:
+	var track := "res://audio/overworld.ogg"
+	if combat and ResourceLoader.exists("res://audio/combat.ogg"):
+		track = "res://audio/combat.ogg"
+	music.stream = load(track) if ResourceLoader.exists(track) else preload("res://audio/summer.wav")
+	music.play()
 
 func start_battle(team: Array) -> void:
 	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current))
@@ -129,6 +134,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if field.handle(event):
 			deployment = null
+			score(false)
 			field = null
 			rival.clear()
 			cue("arrival")
@@ -139,6 +145,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			cue("confirm")
 		elif event.is_action_pressed("back"):
 			deployment = null
+			score(false)
 		else:
 			deployment.handle(event)
 		return
@@ -146,6 +153,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("accept_trip") and rival.timer >= 0.6:
 			var cap := 6 if Travel.TYPES[model.current] in ["town","plains"] else 4
 			deployment = Deployment.new(house, model.days, cap)
+			score(true)
 		elif event.is_action_pressed("back"):
 			rival.clear()
 		return
