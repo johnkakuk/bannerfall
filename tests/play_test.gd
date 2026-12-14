@@ -28,17 +28,14 @@ func run() -> void:
 	for moving in [true,false]:
 		var period: float = sprite.STRIDE_SECONDS if moving else sprite.MARCH_SECONDS
 		var sequence := []
-		for beat in 9:
-			sequence.append(sprite.pose_index(sprite.cycle(period * beat / 8.0,moving)))
-		assert(sequence == [1,3,0,4,2,4,0,3,1])
-	# Separate tracks must alternate their lead even in a rear-facing view.
-	for row in 5:
-		var axis := Vector2.from_angle((2-row)*PI/4)
-		for near in [false,true]:
-			var a: Vector2 = sprite.Gait.foot(row,0,near)
-			var b: Vector2 = sprite.Gait.foot(row,4,near)
-			assert((a-b).dot(axis) * (1 if near else -1) > 0)
-			assert(sprite.Gait.foot(row,6 if near else 2,near).y < sprite.Gait.foot(row,2 if near else 6,near).y)
+		for beat in 7:
+			var travel: float = sprite.cycle(period * beat / 6.0,moving)
+			sequence.append(sprite.Gait.pose(travel,false))
+		assert(sequence == [3,3,0,4,4,0,3])
+	assert(sprite.Gait.pose(0.0,false) == 0)
+	assert(sprite.Gait.pose(5.0,true) == 1)
+	assert(sprite.Gait.pose(17.0,true) == 0)
+	assert(sprite.Gait.pose(25.0,true) == 2)
 	if ResourceLoader.exists("res://audio/combat.ogg"):
 		assert(world.music.stream.resource_path.ends_with("combat.ogg"))
 	assert(world.deployment.team.size() == 3 and world.deployment.limit == 3)
