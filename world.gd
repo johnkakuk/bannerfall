@@ -45,6 +45,9 @@ var stop_remaining := 0.0
 var hero: Vector2 = Travel.POINTS[0]
 var music := AudioStreamPlayer.new()
 var sound := AudioStreamPlayer.new()
+const EFFECT_DB := {"swing":-3, "release":-4, "clash":-7, "body":-3, "step_a":-7, "step_b":-12, "remedy":-5, "victory":-3}
+const FALLBACK_CUES := {"body":"confirm", "clash":"confirm", "remedy":"confirm", "victory":"arrival"}
+var effects := {}
 
 var scroll_y := 0.0
 var target_y := 0.0
@@ -82,6 +85,14 @@ func _ready() -> void:
 			var binding := InputEventKey.new()
 			binding.keycode = BINDINGS[action]
 			InputMap.action_add_event(action, binding)
+	for id in EFFECT_DB:
+		var path := "res://audio/local/%s.wav" % id
+		if ResourceLoader.exists(path):
+			var player := AudioStreamPlayer.new()
+			player.stream = load(path)
+			player.volume_db = EFFECT_DB[id]
+			add_child(player)
+			effects[id] = player
 	add_child(sound)
 	add_child(music)
 	music.volume_db = -8
@@ -93,6 +104,8 @@ func score(combat: bool) -> void:
 	var track := "res://audio/overworld.ogg"
 	if combat and ResourceLoader.exists("res://audio/combat.ogg"):
 		track = "res://audio/combat.ogg"
+	if combat and model.current != 0 and ResourceLoader.exists("res://audio/local/mountain.ogg"):
+		track = "res://audio/local/mountain.ogg"
 	music.stream = load(track) if ResourceLoader.exists(track) else preload("res://audio/summer.wav")
 	music.play()
 
@@ -117,11 +130,20 @@ func _exit_tree() -> void:
 	Input.mouse_mode = previous_mouse_mode
 	music.stop()
 	sound.stop()
+	for player in effects.values():
+		player.stop()
 	# Godot releases stopped streams on subsequent audio mixes. At shutdown
 	# there are no more scene frames to give the mixer that time.
 	OS.delay_msec(80)
 
 func cue(id: String) -> void:
+	if id in effects:
+		effects[id].play()
+		return
+	if id in EFFECT_DB:
+		if not FALLBACK_CUES.has(id):
+			return
+		id = FALLBACK_CUES[id]
 	sound.stream = load("res://audio/%s.wav" % id)
 	sound.play()
 

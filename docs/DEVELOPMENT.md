@@ -124,3 +124,19 @@ The recap uses actual action EXP, AP applied to the equipped technique up to mas
 The original pixel sprites in art/battle/gear use native gameplay pixels. Duplicate sword.tres or bow.tres, change the sprite and set its grip point in pixels from the top left. Set the sword tip for the trail or the two string anchors for a bow. Assign the resource to the combat view's sword_art or bow_art. Both factions use the same art and pose timings. The equipped teaching item still controls skills independently.
 
 The animator draws the supporting arm, body, weapon and gripping fingers in depth order. The full pose mirrors at the unit's chest. Both parts of the arrow animation share this transform even on shots projected vertically up or down. The play test checks the anchor position across all facings and the arrow release point.
+
+### Local battle audio
+
+Kyoto uses Ferocious Fire. Other battle sites use [Immovable Mountain by Isaku Kageyama](https://www.epidemicsound.com/music/tracks/3f4aebda-4314-4f9d-a89f-ed465efc1566/) when audio/local/mountain.ogg is installed. Otherwise they use the same score as Kyoto. All music falls back to the map score and then the bundled WAV. Keep audio/local/ and the two root OGG overrides out of version control and public exports. The licensed downloads are for John's personal build.
+
+Optional 44.1 kHz mono WAVs in audio/local/ come from Epidemic Sound. Each has its own player so the swing and impact can overlap. Real steps trigger sounds, idle marching stays silent and turbo keeps the original pitch. Missing effects fall back to the bundled cues or silence. tests/play_test.gd checks the order of attack and victory events.
+
+| Cue | Source | Start and duration in seconds |
+|---|---|---|
+| swing | [Whoosh Close 01](https://www.epidemicsound.com/sound-effects/tracks/21c5b85e-8cf4-49d5-9bd5-1d4c5ac74d91/) | 3.98, 0.47 |
+| release | [Arrow Release 02](https://www.epidemicsound.com/sound-effects/tracks/4e3f1d1c-fc40-413a-b940-3b2adbf3f466/) | 0, 0.48 |
+| clash | [Metal Impact Clash 01](https://www.epidemicsound.com/sound-effects/tracks/a74831ad-e19a-4538-84cf-861aee45b753/) | 0.42, 0.95 |
+| body | [Body Impact Short 02](https://www.epidemicsound.com/sound-effects/tracks/131d6755-aadd-4242-85af-ab785e113569/) | 1.34, 0.45 |
+| step_a and step_b | [Boots Dirt Walk Close](https://www.epidemicsound.com/sound-effects/tracks/a7b66c66-0da4-46a0-aec6-f6d1d6f61119/) | 8.51 and 10.38, 0.29 each |
+| remedy | [Koshi Aria Chime](https://www.epidemicsound.com/sound-effects/tracks/6a5c41f3-172c-4ab6-ae91-67d836bd153c/) | 0.31, 1.50 |
+| victory | [Taikos Hit Multiple](https://www.epidemicsound.com/sound-effects/tracks/9c737362-ac9e-4dde-ac44-8fa0a65cfefc/) | 0.06, 1.92 |

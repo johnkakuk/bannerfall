@@ -14,6 +14,8 @@ func _initialize() -> void:
 func run() -> void:
 	root.add_child(world)
 	await process_frame
+	for id in world.EFFECT_DB:
+		assert(world.effects.has(id) == ResourceLoader.exists("res://audio/local/%s.wav" % id))
 	var images := {}
 	for job in world.house.roster[0].PROFILES:
 		for enemy in [false,true]:
@@ -157,6 +159,8 @@ func run() -> void:
 	world.house.injured[world.house.roster[0]] = 1
 	press(KEY_J)
 	await process_frame
+	if ResourceLoader.exists("res://audio/local/mountain.ogg"):
+		assert(world.music.stream.resource_path.ends_with("mountain.ogg"))
 	assert(world.deployment.team.size() == 5)
 	press(KEY_J)
 	assert(world.deployment.team.size() == 5)
@@ -189,13 +193,17 @@ func run() -> void:
 	field.target.pos = Vector2i(2,3)
 	field.target.hp = 1
 	field.skill = "Attack"
+	var cues: Array[String] = []
+	field.sound.connect(func(id: String) -> void: cues.append(id))
 	field.windup()
 	world._process(0.5)
+	assert(cues == ["swing"])
 	assert(field.mode == "Strike" and field.target.hp == 1)
 	world._process(0.1)
 	assert(field.game.result == "Victory")
 	world._process(1.5)
 	assert(field.mode == "Celebration")
+	assert(cues == ["swing","clash","victory"])
 	world._process(0.6)
 	await process_frame
 	press(KEY_J)
@@ -214,14 +222,18 @@ func run() -> void:
 	press(KEY_ENTER)
 	field.target = field.game.units[1]
 	field.skill = "Attack"
+	cues.clear()
+	field.sound.connect(func(id: String) -> void: cues.append(id))
 	field.windup()
 	assert(field.attack_style == field.Motion.Style.BOW)
 	var hp: int = field.target.hp
 	var xp: int = field.game.active.member.experience
 	field.update(0.71)
+	assert(cues == ["release"])
 	assert(field.mode == "Strike" and field.target.hp == hp and field.game.active.member.experience == xp)
 	field.update(0.18)
 	assert(field.mode == "Impact" and field.game.acted)
+	assert(cues.size() == 2 and cues[1] in ["body","move"])
 	# Give the last arrival cue a mixer frame before tearing down the scene.
 	await create_timer(0.35).timeout
 	world.music.stop()
