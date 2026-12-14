@@ -70,7 +70,7 @@ const BENDS = {
 	Vector2i(17, 18): [Vector2(85, 824), Vector2(68, 842), Vector2(64, 865), Vector2(67, 881)],
 	Vector2i(18, 21): [Vector2(79, 929), Vector2(68, 971), Vector2(82, 1010), Vector2(102, 1031)],
 	Vector2i(2, 19): [Vector2(306, 952), Vector2(307, 978), Vector2(323, 998), Vector2(338, 1007)],
-	Vector2i(19, 26): [Vector2(363, 1011), Vector2(388, 1017), Vector2(412, 1008), Vector2(424, 996)],
+	Vector2i(19, 26): [Vector2(366, 1007), Vector2(378, 987), Vector2(402, 982), Vector2(422, 993)],
 	Vector2i(4, 26): [Vector2(402, 916), Vector2(424, 935), Vector2(432, 962), Vector2(429, 982)],
 	Vector2i(19, 20): [Vector2(320, 1047), Vector2(286, 1048), Vector2(259, 1066), Vector2(247, 1085)],
 	Vector2i(20, 21): [Vector2(193, 1091), Vector2(169, 1070), Vector2(138, 1066), Vector2(117, 1072)],

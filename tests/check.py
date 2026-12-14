@@ -23,7 +23,13 @@ for origin in range(count):
    seen.add(neighbor)
    stack.append(neighbor)
  assert len(seen)==count,origin
+for name, dimensions in [('atlas',(836,1881)),('locations',(1536,1024))]:
+ asset=Path('art')/(name+'.png')
+ header=asset.read_bytes()[:26]
+ assert struct.unpack('>II',header[16:24])==dimensions
+ if name=='locations':assert header[25]==6
 for asset in Path('art').glob('*.png'):
+ if asset.stem in ('atlas','locations'):continue
  expected={'retainer':(1024,1536),'japan':(640,1440),'terrain':(240,48),'summer':(640,360),'samurai':(96,32)}.get(asset.stem,(48,48))
  assert struct.unpack('>II',asset.read_bytes()[16:24])==expected
 for name in ['summer','arrival','move','confirm','cancel']:
