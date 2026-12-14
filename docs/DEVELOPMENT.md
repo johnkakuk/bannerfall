@@ -94,3 +94,7 @@ Startup enters a six-on-five encounter against Red Pine House with the protagoni
 Run `godot --headless --script tests/battle_test.gd` for battle rules, `godot --headless --script tests/engagement_test.gd` for a seeded level-one battle through results and `godot --headless --script tests/play_test.gd` for startup, menus, map integration and redeployment.
 
 The first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. All sites share one procedural 9×8 battlefield and tinted retainer sprites. Job-specific artwork, inventory items, permanent death and automated rival spawning remain future work.
+
+### Deployment update
+
+Startup and subsequent encounters open the roster. J toggles eligible units. Return opens a two-column formation zone with the selected team staged in order. J picks, J places or swaps, WASD sets facing and J confirms. Return starts combat. K cancels a pending edit or goes back to the roster. Battlefield steps now take 0.2133 seconds. Hold a direction in Status for 220 ms to repeat every 65 ms. Idle sprites, cursors and tile highlights stay still.

@@ -17,6 +17,8 @@ var route: Array[Vector2i] = []
 var before_move := Vector2i.RIGHT
 var pending_facing := Vector2i.RIGHT
 var formation_pick: Battle.Fighter
+var repeat_key := ""
+var repeat_delay := 0.0
 var feedback := ""
 var leveled := false
 var cells: Array[Vector2i] = []
@@ -96,6 +98,15 @@ func next() -> void:
 	reset()
 
 func update(delta: float) -> void:
+	if mode == "Status" and repeat_key != "" and Input.is_action_pressed(repeat_key):
+		repeat_delay -= delta / Engine.time_scale
+		while repeat_delay <= 0:
+			var dest: Vector2i = cursor + DIRECTIONS[repeat_key]
+			if Battle.BOARD.has_point(dest):
+				cursor = dest
+			repeat_delay += 0.065
+	else:
+		repeat_key = ""
 	timer += delta
 	announcement = maxf(0.0,announcement-delta)
 	view.track(self,delta)
@@ -146,6 +157,7 @@ func cancel() -> void:
 			else:
 				mode = "Withdraw"
 		"Withdraw","Move","Status","Action": menu()
+		"Orient": mode = "Formation"
 		"Formation":
 			if formation_pick != null:
 				formation_pick = null
@@ -178,8 +190,15 @@ func formation() -> void:
 	if formation_pick == null:
 		formation_pick = other
 		return
+	pending_facing = formation_pick.facing
+	mode = "Orient"
+
+func commit_formation() -> void:
+	var other := game.at(cursor)
 	if other != null:
 		other.pos = formation_pick.pos
+	formation_pick.facing = pending_facing
+	mode = "Formation"
 	formation_pick.pos = cursor
 	formation_pick = null
 	game.origin = game.active.pos
@@ -212,6 +231,7 @@ func confirm() -> void:
 			game.active.facing = pending_facing
 			next()
 		"Formation": formation()
+		"Orient": commit_formation()
 		"Status": menu()
 		"Withdraw":
 			game.finish("Withdrawn")
@@ -238,11 +258,9 @@ func handle(event: InputEvent) -> bool:
 		confirm()
 		sound.emit("confirm")
 	elif event.is_action_pressed("ledger"):
-		if mode == "Formation":
-			formation_pick = null
+		if mode == "Formation" and formation_pick == null:
 			menu()
-		elif mode == "Command" and game.turns == 1 and not game.moved and not game.acted:
-			mode = "Formation"
+			announcement = 1.5
 	elif mode in MENUS:
 		var direction := int(event.is_action_pressed("south"))-int(event.is_action_pressed("north"))
 		if direction:
@@ -255,9 +273,12 @@ func handle(event: InputEvent) -> bool:
 		for key in DIRECTIONS:
 			if not event.is_action_pressed(key):
 				continue
-			if mode == "Facing":
+			if mode in ["Facing","Orient"]:
 				pending_facing = DIRECTIONS[key]
 			elif mode in ["Move","Target","Status","Formation"]:
+				if mode == "Status":
+					repeat_key = key
+					repeat_delay = 0.22
 				var dest: Vector2i = cursor + DIRECTIONS[key]
 				if Battle.BOARD.has_point(dest):
 					cursor = dest

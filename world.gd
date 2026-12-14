@@ -88,11 +88,13 @@ func _ready() -> void:
 	music.stream = load(custom) if ResourceLoader.exists(custom) else preload("res://audio/summer.wav")
 	music.finished.connect(music.play.bind(0.0))
 	music.play()
-	start_battle(house.roster)
+	deployment = Deployment.new(house,model.days,6)
 
 func start_battle(team: Array) -> void:
 	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current))
 	field.sound.connect(cue)
+	field.mode = "Formation"
+	field.announcement = 0.0
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
@@ -122,7 +124,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
 		return
 	if field != null:
+		if field.mode == "Formation" and field.formation_pick == null and event.is_action_pressed("back"):
+			field = null
+			return
 		if field.handle(event):
+			deployment = null
 			field = null
 			rival.clear()
 			cue("arrival")
@@ -130,7 +136,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if deployment != null:
 		if event.is_action_pressed("ledger") and not deployment.team.is_empty():
 			start_battle(deployment.team)
-			deployment = null
 			cue("confirm")
 		elif event.is_action_pressed("back"):
 			deployment = null
@@ -209,6 +214,9 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	if field != null:
 		field.update(delta)
+		queue_redraw()
+		return
+	if deployment != null:
 		queue_redraw()
 		return
 	if rival.engaged:
@@ -310,9 +318,7 @@ func _draw() -> void:
 	retainer.draw(self, hero - scroll, elapsed)
 	draw_set_transform(-scroll)
 	var tip := model.caret_anchor(model.cursor) if traveling else caret
-	if departure == null:
-		tip.y -= sin(elapsed * 4) * 2
-	elif impact > 0.0:
+	if impact > 0.0:
 		draw_arc(tip, 4 + impact * 17, 0, TAU, 24, Color(GOLD, 1.0 - impact), 2)
 	draw_tanto(tip.round() - scroll)
 	draw_set_transform(Vector2.ZERO)

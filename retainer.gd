@@ -39,12 +39,12 @@ func walk(tangent: Vector2, pixels: float) -> void:
 		facing = posmod(roundi(tangent.angle() / (PI / 4)), 8)
 	distance += pixels
 
-func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE) -> void:
+func draw(canvas: Node2D, feet: Vector2, _elapsed: float, tint := Color.WHITE) -> void:
 	var walking := distance > 0.0
 	var row: int = ROWS[facing]
 	var phase := distance / STEP_PIXELS
 	var pose: int = CYCLE[int(phase * 2) % 4] if walking else 0
-	var lift := roundf(2.0 * sin(PI * phase) ** 2) if walking else roundf(0.5 + 0.5 * sin(elapsed * 3))
+	var lift := roundf(2.0 * sin(PI * phase) ** 2) if walking else 0.0
 	canvas.draw_set_transform(feet, 0, Vector2(1, 0.32))
 	canvas.draw_circle(Vector2.ZERO, 13, Color("211c2a66"))
 	# Reverse the second northbound contact so the leading foot alternates.
