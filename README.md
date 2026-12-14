@@ -18,3 +18,7 @@ Run from the repository root with Godot 4 on PATH.
     godot --headless --quit-after 120
 
 Manual smoke test: select Iga from Kyoto via Ōtsu (D, D), cancel with J, K, and verify the date remains June 1. Confirm with J twice. The avatar should stop in Iga on June 3. Repeat in reverse and check arrival audio.
+
+## Project notes
+
+[Contributor instructions](AGENTS.md) · [Game design](docs/GAME_DESIGN.md) · [Development and verification](docs/DEVELOPMENT.md)

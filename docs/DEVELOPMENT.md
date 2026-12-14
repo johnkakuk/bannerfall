@@ -1,0 +1,63 @@
+# Development handoff • Overworld MVP 0.1
+
+**First task in VS Code:** open the repository on dev, verify Godot can import and run the project, then test the travel loop. Record the engine version and any failures. Fix startup and travel issues before expanding scope.
+
+## Repository state
+
+The original Desktop checkout was read-only to the originating workspace. The local handoff carries the same initial main commit (fe88780), the overworld feature (8d99f55), its merge into dev (516bc06) and the documentation feature. No remote push or pull request was made.
+
+If the Desktop checkout still contains only main, run these commands from its root with the bundle path adjusted to the saved file. Check for local edits or existing branches before importing. The fetch creates local branches without changing origin or main.
+
+```sh
+git status -sb
+git fetch --atomic "$HOME/Downloads/Bannerfall-handoff.bundle" \
+  refs/heads/dev:refs/heads/dev \
+  refs/heads/feature/overworld-mvp:refs/heads/feature/overworld-mvp \
+  refs/heads/feature/project-handoff:refs/heads/feature/project-handoff
+git switch dev
+git log -5 --oneline --graph
+```
+
+## Scope and architecture
+
+The initial loop runs on a static, schematic Kansai map. Select Kyoto, Osaka, Nara, Ōtsu or Iga, confirm the shortest journey and watch the calendar advance. The prototype begins June 1, 1573. This date is provisional. No combat, missions, rival clans, placement, save files, settings, controller, menus or other seasons yet.
+
+| File | Responsibility |
+|---|---|
+| project.godot | Godot 4.3+ target, GL Compatibility, 640×360 viewport, 1280×720 window and integer scaling |
+| world.tscn / world.gd | Node2D scene, named input bindings, prompt, traversal animation, map drawing, UI and audio |
+| travel.gd | RefCounted model, five town indices, six undirected roads, directional selection, breadth-first search and calendar |
+| tests/check.py | Independent static checks of keyboard reachability, graph coverage and asset formats |
+| tests/travel_test.gd | Godot model assertions for all ordered town pairs, daily increments and June rollover |
+
+The cursor can move through several towns before departure. Its path is independent of the route taken. A route excludes its origin. Each road takes 1.15 seconds and commits one day on arrival. Input is ignored during travel. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
+
+## Verification
+
+The independent Python checks passed. At handoff no Godot executable was found in the workspace. Import, GDScript execution, visual quality, keyboard behavior and audio remain unverified. On macOS use the installed Godot binary in place of godot if needed, typically /Applications/Godot.app/Contents/MacOS/Godot.
+
+```sh
+python3 tests/check.py
+godot --version
+godot --headless --editor --import
+godot --headless --script tests/travel_test.gd
+godot --headless --quit-after 120
+godot --path .
+```
+
+Inspect output for script or import errors. The model test should print “Travel tests passed”. Its two-road maximum is specific to the starter graph. Update both tests when the map expands.
+
+1. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
+2. Press D twice to select Iga via Ōtsu. Expect two days. J opens the prompt. K cancels without moving. Another K returns selection to Kyoto.
+3. Press A, D, D to reach Iga via Osaka and Nara with the cursor. The route should still cost two days. J twice departs. Confirm the two daily increments and arrival in Iga on June 3.
+4. Return via W then A and confirm twice. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
+5. Confirm water, cursor and sprite animation, readable labels, four sound cues and music repeating after 24 seconds. Check for clipping and input errors at 1280×720.
+
+## Replaceable assets
+
+- art/summer.png is 640×360. Keep landmarks aligned with travel.gd points. Roads, labels, cursor and panels are drawn in code. A redesigned geography requires updating coordinates.
+- art/kyoto.png, osaka.png, nara.png, otsu.png and iga.png are 48×48 with anchor (24,39). Keep the icon array aligned with town indices.
+- art/samurai.png contains four horizontal 24×32 frames. Frame zero is idle. Preserve the layout for a drop-in swap.
+- audio/summer.wav is the original fallback. The four cues are move, confirm, cancel and arrival. Optional local audio/overworld.ogg takes priority after import.
+- The [Epidemic Sound candidate](https://www.epidemicsound.com/music/tracks/a31f4d05-1ab7-3915-92ed-d69b460ad449/) is “Parks of Kyoto” by Sight of Wonders. No recording or game license was obtained. Git ignores the override, but exports may still include it.
+- Running art/build.py or audio/build.py from its own directory overwrites placeholders. The art generator uses Pillow. Neither generator is required to run the game.
