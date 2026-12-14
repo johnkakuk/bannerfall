@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Battle = preload("res://battle.gd")
+const CONTACT := 0.4
 const STEP := 0.16 / 0.75
 const BLUE := Color("88ceff")
 const RED := Color("ff9381")
@@ -109,6 +110,14 @@ func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 				w.draw_line(start,end,Color("81461e"),5)
 				w.draw_line(start,end,GOLD,3)
 
+static func spin(start: Vector2i, finish: Vector2i, time: float) -> Vector2i:
+	var first := Battle.DIRECTIONS.find(start)
+	var steps := posmod(Battle.DIRECTIONS.find(finish)-first,4)
+	var turn := -1 if steps == 1 else 1
+	var count := [4,3,2,3][steps] as int
+	var frame := mini(count,floori(time*count/0.32))
+	return Battle.DIRECTIONS[posmod(first+turn*frame,4)]
+
 func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var active: bool = f == b.game.active and b.mode not in ["Formation","Orient"]
 	var orienting: bool = b.mode == "Orient" and f == b.formation_pick
@@ -128,11 +137,32 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		sprite.distance = b.timer*195
 	if orienting or (active and b.mode == "Facing"):
 		dir = b.pending_facing
-	if active and b.mode == "Strike":
-		p += p.direction_to(project(b.cursor)+offset)*sin(b.timer*PI/0.40)*14
-	if f == b.target and b.mode == "Impact" and b.timer < 0.35:
-		p.x += 4*sin(b.timer*52)
-		tint = Color.WHITE
+	if b.mode in ["Strike","Impact"]:
+		var axis := project(b.game.active.pos).direction_to(project(b.cursor))
+		var heal: bool = b.game.active.member.healing(b.skill)>0
+		if active and not heal:
+			var melee: bool = b.game.distance(f.pos,b.cursor) == 1
+			var reach := 17.0 if melee else 5.0
+			if b.mode == "Strike":
+				var load := smoothstep(0.0,0.22,b.timer)
+				var lunge := smoothstep(0.22,CONTACT,b.timer)
+				p += axis * (-6*load+(reach+6)*lunge)
+				sprite.distance = 25.0 if b.timer < 0.22 else 5.0
+			elif b.timer < 0.25:
+				p += axis * reach*(1.0-smoothstep(0.05,0.25,b.timer))
+				sprite.distance = 5.0
+		if f == b.target and b.mode == "Impact" and not heal:
+			if b.game.missed:
+				var dodge := sin(PI*minf(1.0,b.timer/0.46))
+				dir = spin(b.target_facing,f.facing,b.timer)
+				p += (axis.orthogonal()*14+axis*5)*dodge
+				p.y -= 5*dodge
+			else:
+				# Travel from the original tile if the technique pushed the target.
+				p = (project(b.cursor)+offset).lerp(p,smoothstep(0.0,0.23,b.timer))
+				p += axis*8*sin(PI*minf(1.0,b.timer/0.24))
+				if b.timer < 0.1:
+					tint = Color.WHITE
 	w.draw_set_transform(Vector2.ZERO)
 	if f.hp <= 0 and not (b.mode == "Impact" and f == b.target and b.timer < 0.32):
 		w.draw_circle(p,12,w.INK)
@@ -156,7 +186,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	w.draw_rect(Rect2(p.x-14,p.y+4,28.0*f.hp/f.member.max_hp(),3),RED if f.enemy else BLUE)
-	if b.mode not in ["Orient","Facing"] and (active or f == b.formation_pick):
+	if b.mode not in ["Orient","Facing","Strike","Impact","Walking"] and (active or f == b.formation_pick):
 		var tip := p+Vector2(0,-47)
 		w.draw_colored_polygon([tip,tip+Vector2(-7,-11),tip+Vector2(7,-11)],w.INK)
 		w.draw_colored_polygon([tip+Vector2(0,-3),tip+Vector2(-5,-10),tip+Vector2(5,-10)],GOLD)
@@ -173,23 +203,44 @@ func facing_dots(w: Node2D,b: RefCounted) -> void:
 
 func effects(w: Node2D, b: RefCounted) -> void:
 	var p := project(b.cursor)+offset-Vector2(0,19)
+	if b.mode not in ["Strike","Impact"]:
+		return
+	var heal: bool = b.game.active.member.healing(b.skill)>0
 	if b.mode == "Strike":
-		var t: float = b.timer/0.40
 		var start := project(b.game.active.pos)+offset-Vector2(0,24)
-		if b.game.distance(b.game.active.pos,b.cursor) > 1:
-			w.draw_line(start.lerp(p,maxf(0,t-0.16)),start.lerp(p,t),GOLD,3)
-		else:
-			w.draw_arc(p,25,-2.6+3*t,-2.5+4*t,18,Color.WHITE,3)
-	elif b.mode == "Impact":
-		var t: float = b.timer
-		var heal: bool = b.game.active.member.healing(b.skill)>0
-		if t<0.4 and b.game.message != "Miss":
-			for i in 10:
-				var ray := Vector2.RIGHT.rotated(i*TAU/10)
-				w.draw_line(p+ray*t*90,p+ray*(10+t*90),Color(Color("91ffad") if heal else GOLD,1-t*2.5),3)
-		p.y -= 22+minf(20,t*54)
-		w.text_at(p.x-72,p.y+1,144,b.game.message,18,w.INK)
-		w.text_at(p.x-72,p.y-1,144,b.game.message,18,Color("91ffad") if heal else Color.WHITE)
+		var t := clampf((b.timer-0.16)/(CONTACT-0.16),0,1)
+		if heal:
+			w.draw_arc(p,28-18*t,0,TAU,24,Color("abecc2"),2)
+		elif b.game.distance(b.game.active.pos,b.cursor) > 1:
+			if t>0:
+				var head := start.lerp(p,t)+Vector2.UP*18*sin(PI*t)
+				var tail := maxf(0,t-0.12)
+				w.draw_line(start.lerp(p,tail)+Vector2.UP*18*sin(PI*tail),head,GOLD,2)
+				w.draw_circle(head,2,Color.WHITE)
+		elif t>0:
+			var angle := (start-p).angle()-1.6+t*2.5
+			for i in 6:
+				w.draw_arc(p,23,angle-i*0.22,angle+(1-i)*0.22,5,Color(GOLD,1-i*0.15),4-i*0.5)
+			w.draw_arc(p,22,angle-0.5,angle+0.22,8,Color.WHITE,2)
+		return
+	var t: float = b.timer
+	if t<0.4 and not b.game.missed:
+		for i in 10:
+			var ray := Vector2.RIGHT.rotated(i*TAU/10)
+			w.draw_line(p+ray*t*90,p+ray*(10+t*90),Color(Color("91ffad") if heal else GOLD,1-t*2.5),3)
+	# Stagger the readout so the result settles after the reaction.
+	var label: String = b.game.message
+	var width := ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+	var x := p.x-width/2
+	for i in label.length():
+		var tick := t-i*0.035
+		if tick < 0:
+			break
+		var y := p.y-34-11*sin(PI*minf(1,tick/0.32))
+		var span := ThemeDB.fallback_font.get_string_size(label[i],HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+		w.text_at(x,y+2,span,label[i],17,w.INK)
+		w.text_at(x,y,span,label[i],17,Color("91ffad") if heal else Color.WHITE)
+		x += span
 
 func draw(w: Node2D,b: RefCounted) -> void:
 	var g: Battle = b.game

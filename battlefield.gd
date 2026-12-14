@@ -11,6 +11,7 @@ var cursor: Vector2i
 var choice := 0
 var skill := ""
 var target: Battle.Fighter
+var target_facing: Vector2i
 var timer := 0.0
 var announcement := 1.5
 var route: Array[Vector2i] = []
@@ -89,9 +90,9 @@ func windup() -> void:
 	mode = "Strike"
 	timer = 0.0
 	cursor = target.pos
-	var delta := cursor - game.active.pos
-	if delta != Vector2i.ZERO:
-		game.active.facing = Vector2i(signi(delta.x),0) if absi(delta.x) >= absi(delta.y) else Vector2i(0,signi(delta.y))
+	target_facing = target.facing
+	if cursor != game.active.pos:
+		game.active.facing = Battle.toward(cursor-game.active.pos)
 
 func next() -> void:
 	game.end_turn()
@@ -130,11 +131,11 @@ func update(delta: float) -> void:
 			else:
 				menu()
 		"Strike":
-			if timer >= 0.40:
+			if timer >= View.CONTACT:
 				var level := game.active.member.level
 				game.resolve(skill,target)
 				leveled = level < game.active.member.level
-				sound.emit("confirm")
+				sound.emit("move" if game.missed else "confirm")
 				timer = 0.0
 				mode = "Impact"
 		"Impact":
