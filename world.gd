@@ -72,7 +72,7 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	# Turbo remains available during departure and travel, when navigation is locked.
 	if event.is_action_pressed("turbo"):
-		Engine.time_scale = 2.0
+		Engine.time_scale = 4.0
 	elif event.is_action_released("turbo"):
 		Engine.time_scale = 1.0
 

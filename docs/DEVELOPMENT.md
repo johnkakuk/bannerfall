@@ -30,7 +30,7 @@ The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map h
 | tests/check.py | Independent static checks of map bounds, graph connectivity and asset formats |
 | tests/travel_test.gd | Godot model assertions for all 784 ordered location pairs, daily increments and June rollover |
 
-The caret moves at 222.5 map pixels per second. Within 28 pixels of a marker it steers slightly sideways on approach and settles on release. A cursor index of -1 means open space. No route is shown there and J is inactive. One J press on another location locks input, raises the tantō for 0.16 seconds, strikes for 0.08 seconds and holds the impact for 0.12 seconds before travel. The caret path is independent of the route taken. A route excludes its origin. The avatar walks at 137.5 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Navigation stays locked through these pauses and unlocks immediately at the destination. Hold Space (turbo) to double engine time, including tweens and intermediate stops. Release, focus loss and scene exit restore normal speed. Audio runs independently. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
+The caret moves at 222.5 map pixels per second. Within 28 pixels of a marker it steers slightly sideways on approach and settles on release. A cursor index of -1 means open space. No route is shown there and J is inactive. One J press on another location locks input, raises the tantō for 0.16 seconds, strikes for 0.08 seconds and holds the impact for 0.12 seconds before travel. The caret path is independent of the route taken. A route excludes its origin. The avatar walks at 137.5 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Navigation stays locked through these pauses and unlocks immediately at the destination. Hold Space (turbo) to run the game at 4× speed, including tweens and intermediate stops. Release, focus loss and scene exit restore normal speed. Audio runs independently. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
 
 ## Verification
 
@@ -57,7 +57,7 @@ Inspect output for script or import errors. The model test should print “Trave
 
 6. Scroll to both ends with Q/E. Confirm mouse clicks, wheel and edge motion have no effect. Check the tantō hovers above both named locations and blue dots. Check the fixed HUD and vertical limits. Press K to return to Kyoto, move slightly left and north to an unmarked blue dot, and press J once to travel. Check the camera follows the avatar. Test a multi-island trip as well.
 
-7. Hold Space while browsing, departing and walking. Check that movement doubles, release restores normal speed mid-road, and switching away while holding Space clears turbo. Verify one day per road.
+7. Hold Space while browsing, departing and walking. Check that movement quadruples, release restores normal speed mid-road, and switching away while holding Space clears turbo. Verify one day per road.
 
 ## Replaceable assets
 
