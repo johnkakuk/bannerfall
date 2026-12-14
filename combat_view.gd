@@ -90,7 +90,7 @@ func ground(w: Node2D, cell: Vector2i) -> void:
 func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 	var g: Battle = b.game
 	var glow := Color.TRANSPARENT
-	if (b.mode == "Move" and cell in b.cells) or (b.mode in ["Formation","Orient"] and cell.x<=1):
+	if (b.mode == "Move" and cell in b.cells) or (b.mode == "Formation" and cell.x<=1):
 		glow = Color("298afb")
 	elif b.mode == "Target" and g.distance(g.active.pos,cell)<=g.reach(b.skill):
 		glow = Color("42b896") if g.active.member.healing(b.skill)>0 else Color("ce5336")
@@ -101,7 +101,7 @@ func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 			w.draw_line(TILE[i],TILE[(i+1)%4],glow.lightened(0.46),1)
 		if b.mode == "Target" and g.valid(b.skill,g.at(cell)):
 			w.draw_colored_polygon(TILE,Color(glow,0.76))
-	if cell == b.cursor and b.mode not in ["Walking","Strike","Impact"]:
+	if cell == b.cursor and b.mode not in ["Walking","Strike","Impact","Orient","Facing"]:
 		for i in 4:
 			for j in [-1,1]:
 				var start: Vector2 = TILE[i]*0.88
@@ -156,14 +156,20 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	w.draw_rect(Rect2(p.x-14,p.y+4,28.0*f.hp/f.member.max_hp(),3),RED if f.enemy else BLUE)
-	if active or f == b.formation_pick:
+	if b.mode not in ["Orient","Facing"] and (active or f == b.formation_pick):
 		var tip := p+Vector2(0,-47)
 		w.draw_colored_polygon([tip,tip+Vector2(-7,-11),tip+Vector2(7,-11)],w.INK)
 		w.draw_colored_polygon([tip+Vector2(0,-3),tip+Vector2(-5,-10),tip+Vector2(5,-10)],GOLD)
-	if orienting or (active and b.mode == "Facing"):
-		var arrow := (Vector2(dir.x-dir.y,(dir.x+dir.y)*0.5)).normalized()
-		var head := p+arrow*33
-		w.draw_colored_polygon([head,head-arrow*14+arrow.orthogonal()*7,head-arrow*14-arrow.orthogonal()*7],GOLD)
+
+func facing_dots(w: Node2D,b: RefCounted) -> void:
+	var center := project(b.cursor)+offset-Vector2(0,55)
+	for d in Battle.DIRECTIONS:
+		var point := center+Vector2((d.x-d.y)*12,(d.x+d.y)*6)
+		var chosen: bool = d == b.pending_facing
+		var radius := 5 if chosen else 4
+		w.draw_circle(point,radius+1,w.INK)
+		w.draw_circle(point,radius,GOLD if chosen else Color("769896"))
+		w.draw_circle(point-Vector2(1,1),2 if chosen else 1,w.PAPER)
 
 func effects(w: Node2D, b: RefCounted) -> void:
 	var p := project(b.cursor)+offset-Vector2(0,19)
@@ -206,6 +212,9 @@ func draw(w: Node2D,b: RefCounted) -> void:
 			if f.pos.x+f.pos.y == depth:
 				fighter(w,b,f)
 	effects(w,b)
+	if b.mode in ["Orient","Facing"]:
+		facing_dots(w,b)
+		return
 	hud(w,b)
 
 func card(w: Node2D,f: Battle.Fighter,x: int) -> void:
@@ -275,17 +284,11 @@ func hud(w: Node2D,b: RefCounted) -> void:
 	elif b.mode == "Withdraw":
 		banner(w,"Withdraw from battle?")
 		hint = "J   Withdraw      K   Resume"
-	elif b.mode == "Facing":
-		banner(w,"Choose your final facing")
-		hint = "WASD   Face      J   End turn"
 	elif b.mode == "Formation":
 		banner(w,"Formation    /    Select a retainer, then a blue tile")
 		hint = "WASD   Move     J   Pick     K   Roster     Return   Battle"
 		if b.formation_pick != null:
 			hint = "WASD   Move     J   Place or swap     K   Cancel"
-	elif b.mode == "Orient":
-		banner(w,"Choose starting direction")
-		hint = "WASD   Face     J   Confirm     K   Reposition"
 	else:
 		if hovered != null and hovered != a:
 			card(w,hovered,408)
