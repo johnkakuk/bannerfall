@@ -3,6 +3,7 @@ extends Node2D
 const Travel = preload("res://travel.gd")
 const WALK_PIXELS_PER_SECOND := 137.5
 const STOP_SECONDS := 0.3
+const RoadArt = preload("res://road_art.gd")
 const ATLAS = preload("res://art/atlas.png")
 const LOCATIONS = preload("res://art/locations.png")
 const MAP_SIZE := Vector2i(640, 1440)
@@ -48,6 +49,7 @@ func prepare_atlas() -> void:
 	# Resample once, then draw at integer positions on the same grid as the retainer.
 	var background := ATLAS.get_image()
 	background.resize(MAP_SIZE.x, MAP_SIZE.y, Image.INTERPOLATE_LANCZOS)
+	RoadArt.paint(background, model)
 	land = ImageTexture.create_from_image(background)
 	var sheet := LOCATIONS.get_image()
 	for kind in ICON_REGIONS:
@@ -223,19 +225,10 @@ func _draw() -> void:
 	draw_texture(land, Vector2.ZERO)
 	for region in [[477, 257, "E Z O"], [115, 421, "S E A   O F   J A P A N"], [475, 1110, "P A C I F I C"], [380, 1280, "K Y U S H U"]]:
 		text_at(region[0]-100, region[1], 200, region[2], 11, Color("fff1c8bb"))
-	var route := model.route(model.current, model.cursor) if model.cursor >= 0 else []
-	for edge in Travel.ROADS:
-		var road := model.road(edge[0], edge[1])
-		var path := road.get_baked_points()
-		draw_polyline(path, Color("fff0bf"), 5)
-		if Vector2i(edge[0], edge[1]) in Travel.CROSSINGS:
-			draw_dashes(road, Color("376676"))
-		else:
-			draw_polyline(path, Color("a34e37"), 3)
-	var prev := model.current
-	for index in route:
-		draw_dashes(model.road(prev, index), Color("fff781"))
-		prev = index
+	for crossing in Travel.CROSSINGS:
+		var waterway := model.road(crossing.x, crossing.y)
+		draw_polyline(waterway.get_baked_points(), Color("fff0bf"), 5)
+		draw_dashes(waterway, Color("376676"))
 	for i in range(Travel.POINTS.size()):
 		var p: Vector2 = Travel.POINTS[i]
 		var kind: String = Travel.TYPES[i]

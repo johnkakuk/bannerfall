@@ -36,7 +36,7 @@ The caret moves at 222.5 map pixels per second. Within 28 pixels of a marker it 
 
 Godot 4.3 stable (77dcf97d8) was verified on Apple Silicon at /Applications/Godot.app/Contents/MacOS/Godot. Substitute that path for godot below. The Python checks, import, travel assertions, headless startup and windowed keyboard simulation passed. Both headless and windowed runs originally reported summer.wav still in use on exit. The world now stops both players and waits 80 ms on scene exit for the audio mixer to release them. Check the logs as well as the exit code when testing other audio devices.
 
-Each road uses a single Curve2D through the intermediate map coordinates in travel.gd BENDS. Enter bends from the lower town index to the higher. The road drawing, route highlights and avatar share the baked curve. Reverse trips sample it backwards. The travel test checks endpoints, bends and alignment in both directions on all 38 links. When adjusting terrain, check the road crossings and town labels in the running scene.
+Each road uses a single Curve2D through the intermediate map coordinates in travel.gd BENDS. Enter bends from the lower town index to the higher. The avatar follows the same curve that road_art.gd paints onto the map at startup. Dirt tracks, timber bridges and dashed sea crossings stay static during selection and travel. Check the two Kyoto bridge anchors if the painted river moves. Reverse trips sample it backwards. The travel test checks endpoints, bends and alignment in both directions on all 38 links. When adjusting terrain, check the road crossings and town labels in the running scene.
 
 ```sh
 python3 tests/check.py
