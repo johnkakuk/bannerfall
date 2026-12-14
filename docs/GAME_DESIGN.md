@@ -94,20 +94,37 @@ Set EXP and AP rates, House Point awards, passive bonus curves, mission and titl
 
 ## Character development
 
-Humans only. No judges, laws, law cards or fantasy monsters. Historically appropriate wildlife encounters are possible. Combat is turn-based on an isometric grid. Initiative, elevation, facing, deployment, damage and balance are still design work.
+Humans only. No judges, laws, law cards or fantasy monsters. Historically appropriate wildlife encounters are possible. Combat is turn-based on an isometric grid. Elevation, facing, deployment, damage and balance remain open. There is no magic. Techniques spend no resource, and movement and repeated actions cause no fatigue penalty.
 
-| Innate attribute | Influences |
+### Derived stats
+
+| Stat | Derived from |
 |---|---|
-| Strength | Physical damage |
-| Agility | Movement, evasion and turn frequency |
-| Dexterity | Accuracy, technical skills and stealing |
-| Intelligence | Medicine, healing and tactical abilities |
+| HP | Strength |
+| Evasion | Agility |
+| Speed | Agility |
+| Accuracy | Dexterity |
+| Attack | Strength, Agility and Dexterity |
+| Defense | Strength and Agility |
+| Ability mastery rate | Intelligence |
 
-Character levels have no cap. Battle actions earn character EXP. Character stats, skills and mastered abilities carry development across job changes. There is no separate job proficiency track. Growth rates and stat formulas remain open. Job restrictions govern equipment. Some items grant techniques while worn. Earn ability points (AP) on mission completion and battle victory toward equipment-granted abilities until mastery permits compatible use without that item. Borrowed abilities do not count toward unlocks.
+Speed determines how often a retainer acts. Agility also influences movement, and Dexterity influences technical skills and stealing. Exact weights, growth rates and turn scheduling remain open. Intelligence helps retainers learn abilities. Its effect on individual techniques is still a proposal. For example, an Herbalist with 10 Intelligence could restore more HP than one with 5.
+
+### Progression and replay
+
+Character levels have no cap. Battle actions earn character EXP. Mission completion and battle victories award ability points (AP) toward techniques granted by equipped items. Job restrictions govern equipment. Borrowed techniques do not count toward job unlocks. Mastery is permanent and allows compatible use without the teaching item. Cross-job combinations are intentional. A Samurai who switches to Shinobi keeps their mastered Samurai abilities. There is no separate job proficiency track.
+
+Once clan wars open, repeatable engagements remain available without advancing the story. Story encounters have fixed enemy levels. Rival house levels scale, but their equipment and ability combinations generally remain less optimized than a deliberately trained roster. Do not reduce rewards to deter grinding or strengthen enemies to counter a player's build. A player who trains six elite retainers early should be able to overwhelm story encounters.
 
 ### Job tree
 
-Each number counts distinct abilities mastered by the same character in the named job. Tier I is open. **Every Tier III job also requires a mission unlock.** Whether those missions unlock access clan-wide remains open.
+Each number counts distinct abilities mastered by the same character in the named job. Tier I is open. Tier II requires only the listed mastery, regardless of story progress. Tier III requires both individual mastery and a campaign milestone. The milestone also controls when the job may first appear among recruits and rivals.
+
+| Tier III job | Required campaign milestone |
+|---|---|
+| Gunner | The Portuguese arrive with firearms. |
+| Kensei | Complete the mission in which the house establishes its first school. |
+| Spymaster | Complete a major story mission involving the Shinobi. Its details remain open. |
 
 | Tier | Job | Required mastery | Skill set |
 |---|---|---|---|
