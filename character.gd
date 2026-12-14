@@ -1,0 +1,69 @@
+extends RefCounted
+
+# Strength, agility, dexterity and intelligence. Level gains use the active job.
+const PROFILES := {
+	"Ashigaru": Vector4i(9, 6, 7, 5), "Archer": Vector4i(6, 7, 10, 5),
+	"Herbalist": Vector4i(5, 6, 7, 10), "Monk": Vector4i(9, 8, 5, 6),
+	"Scout": Vector4i(5, 10, 8, 5), "Samurai": Vector4i(10, 7, 9, 6),
+	"Sniper": Vector4i(7, 7, 12, 6), "Physician": Vector4i(6, 6, 8, 12),
+	"Warrior Monk": Vector4i(11, 9, 5, 7), "Shinobi": Vector4i(6, 11, 9, 6),
+	"Kensei": Vector4i(11, 10, 10, 5), "Spymaster": Vector4i(6, 11, 10, 9),
+	"Gunner": Vector4i(8, 7, 12, 9)
+}
+var title: String
+var job: String
+var level := 1
+var experience := 0
+var strength: int
+var agility: int
+var dexterity: int
+var intelligence: int
+var rng: RandomNumberGenerator
+
+func _init(member_name: String, profession: String, random: RandomNumberGenerator) -> void:
+	title = member_name
+	job = profession
+	rng = random
+	var base: Vector4i = PROFILES[job]
+	strength = base.x + rng.randi_range(-1, 1)
+	agility = base.y + rng.randi_range(-1, 1)
+	dexterity = base.z + rng.randi_range(-1, 1)
+	intelligence = base.w + rng.randi_range(-1, 1)
+
+func max_hp() -> int:
+	return 16 + strength * 4
+
+func attack() -> int:
+	return strength * 2 + agility + dexterity
+
+func defense() -> int:
+	return strength + agility
+
+func speed() -> int:
+	return 8 + agility
+
+func accuracy() -> int:
+	return 85 + dexterity * 2
+
+func evasion() -> int:
+	return agility * 2
+
+func movement() -> int:
+	return 3 + mini(2, floori(agility / 10.0))
+
+func gain_exp(amount: int) -> void:
+	experience += maxi(amount, 0)
+	while experience >= 100:
+		experience -= 100
+		level += 1
+		var weights: Vector4i = PROFILES[job]
+		for point in 3:
+			var roll := rng.randi_range(1, weights.x + weights.y + weights.z + weights.w)
+			if roll <= weights.x:
+				strength += 1
+			elif roll <= weights.x + weights.y:
+				agility += 1
+			elif roll <= weights.x + weights.y + weights.z:
+				dexterity += 1
+			else:
+				intelligence += 1

@@ -69,3 +69,7 @@ Inspect output for script or import errors. The model test should print “Trave
 - audio/summer.wav is the original fallback. The four cues are move, confirm, cancel and arrival. Optional local audio/overworld.ogg takes priority after import.
 - The [Epidemic Sound candidate](https://www.epidemicsound.com/music/tracks/a31f4d05-1ab7-3915-92ed-d69b460ad449/) is “Parks of Kyoto” by Sight of Wonders. The full mix was tested as a local override (122.9 seconds). John reports commercial use rights for the catalog and intends personal use only. Use Epidemic Sound for future music selections. Keep recordings local and out of Git. Git ignores the override, but exports may still include it.
 - Running art/build.py or audio/build.py from its own directory overwrites placeholders. The art generator uses Pillow. Neither generator is required to run the game.
+
+## Character progression
+
+Run `godot --headless --script tests/character_test.gd`. Starting attributes vary by one around job profiles. Each 100 EXP grants three weighted attribute rolls in the active job. Levels are uncapped. All formulas are provisional.
