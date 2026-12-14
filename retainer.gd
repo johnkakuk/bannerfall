@@ -17,7 +17,11 @@ const BASELINES = [
 const ROWS = [2, 1, 0, 1, 2, 3, 4, 3]
 const CYCLE = [1, 0, 2, 0]
 const FRAME_SIZE := Vector2i(36, 48)
-const STEP_PIXELS := 22.0
+const STRIDE_SECONDS := 0.52
+const MARCH_SECONDS := 0.96
+
+static func cycle(time: float, moving: bool) -> float:
+	return fposmod(time / (STRIDE_SECONDS if moving else MARCH_SECONDS),1.0) * 44.0 + 0.001
 var frames: Array[Texture2D] = []
 var facing := 2 # E, SE, S, SW, W, NW, N, NE
 var distance := 0.0
@@ -39,12 +43,13 @@ func walk(tangent: Vector2, pixels: float) -> void:
 		facing = posmod(roundi(tangent.angle() / (PI / 4)), 8)
 	distance += pixels
 
-func draw(canvas: Node2D, feet: Vector2, _elapsed: float, tint := Color.WHITE, jump := 0.0) -> void:
-	var walking := distance > 0.0
+func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, planted := false) -> void:
+	var travel := distance if combat else cycle(elapsed,distance>0)
+	var walking := travel > 0.0
 	var row: int = ROWS[facing]
-	var phase := distance / STEP_PIXELS
+	var phase := travel / 22.0
 	var pose: int = CYCLE[int(phase * 2) % 4] if walking else 0
-	var lift := roundf(2.0 * sin(PI * phase) ** 2) if walking else 0.0
+	var lift := roundf(2.0 * sin(PI * phase) ** 2) if walking and not planted and distance > 0 else 0.0
 	canvas.draw_set_transform(feet, 0, Vector2(1, 0.32))
 	canvas.draw_circle(Vector2.ZERO, 13, Color("211c2a66"))
 	# Reverse the second northbound contact so the leading foot alternates.

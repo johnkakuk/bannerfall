@@ -133,7 +133,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var dir := f.facing
 	var tint := RED if f.enemy else BLUE
 	var jump := 0.0
-	sprite.distance = 0
+	var marching: bool = f.hp > 0 and b.mode not in ["Strike","Impact","Results"]
+	var planted: bool = not (active and b.mode == "Walking")
+	sprite.distance = sprite.cycle(w.elapsed + f.pos.x*0.19 + f.pos.y*0.07,false) if marching else 0.0
 	if active and b.mode == "Walking":
 		p = path_position(b)+offset
 		var n := floori(b.timer/STEP)
@@ -142,7 +144,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 			if Battle.elevation(b.route[n]) != Battle.elevation(b.route[n+1]):
 				var phase: float = b.timer/STEP-n
 				jump = roundf(40*phase*(1-phase))
-		sprite.distance = b.timer/STEP*44.0
+		sprite.distance = sprite.cycle(b.timer,true)
 	if orienting or (active and b.mode == "Facing"):
 		dir = b.pending_facing
 	if b.mode in ["Strike","Impact"]:
@@ -188,9 +190,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_line(flag+Vector2(-4,5),flag+Vector2(5,5),w.PAPER,2)
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
 	if f.member == w.house.roster[0]:
-		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump)
+		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump,true,planted)
 	else:
-		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump)
+		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,planted)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	w.draw_rect(Rect2(p.x-14,p.y+4,28.0*f.hp/f.member.max_hp(),3),RED if f.enemy else BLUE)
