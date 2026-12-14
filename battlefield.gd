@@ -7,7 +7,7 @@ const View = preload("res://combat_view.gd")
 const DIRECTIONS := {"north":Vector2i.UP,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"east":Vector2i.RIGHT}
 const MENUS := ["Command","Action","Techniques"]
 var game: Battle
-var view := View.new()
+var view: View
 var mode := "Command"
 var cursor: Vector2i
 var choice := 0
@@ -36,6 +36,7 @@ func show_results() -> void:
 
 func _init(model: Battle) -> void:
 	game = model
+	view = View.new(game.region)
 	reset()
 	view.focus = view.project(cursor)
 
