@@ -18,7 +18,7 @@ func _init() -> void:
 			var straight := Geometry2D.get_closest_point_to_segment(pos, Travel.POINTS[a], Travel.POINTS[b])
 			max_bend = maxf(max_bend, pos.distance_to(straight))
 		assert(max_bend > 5.0)
-	assert(world.calendar() == "06 · 01")
+	assert(world.calendar() == "June 1")
 	# Compute independent shortest distances for every pair.
 	var n := Travel.POINTS.size()
 	var distances := []
@@ -50,6 +50,6 @@ func _init() -> void:
 				world.arrive()
 			assert(world.current == j and world.days == before + expected)
 	world.days = 30
-	assert(world.calendar() == "07 · 01")
+	assert(world.calendar() == "July 1")
 	print("Travel tests passed")
 	quit()
