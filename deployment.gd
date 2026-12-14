@@ -44,5 +44,5 @@ func draw(w: Node2D) -> void:
 		if days > 0:
 			status = "Out %d days" % days
 		w.text_at(410,y,140,status,13,w.GOLD if u in team else w.PAPER)
-	var hint := "Return   Fight" if not team.is_empty() else "Choose a unit"
+	var hint := "Return   Formation" if not team.is_empty() else "Choose a unit"
 	w.text_at(65,314,510,"W S   Browse      J   Toggle      %s      K   Back" % hint,12)

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Battle = preload("res://battle.gd")
-const STEP := 0.16
+const STEP := 0.16 / 0.75
 const BLUE := Color("88ceff")
 const RED := Color("ff9381")
 const GOLD := Color("ffdd80")
@@ -96,13 +96,13 @@ func ground(w: Node2D, cell: Vector2i) -> void:
 func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 	var g: Battle = b.game
 	var glow := Color.TRANSPARENT
-	if (b.mode == "Move" and cell in b.cells) or (b.mode == "Formation" and cell.x<=1):
+	if (b.mode == "Move" and cell in b.cells) or (b.mode in ["Formation","Orient"] and cell.x<=1):
 		glow = Color("298afb")
 	elif b.mode == "Target" and g.distance(g.active.pos,cell)<=g.reach(b.skill):
 		glow = Color("42b896") if g.active.member.healing(b.skill)>0 else Color("ce5336")
 	w.draw_set_transform(project(cell)+offset)
 	if glow.a > 0:
-		w.draw_colored_polygon(TILE,Color(glow,0.62+0.1*sin(w.elapsed*5)))
+		w.draw_colored_polygon(TILE,Color(glow,0.68))
 		for i in 4:
 			w.draw_line(TILE[i],TILE[(i+1)%4],glow.lightened(0.46),1)
 		if b.mode == "Target" and g.valid(b.skill,g.at(cell)):
@@ -116,8 +116,13 @@ func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 				w.draw_line(start,end,GOLD,3)
 
 func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
-	var active: bool = f == b.game.active
+	var active: bool = f == b.game.active and b.mode not in ["Formation","Orient"]
+	var orienting: bool = b.mode == "Orient" and f == b.formation_pick
 	var p := project(f.pos)+offset
+	if orienting:
+		p = project(b.cursor)+offset
+	elif b.mode == "Orient" and f.pos == b.cursor:
+		p = project(b.formation_pick.pos)+offset
 	var dir := f.facing
 	var tint := RED if f.enemy else BLUE
 	sprite.distance = 0
@@ -126,8 +131,8 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		var n := floori(b.timer/STEP)
 		if n+1 < b.route.size():
 			dir = b.route[n+1]-b.route[n]
-		sprite.distance = b.timer*260
-	if active and b.mode == "Facing":
+		sprite.distance = b.timer*195
+	if orienting or (active and b.mode == "Facing"):
 		dir = b.pending_facing
 	if active and b.mode == "Strike":
 		p += p.direction_to(project(b.cursor)+offset)*sin(b.timer*PI/0.40)*14
@@ -155,11 +160,11 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	w.draw_rect(Rect2(p.x-14,p.y+4,28.0*f.hp/f.member.max_hp(),3),RED if f.enemy else BLUE)
 	if active or f == b.formation_pick:
-		var tip := p+Vector2(0,-44+2*sin(5*w.elapsed))
+		var tip := p+Vector2(0,-44)
 		w.draw_colored_polygon([tip,tip+Vector2(-7,-11),tip+Vector2(7,-11)],w.INK)
 		w.draw_colored_polygon([tip+Vector2(0,-3),tip+Vector2(-5,-10),tip+Vector2(5,-10)],GOLD)
-	if active and b.mode == "Facing":
-		var arrow := (project(f.pos+dir)-project(f.pos)).normalized()
+	if orienting or (active and b.mode == "Facing"):
+		var arrow := (Vector2(dir.x-dir.y,(dir.x+dir.y)*0.5)).normalized()
 		var head := p+arrow*33
 		w.draw_colored_polygon([head,head-arrow*14+arrow.orthogonal()*7,head-arrow*14-arrow.orthogonal()*7],GOLD)
 
@@ -240,7 +245,12 @@ func hud(w: Node2D,b: RefCounted) -> void:
 					caption += "    •    Level up!"
 		banner(w,caption)
 		return
-	card(w,a,10)
+	if b.mode in ["Formation","Orient"]:
+		var selected: Battle.Fighter = b.formation_pick if b.formation_pick != null else hovered
+		if selected != null:
+			card(w,selected,10)
+	else:
+		card(w,a,10)
 	if b.mode in b.MENUS:
 		var list: Array = b.options()
 		var top := 320-list.size()*27-35
@@ -254,9 +264,7 @@ func hud(w: Node2D,b: RefCounted) -> void:
 			var color: Color = GOLD if i == b.choice else w.PAPER
 			w.text_at(472,y+18,152,list[i],14,color if b.enabled(list[i]) else Color("839492"))
 		if b.mode == "Command":
-			if game.turns == 1 and not game.moved and not game.acted:
-				hint = "W S   Select     J   Confirm     Return   Formation     K   Withdraw"
-			elif game.moved:
+			if game.moved:
 				hint = "W S   Select      J   Confirm      K   Undo move"
 			else:
 				hint = "W S   Select      J   Confirm      K   Withdraw"
@@ -271,7 +279,12 @@ func hud(w: Node2D,b: RefCounted) -> void:
 		hint = "WASD   Face      J   End turn"
 	elif b.mode == "Formation":
 		banner(w,"Formation    /    Select a retainer, then a blue tile")
-		hint = "WASD   Move     J   Pick / place     K   Cancel     Return   Done"
+		hint = "WASD   Move     J   Pick     K   Roster     Return   Battle"
+		if b.formation_pick != null:
+			hint = "WASD   Move     J   Place or swap     K   Cancel"
+	elif b.mode == "Orient":
+		banner(w,"Choose starting direction")
+		hint = "WASD   Face     J   Confirm     K   Reposition"
 	else:
 		if hovered != null and hovered != a:
 			card(w,hovered,408)
@@ -279,7 +292,7 @@ func hud(w: Node2D,b: RefCounted) -> void:
 			if hovered != null:
 				var u := hovered.member
 				banner(w,"%s    ATK %d    DEF %d    Move %d    %s" % [u.title,u.attack(),u.defense(),u.movement(),u.technique()])
-			hint = "WASD   Inspect      Q E   Cycle units      K   Back"
+			hint = "Hold WASD   Inspect      Q E   Cycle units      K   Back"
 		elif b.mode == "Move":
 			hint = "WASD   Select blue tile      J   Move      K   Back"
 		elif b.mode == "Target":
