@@ -77,3 +77,4 @@ Job gates count distinct mastered techniques by teaching job. Tier III also chec
 Each job offers two reusable teaching items. Equip one and optionally pair its technique with any one mastered technique. Partial progress persists. Intelligence adds 5% AP per point and scales healing.
 
 Run `godot --headless --script tests/house_test.gd` for roster, mission checks, rewards, recruitment and recovery. House ranks persist in memory. Warfare, Training, Diplomacy and Medicine have active effects. Economy, intelligence reports, schools and mission content are pending.
+Return opens the roster while idle. Q/E change tabs, A/D switch retainers, W/S select, J applies, K closes. Run `godot --headless --script tests/play_test.gd` for scene integration.

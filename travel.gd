@@ -157,6 +157,6 @@ func arrive() -> void:
 		current = remaining.pop_front()
 		days += 1
 
-func calendar() -> String:
-	var date := Time.get_date_dict_from_unix_time(Time.get_unix_time_from_datetime_string("1573-06-01T00:00:00") + days * 86400)
+func calendar(offset := 0) -> String:
+	var date := Time.get_date_dict_from_unix_time(Time.get_unix_time_from_datetime_string("1573-06-01T00:00:00") + (days + offset) * 86400)
 	return "%s %d" % [MONTHS[date.month - 1], date.day]
