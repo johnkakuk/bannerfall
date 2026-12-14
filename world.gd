@@ -86,7 +86,7 @@ func _ready() -> void:
 	add_child(music)
 	music.volume_db = -8
 	music.finished.connect(music.play.bind(0.0))
-	deployment = Deployment.new(house,model.days,6)
+	deployment = Deployment.new(house,model.days,3,true)
 	score(true)
 
 func score(combat: bool) -> void:
@@ -96,8 +96,8 @@ func score(combat: bool) -> void:
 	music.stream = load(track) if ResourceLoader.exists(track) else preload("res://audio/summer.wav")
 	music.play()
 
-func start_battle(team: Array) -> void:
-	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current))
+func start_battle(team: Array, opening := false) -> void:
+	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current,opening))
 	field.sound.connect(cue)
 	field.map_return.connect(return_from_battle)
 	field.mode = "Formation"
@@ -149,7 +149,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if deployment != null:
 		if event.is_action_pressed("ledger") and not deployment.team.is_empty():
-			start_battle(deployment.team)
+			start_battle(deployment.team,deployment.opening)
 			cue("confirm")
 		elif event.is_action_pressed("back"):
 			deployment = null

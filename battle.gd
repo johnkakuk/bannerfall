@@ -57,7 +57,7 @@ var coins := 0
 var previous: Dictionary = {}
 var moved := false
 
-func _init(owner: House, selected: Array, today: int, site: int) -> void:
+func _init(owner: House, selected: Array, today: int, site: int, opening := false) -> void:
 	house = owner
 	team = selected.duplicate()
 	day = today
@@ -65,11 +65,16 @@ func _init(owner: House, selected: Array, today: int, site: int) -> void:
 	for i in team.size():
 		units.append(Fighter.new(team[i],false,ROWS[i]))
 		earned_exp[team[i]] = 0
-	for i in maxi(1,team.size()-1):
-		var rival := Member.new(["Toru","Isao","Chiyo","Riku","Mei"][i],House.START[i],house.rng)
+	# Keep the playtest skirmish short by leaving the healer out.
+	var count := 3 if opening else maxi(1,team.size()-1)
+	for i in count:
+		var job: String = "Monk" if opening and i == 2 else House.START[i]
+		var rival := Member.new(["Toru","Isao","Chiyo","Riku","Mei"][i],job,house.rng)
 		rival.gain_exp((house.level-1)*100)
 		var fighter := Fighter.new(rival,true,ROWS[i])
-		if i in [1,2]:
+		if opening:
+			fighter.hp = 1
+		elif i in [1,2]:
 			fighter.pos.x += 1
 		units.append(fighter)
 	# Give the challenger the opening command. Speed determines all later turns.
