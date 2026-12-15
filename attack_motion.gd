@@ -207,22 +207,28 @@ static func sword_trail(w: Node2D, base: Transform2D, aim: Vector2, time: float,
 
 static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, double: bool, art: WeaponArt) -> void:
 	var held := sword_pose(aim,time,double,art)
-	var lead := held*art.grip
-	var support := held*art.second_grip
 	var load := smoothstep(0,0.32,time)
 	var turn := smoothstep(WINDUP_END+0.04,CUT+0.035,time)
 	var recover := smoothstep(FOLLOW+0.095,CUT+CUT_RECOVERY,time)
 	var lean := (Vector2(-3,-1)*load).lerp(Vector2(4,2),turn).lerp(Vector2.ZERO,recover).round()
-	var far := support if rear else lead
-	var near := lead if rear else support
 	sword_trail(w,base,aim,time,double,art)
-	arm(w,base,lean+Vector2(5,-2),far,cloth)
-	body(w,base,frame,stance,lean,Color.WHITE)
-	arm(w,base,lean+Vector2(-4,-1),near,cloth)
+	two_handed(w,base,frame,stance,lean,held,cloth,rear,art)
+
+# When seen from behind, the back and head occlude both hands and the
+# moving sprite for the entire arc. Front poses keep the near sleeve on top.
+static func two_handed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, lean: Vector2, held: Transform2D, cloth: Color, rear: bool, art: WeaponArt) -> void:
+	var lead := held*art.grip
+	var support := held*art.second_grip
+	arm(w,base,lean+Vector2(5,-2),support if rear else lead,cloth)
+	if not rear:
+		body(w,base,frame,stance,lean,Color.WHITE)
+	arm(w,base,lean+Vector2(-4,-1),lead if rear else support,cloth)
 	w.draw_set_transform_matrix(base*held)
 	w.draw_texture(art.sprite,Vector2.ZERO)
 	stamp(w,base,HAND,support)
 	stamp(w,base,HAND,lead)
+	if rear:
+		body(w,base,frame,stance,lean,Color.WHITE)
 
 static func unarmed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, tint: Color, rear: bool, shove: bool) -> void:
 	var hit := contact(Style.UNARMED)
