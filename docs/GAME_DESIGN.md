@@ -147,6 +147,10 @@ Each number counts distinct abilities mastered by the same character in the name
 
 Track the job credited for mastery separately from the displayed skill set. Monk and Warrior Monk share a menu, yet Kensei requires Warrior Monk mastery. The protagonist follows the same mastery requirements as other retainers.
 
+## Battlefield movement
+
+Both sides may move through friendly units and any KO unit. Standing opponents block passage. Units cannot end movement on another unit.
+
 ## Presentation and controls
 
 Aim for the warmth of a handheld RPG with larger modern graphics. Target 16:9 at 1280×720 with a provisional 640×360 pixel grid and nearest-neighbor integer scaling. Use restrained parchment colors for the atlas, with green and ochre land, blue water and dark earth roads. Roads stay static with no route preview. Plan for three to seven variants per season later. Keep terrain rules independent of seasonal art.

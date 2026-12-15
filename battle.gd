@@ -140,10 +140,14 @@ static func elevation(cell: Vector2i) -> int:
 	return 1
 
 func passable(cell: Vector2i, dest: Vector2i) -> bool:
-	return BOARD.has_point(dest) and absi(elevation(cell)-elevation(dest)) <= 1 and at(dest) == null
+	if not BOARD.has_point(dest) or absi(elevation(cell)-elevation(dest)) > 1:
+		return false
+	var occupant := at(dest)
+	return occupant == null or occupant.hp == 0 or occupant.enemy == active.enemy
 
 func reachable() -> Array[Vector2i]:
 	var cells: Array[Vector2i] = [origin]
+	var stops: Array[Vector2i] = [origin]
 	previous = {origin:origin}
 	var depth := {origin:0}
 	for cell in cells:
@@ -155,7 +159,9 @@ func reachable() -> Array[Vector2i]:
 				previous[dest] = cell
 				depth[dest] = depth[cell]+1
 				cells.append(dest)
-	return cells
+				if at(dest) == null:
+					stops.append(dest)
+	return stops
 
 func path_to(cell: Vector2i) -> Array[Vector2i]:
 	var path: Array[Vector2i] = []
@@ -255,7 +261,7 @@ func resolve(skill: String, target: Fighter) -> bool:
 			message = "-%d" % value
 			if skill == "Shove" and target.hp > 0:
 				var dest := target.pos + (target.pos-active.pos)
-				if passable(target.pos,dest):
+				if at(dest) == null and passable(target.pos,dest):
 					target.pos = dest
 			if skill in ["Steal","Extort"] and not active.enemy and not target.robbed:
 				target.robbed = true
@@ -296,10 +302,15 @@ func enemy_destination() -> Vector2i:
 		for f in units:
 			if f.enemy or f.hp == 0 or distance(cell,f.pos) > reach("Attack"):
 				continue
+			if cell != origin and at(cell) != null:
+				continue
 			var path: Array[Vector2i] = [cell]
 			while path.back() != origin:
 				path.append(parent[path.back()])
-			return path[maxi(0,path.size()-1-active.member.movement())]
+			# Back up along this route if the last step would stack units.
+			for i in range(maxi(0,path.size()-1-active.member.movement()),path.size()):
+				if path[i] == origin or at(path[i]) == null:
+					return path[i]
 		for dir in DIRECTIONS:
 			var dest: Vector2i = cell + dir
 			if dest not in parent and passable(cell,dest):
