@@ -121,9 +121,9 @@ The recap uses actual action EXP, AP applied to the equipped technique up to mas
 
 ### Replaceable weapon art
 
-The original pixel sprites in art/battle/gear use native gameplay pixels. Duplicate sword.tres or bow.tres, change the sprite and set its grip point in pixels from the top left. Set the sword tip for the trail or the two string anchors for a bow. Assign the resource to the combat view's sword_art or bow_art. Both factions use the same art and pose timings. The equipped teaching item still controls skills independently.
+The original pixel sprites in art/battle/gear use native gameplay pixels. Duplicate sword.tres or bow.tres, change the sprite and set its grip point in pixels from the top left. For swords, set second_grip and tip. The default katana.png has two hand anchors seven pixels apart. Bow resources use the two string anchors instead. Assign the resource to the combat view's sword_art or bow_art. Both factions use the same art and pose timings. The equipped teaching item still controls skills independently.
 
-The animator draws the supporting arm, body, weapon and gripping fingers in depth order. The full pose mirrors at the unit's chest. Both parts of the arrow animation share this transform even on shots projected vertically up or down. The play test checks the anchor position across all facings and the arrow release point.
+Both hands follow the same sword transform through the lift, diagonal cut and low follow-through. The 175 ms sweep uses a continuous cosine curve aligned with contact at 0.57 seconds. The tip trail samples earlier poses. Recovery lasts 0.49 seconds. Twin strike, Cleave and Moonfall retain a preliminary swing and a single damage roll. The animator draws the supporting arm, body, weapon and gripping fingers in depth order. The full pose mirrors at the unit's chest. Both parts of the arrow animation share this transform even on shots projected vertically up or down. The play test checks the anchor position across all facings and the arrow release point.
 
 ### Local battle audio
 
