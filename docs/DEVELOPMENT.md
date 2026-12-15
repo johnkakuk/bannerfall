@@ -267,3 +267,9 @@ The fourth pub tab allows one separate dispatch alongside a battle job. W/S sele
 ### House milestones
 
 Provisional requirements for The first school are House level 2 and Training 3. Win in Kyoto to satisfy the Kensei story requirement. Individual mastery is still required. A Sendai school follows at House level 4 and Training 6. Each pays five plus Training coins per road. School milestones use the existing saved events. Craftsmanship 2 and 4 unlock Jade turtle and Daybreak. Espionage 2 reveals rival levels when hovering and 4 adds days remaining. Run the pub and shop suites to verify.
+
+### Campaign opening
+
+Press C at the initial Quick defeat or Quick win roster, or launch with `godot --path . -- --campaign`. J reveals or advances dialogue. Ren uses the unarmed Monk moveset for the introductory brawl and duel. The inn is an interior at region -1 with a flat board, original lanterns, screens and patterned floor. Losing the brawl offers a retry. The stronger stranger fights through the normal AI. The duel leads to the offer of service. These two tutorial battles do not grant lasting EXP, injuries, coins, recruits or AP. Ren joins as a level 1 Ashigaru. The map and pub are then available with the regular six retainers. Dialogue and balance are provisional.
+
+Version 6 includes the current scene, line and reveal time. Earlier slots resume in the existing sandbox. Run `godot --headless --script tests/opening_test.gd` to drive both battles through their menus with reloads and check the handoff to the pub.

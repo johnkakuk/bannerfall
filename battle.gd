@@ -144,6 +144,8 @@ func finish(outcome: String) -> void:
 	if result != "":
 		return
 	result = outcome
+	if region == -1:
+		return
 	var down := []
 	for f in units:
 		if not f.enemy and f.hp == 0:
@@ -367,7 +369,7 @@ func hit(skill: String, target: Fighter, off: bool) -> void:
 
 func finish_action() -> void:
 	var u := active.member
-	if not active.enemy:
+	if not active.enemy and region != -1:
 		var xp := house.trained(20)
 		earned_exp[u] += xp
 		u.gain_exp(xp)
