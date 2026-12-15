@@ -1,8 +1,8 @@
-# Development handoff • Overworld MVP 0.1
+# Bannerfall development
 
-**First task in VS Code:** open the repository on dev, verify Godot can import and run the project, then test the travel loop. Record the engine version and any failures. Fix startup and travel issues before expanding scope.
+Start with the [play guide](../README.md). The local campaign includes the opening, the stolen seal story, territory, schools, trade and dispatches. Names, prices, encounter lineups and chapter requirements are playtest choices. Recruitment, handoff to the map, jobs and quicksave remain available through the original test scenarios.
 
-## Repository state
+## Original repository handoff
 
 The original Desktop checkout was read-only to the originating workspace. The local handoff carries the same initial main commit (fe88780), the overworld feature (8d99f55), its merge into dev (516bc06) and the documentation feature. No remote push or pull request was made.
 
@@ -41,6 +41,8 @@ Run `godot --headless --script tests/clock_test.gd` for fractional ticks, Status
 See Quicksave below for the snapshot format.
 
 ## Verification
+
+Run `python3 tests/run.py` for the full check. The runner checks engine output and the completion message for every `tests/*_test.gd`, because Godot can exit with status zero on script errors. The separate restart probe uses `user://test-campaign-restart.bf`. Both campaign and test startup are exercised. Run the graphical checks below for visual changes.
 
 Godot 4.3 stable (77dcf97d8) was verified on Apple Silicon at /Applications/Godot.app/Contents/MacOS/Godot. Substitute that path for godot below. The Python checks, import, travel assertions, headless startup and windowed keyboard simulation passed. Both headless and windowed runs originally reported summer.wav still in use on exit. The world now stops both players and waits 80 ms on scene exit for the audio mixer to release them. Check the logs as well as the exit code when testing other audio devices.
 
@@ -84,9 +86,9 @@ Run `godot --headless --script tests/character_test.gd`. Starting attributes var
 Job gates count distinct mastered techniques by teaching job. Tier III also checks campaign events supplied by the caller.
 Each job offers two reusable teaching items. Equip one and optionally pair its technique with any one mastered technique. Partial progress persists. Intelligence adds 5% AP per point and scales healing.
 
-Run `godot --headless --script tests/house_test.gd` for roster, mission checks, rewards, recruitment and recovery. House ranks persist in memory. All eight skills have initial effects. The House tab shows current benefits and upcoming thresholds.
+Run `godot --headless --script tests/house_test.gd` for roster, mission checks, rewards, recruitment and recovery. House ranks persist in the quicksave. All eight skills have initial effects. The House tab shows current benefits and upcoming thresholds.
 Return opens the roster while idle. Q/E change tabs, A/D switch retainers, W/S select, J applies, K closes. Run `godot --headless --script tests/play_test.gd` for scene integration.
-Shift toggles three enemy Ashigaru patrols while idle. Aim at your destination first. One starts a road away from your first stop, with two more elsewhere on the map. This manual trigger stands in for the story unlock. Each patrol independently rolls a 33% wait chance once per road. Each patrol draws an inclusive 10–15 day lifetime at spawn. On arrival, a shared stop takes priority on the final day. Other expired patrols immediately release their roads and reverse the 0.56 second entrance animation. Shift removal uses the same effect. The others aim for the nearest legal neighbor to your next stop. All starting locations and claimed patrol destinations are reserved for the day. A patrol with no legal road waits.
+In the sandbox, Shift toggles three enemy Ashigaru patrols while idle. In the campaign, use Shift → Rival patrols. Aim at your destination first. One starts a road away from your first stop, with two more elsewhere on the map. Natural patrols also appear after territory capture. Each patrol independently rolls a 33% wait chance once per travel or rest day. Each patrol draws an inclusive 10–15 day lifetime at spawn. On arrival, a shared stop takes priority on the final day. Other expired patrols immediately release their roads and reverse the 0.56 second entrance animation. Shift removal uses the same effect. The others aim for the nearest legal neighbor to your next stop. All starting locations and claimed patrol destinations are reserved for the day. A patrol with no legal road waits.
 
 Reaching a shared stop ends the route and starts a 3.35 second face-off. The Battle! burst and fade lead automatically to deployment. K can return from formation to the roster. It cannot leave a map encounter or withdraw from the Command menu. If the entire roster is recovering, the calendar advances to the first available retainer before deployment. Only the opposing patrol leaves after results.
 
@@ -230,7 +232,7 @@ Scout shares Ashigaru motion, Shinobi shares Samurai motion and Spymaster shares
 
 ### Quicksave
 
-F5 replaces one local slot at `user://quicksave.bf`. F9 restores it from any screen, including startup. Both bypass gameplay input locks. Version 2 stores Godot binary variants with object decoding disabled, a SHA-256 checksum and temporary-file replacement. Member and fighter references use roster and unit indices. Reconnect field signals and restore RNG states after rebuilding members. Presentation assets are regenerated, music seeks to the saved position and transient sounds stop. Held keys follow the physical keyboard. Version 1 slots load with their previous funds, no accessories and a closed shop.
+F5 replaces one local slot at `user://quicksave.bf`. F9 restores it from any screen, including startup. Both bypass gameplay input locks. Version 11 stores Godot binary variants with object decoding disabled, a SHA-256 checksum and temporary-file replacement. Member and fighter references use roster and unit indices. Reconnect field signals and restore RNG states after rebuilding members. Presentation assets are regenerated, music seeks to the saved position and transient sounds stop. Held keys follow the physical keyboard. Version 1 slots load with their previous funds, no accessories and a closed shop.
 
 Run `godot --headless --script tests/quicksave_test.gd` for deployment, version migration, shop transactions, travel, a pending second hit, recruitment, results and corrupt-file rejection. Tests use a separate slot.
 
@@ -305,3 +307,5 @@ In the campaign, Shift opens orders. In the test sandbox Shift still toggles pat
 ### Battle records
 
 After results appear, Q/E browses individual combat records. Animated bars separate prior progress from earned AP. Newly mastered skills also appear on the summary. Q from the summary inspects a prospective recruit when present. J or K inside details returns to the summary without deciding. On the summary J accepts and K refuses. New recruits choose a secondary distinct from their current technique when possible. Save version 11 persists the inspected page and animation phase. Quickload and house tests cover these transitions and high-level recruits.
+
+The opening suite also accepts Borrowed crest, locates Iga through House orders, travels two days, deploys and plays the first story battle to completion through combat actions. It verifies the reward, recruitment decision screen, epilogue and return to Iga.

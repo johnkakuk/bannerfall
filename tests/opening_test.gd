@@ -38,6 +38,9 @@ func run() -> void:
 	root.add_child(w)
 	w.set_process(false)
 	w.house.rng.seed = 123
+	for i in w.house.roster.size():
+		var member: House.Member = w.house.roster[i]
+		w.house.roster[i] = House.Member.new(member.title,member.job,w.house.rng)
 	key("campaign")
 	w.advance_tick(0.2)
 	cycle()
@@ -73,6 +76,32 @@ func run() -> void:
 	w.house.contract = ""
 	key("pub")
 	assert(w.pub.opened)
+	for i in w.pub.entries(w.house).find("Borrowed crest"):
+		key("south")
+	key("accept_trip")
+	key("accept_trip")
+	key("back")
+	assert(w.house.contract == "Borrowed crest")
+	key("challenge")
+	key("accept_trip")
+	key("accept_trip")
+	w._process(9.0)
+	assert(w.model.current == 4 and w.model.days == 2)
+	key("accept_trip")
+	assert(w.deployment.limit == 4)
+	key("ledger")
+	assert(w.field.mode == "Briefing")
+	key("accept_trip")
+	key("ledger")
+	cycle()
+	assert(fight() == "Victory")
+	assert(w.field.mode == "Results" and "Stolen seal" in w.house.events)
+	w._process(2.0)
+	key("accept_trip")
+	assert(w.field.mode == "Epilogue")
+	key("accept_trip")
+	assert(w.field == null and w.model.current == 4 and w.house.funds == 205)
+	assert(w.house.ranks.Espionage == 2 and w.house.contract == "")
 	DirAccess.remove_absolute(PATH)
 	print("Opening tests passed")
 	w.queue_free()
@@ -97,11 +126,16 @@ func fight() -> String:
 					press("accept_trip")
 			"Move":
 				var best := 1000
+				var destination := field.cursor
 				for cell in field.cells:
 					for f in g.units:
 						if f.enemy and f.hp > 0 and g.distance(cell,f.pos) < best:
 							best = g.distance(cell,f.pos)
-							field.cursor = cell
+							destination = cell
+				for i in absi(field.cursor.x-destination.x):
+					press("east" if destination.x > field.cursor.x else "west")
+				for i in absi(field.cursor.y-destination.y):
+					press("south" if destination.y > field.cursor.y else "north")
 				press("accept_trip")
 			"Action":
 				if plan[0] != "Attack":
