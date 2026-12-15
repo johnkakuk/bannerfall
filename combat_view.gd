@@ -733,13 +733,16 @@ func results(w: Node2D,b: RefCounted) -> void:
 		line = "We’ll need time to recover."
 	elif not won:
 		line = "We’ve broken away from Red Pine."
+	elif game.commission != "":
+		line = game.commission+" complete    •    +1 "+Battle.House.JOBS[game.commission].bonus
 	w.text_at(128,top+49,428,line.left(maxi(0,int((t-0.5)*84))),13,w.INK)
 	if t<0.9:
 		return
 	var y := roundf(94+48*(1-smoothstep(0.9,1.1,t)))
 	w.draw_rect(Rect2(62,y,516,252),Color("153659ee"))
 	w.draw_rect(Rect2(64,y+2,512,248),Color("ba9458"),false)
-	var summary := "Red Pine House   /   %d %s   •   +%d House EXP   •   +%d %s" % [
+	var summary := "%s   /   %d %s   •   +%d House EXP   •   +%d %s" % [
+		game.commission if game.commission != "" else "Red Pine House",
 		game.turns,"turn" if game.turns == 1 else "turns",game.house_xp,
 		game.house_points,"point" if game.house_points == 1 else "points"]
 	if game.coins > 0:

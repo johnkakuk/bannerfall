@@ -24,7 +24,7 @@ const Quick = preload("res://quicksave.gd")
 var quick_slot := Quick.SLOT
 var notice := ""
 var notice_ticks := 0
-const BINDINGS = {"quicksave":KEY_F5,"quickload":KEY_F9, "challenge":KEY_SHIFT, "ledger":KEY_ENTER, "north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
+const BINDINGS = {"outfit":KEY_O,"pub":KEY_P,"quicksave":KEY_F5,"quickload":KEY_F9, "challenge":KEY_SHIFT, "ledger":KEY_ENTER, "north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
 const CARET_SPEED := 222.5
 const INK = Color("162e32")
 const GOLD = Color("ffdc79")
@@ -37,6 +37,7 @@ const Deployment = preload("res://deployment.gd")
 var deployment: Deployment
 var rival := preload("res://rival.gd").new()
 var house := preload("res://house.gd").new()
+var pub := preload("res://pub.gd").new()
 var shop := preload("res://outfitter.gd").new()
 var roster := preload("res://roster.gd").new(house)
 var model := Travel.new()
@@ -143,7 +144,7 @@ func score(combat: bool) -> void:
 	music.play()
 
 func start_battle(team: Array, setup := Battlefield.Battle.Setup.NORMAL) -> void:
-	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current,setup))
+	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current,setup,deployment.commission if deployment else ""))
 	field.can_withdraw = not rival.engaged
 	field.sound.connect(cue)
 	field.map_return.connect(return_from_battle)
@@ -226,6 +227,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if rival.engaged:
 		return
+	if pub.opened:
+		pub.handle(self,event)
+		return
 	if shop.opened:
 		shop.handle(self,event)
 		return
@@ -243,7 +247,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		caret = model.caret_anchor(model.current)
 		center_on(hero.y)
 		cue("cancel")
-	elif event.is_action_pressed("accept_trip") and model.cursor == model.current and Travel.TYPES[model.current] == "town":
+	elif event.is_action_pressed("pub") and Travel.TYPES[model.current] == "town":
+		pub.enter(house)
+		cue("confirm")
+	elif event.is_action_pressed("accept_trip") and model.cursor == model.current and house.objective() == model.current:
+		var job: Dictionary = house.JOBS[house.contract]
+		deployment = Deployment.new(house,model.days,job.cap)
+		deployment.commission = house.contract
+		score(true)
+	elif (event.is_action_pressed("outfit") or event.is_action_pressed("accept_trip")) and model.cursor == model.current and Travel.TYPES[model.current] == "town":
 		shop.enter()
 		cue("confirm")
 	elif event.is_action_pressed("accept_trip") and model.cursor >= 0 and model.cursor != model.current:
@@ -373,7 +385,7 @@ func advance_tick(delta: float) -> void:
 				stop_remaining = STOP_SECONDS
 	if not model.remaining.is_empty():
 		center_on(hero.y)
-	elif departure == null and not roster.opened and not shop.opened and not rival.engaged:
+	elif departure == null and not roster.opened and not pub.opened and not shop.opened and not rival.engaged:
 		move_caret(delta)
 	scroll_y = move_toward(scroll_y, target_y, delta * 760.0)
 
@@ -445,6 +457,11 @@ func draw_screen() -> void:
 			anchor = -(icon.get_size() / 2).floor()
 			draw_texture(icon, p + anchor + Vector2.DOWN, Color(0.35, 0.22, 0.12, opacity))
 		draw_texture(icon, p + anchor, Color(1, 1, 1, opacity))
+		if i == house.objective():
+			var pin: Vector2 = p+Vector2(19,-41)
+			draw_rect(Rect2(pin,Vector2(2,27)),INK)
+			draw_colored_polygon(PackedVector2Array([pin,pin+Vector2(19,6),pin+Vector2(0,13)]),GOLD)
+			draw_rect(Rect2(pin+Vector2(3,4),Vector2(5,5)),Color("a3442f"))
 		var occupied := i == model.current and model.remaining.is_empty() and departure == null
 		if field == null and not rival.engaged and kind != "blank" and (occupied or i == model.cursor):
 			draw_rect(Rect2(p + Vector2(-34,8),Vector2(68,18)),INK)
@@ -474,10 +491,16 @@ func draw_screen() -> void:
 	panel(Rect2(10,10,width,32))
 	text_at(10,31,width,date_label,13,GOLD)
 	rival.draw(self,scroll)
-	if shop.opened:
+	if pub.opened:
+		pub.draw(self)
+	elif shop.opened:
 		shop.draw(self)
 	elif roster.opened:
 		roster.draw(self)
-	elif not traveling and departure == null and model.cursor == model.current and Travel.TYPES[model.current] == "town":
-		panel(Rect2(494,320,132,28))
-		text_at(494,339,132,"J   Outfitter",13,GOLD)
+	elif not traveling and departure == null and model.cursor == model.current:
+		var hint := "J   Deploy" if house.objective() == model.current else ""
+		if Travel.TYPES[model.current] == "town":
+			hint = "P   Pub      "+("J   Outfitter" if hint == "" else "O   Shop    "+hint)
+		if hint != "":
+			panel(Rect2(410,320,216,28))
+			text_at(410,339,216,hint,13,GOLD)

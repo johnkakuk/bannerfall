@@ -20,6 +20,20 @@ var points := 0
 var candidate: Member
 var funds := 100
 var stock := {}
+var contract := ""
+const JOBS := {
+	"Shrine escort":{"site":2,"level":1,"cap":4,"pay":60,"bonus":"Diplomacy","needs":{},"note":"Guard the pilgrims on the steps of Nara."},
+	"The ferry toll":{"site":3,"level":1,"cap":4,"pay":70,"bonus":"Stewardship","needs":{},"note":"Drive the tax collectors off the bridges."},
+	"Stolen timber":{"site":4,"level":2,"cap":4,"pay":85,"bonus":"Craftsmanship","needs":{},"note":"Recover the carpenters’ cedar from the grove."},
+	"Salt and silk":{"site":1,"level":2,"cap":6,"pay":120,"bonus":"Commerce","needs":{"Diplomacy":2},"note":"Break the blockade of the merchant quarter."},
+	"Snowbound":{"site":13,"level":3,"cap":4,"pay":150,"bonus":"Training","needs":{"Stewardship":2},"note":"Open a winter road for the mountain villages."}
+}
+
+func offered(title: String) -> bool:
+	return contract == "" and title in JOBS and eligible(JOBS[title].level,JOBS[title].needs)
+
+func objective() -> int:
+	return JOBS[contract].site if contract != "" else -1
 
 func spare(item: String) -> int:
 	var count: int = stock.get(item,0)

@@ -64,15 +64,18 @@ var earned_ap := {}
 var house_xp := 0
 var house_points := 0
 var coins := 0
+var commission := ""
 var previous: Dictionary = {}
 var moved := false
 
-func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.NORMAL) -> void:
+func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.NORMAL, assignment := "") -> void:
 	var ambush := setup == Setup.QUICK_DEFEAT
 	house = owner
 	team = selected.duplicate()
 	day = today
 	region = site
+	if assignment != "" and assignment == house.contract and house.objective() == site:
+		commission = assignment
 	terrain = Terrain.new(site)
 	if selected.is_empty():
 		return # Snapshot restoration supplies the complete turn order.
@@ -85,13 +88,18 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 		units.append(ally)
 		earned_exp[team[i]] = 0
 	# Keep the playtest skirmish short by leaving the healer out.
+	var level := house.level
+	if commission != "":
+		level = House.JOBS[commission].level
 	var count := 3 if setup != Setup.NORMAL else maxi(1,team.size()-1)
+	if commission != "":
+		count = House.JOBS[commission].cap-1
 	for i in count:
 		var job: String = "Monk" if setup in [Setup.QUICK_WIN,Setup.DUEL] and i == 2 else House.START[i]
 		if ambush:
 			job = "Archer"
 		var rival := Member.new(["Toru","Isao","Chiyo","Riku","Mei"][i],job,house.rng)
-		rival.gain_exp((house.level-1)*100)
+		rival.gain_exp((level-1)*100)
 		var fighter := Fighter.new(rival,true,ROWS[i])
 		if ambush:
 			rival.equipment = "Hawk crest"
@@ -151,6 +159,12 @@ func finish(outcome: String) -> void:
 		house.funds += purse
 		coins += purse
 	house.finish(team,down,day,outcome == "Victory",region)
+	if outcome == "Victory" and commission != "" and commission == house.contract:
+		var job: Dictionary = House.JOBS[commission]
+		house.mission(25,10,team,job.bonus)
+		house.funds += job.pay
+		coins += job.pay
+		house.contract = ""
 	house_xp = house.level*100 + house.experience - old_exp
 	house_points = house.points - old_points
 	for u in team:
