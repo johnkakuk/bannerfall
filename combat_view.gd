@@ -262,9 +262,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_line(flag+Vector2(-4,5),flag+Vector2(5,5),w.PAPER,2)
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
 	var attacking: bool = b.mode in ["Strike","Impact"]
-	var armed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
+	var posed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
 	var recovery := 0.28 if b.attack_style == Motion.Style.SWORD else 0.18
-	if armed and (b.mode == "Strike" or b.timer < recovery):
+	if posed and (b.mode == "Strike" or b.timer < recovery):
 		attack_pose(w,b,f,p.round(),dir,tint)
 	elif f.member == w.house.roster[0]:
 		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump,true,attacking)
@@ -309,6 +309,8 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	var dye := tint.lightened(0.28) if hero else Color.WHITE
 	if b.attack_style == Motion.Style.SWORD:
 		Motion.sword(w,base,frame,stance,aim,time,cloth,dye,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art)
+	elif b.attack_style == Motion.Style.UNARMED:
+		Motion.unarmed(w,base,frame,stance,aim,time,cloth,dye,rear,b.skill == "Shove")
 	else:
 		Motion.bow(w,base,frame,aim,time,cloth,dye,rear,bow_art)
 

@@ -271,6 +271,12 @@ func check_contacts(pair: Array) -> void:
 
 func check_grips(view: RefCounted) -> void:
 	const Motion = preload("res://attack_motion.gd")
+	for skill in ["Shove","Palm strike","Mountain fist"]:
+		assert(Motion.style("Ashigaru",skill) == Motion.Style.UNARMED)
+	for job in ["Monk","Warrior Monk"]:
+		assert(Motion.style(job,"Attack") == Motion.Style.UNARMED)
+		assert(Motion.style(job,"Mend") == Motion.Style.OTHER)
+	assert(Motion.contact(Motion.Style.UNARMED) == 0.4)
 	for facing in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
 		var base: Transform2D = view.attack_transform(Vector2(200,120),facing)
 		var hand := Vector2(11,-12)

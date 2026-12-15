@@ -1,6 +1,6 @@
 extends RefCounted
 
-enum Style { OTHER, SWORD, BOW }
+enum Style { OTHER, SWORD, BOW, UNARMED }
 const RELEASE := 0.60
 const SHOT := 0.88
 const CUT := 0.57
@@ -19,6 +19,8 @@ static func style(job: String, skill: String) -> Style:
 		return Style.SWORD
 	if skill == "Attack" and job in ["Ashigaru","Scout","Samurai","Shinobi","Kensei","Spymaster"]:
 		return Style.SWORD
+	if skill in ["Shove","Palm strike","Mountain fist"] or (skill == "Attack" and job in ["Monk","Warrior Monk"]):
+		return Style.UNARMED
 	return Style.OTHER
 
 static func contact(kind: Style) -> float:
@@ -154,3 +156,24 @@ static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textur
 	w.draw_texture(art.sprite,Vector2.ZERO)
 	# Fingers cover the wrap, but leave both the guard and pommel visible.
 	stamp(w,base,HAND,hand)
+
+static func unarmed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, tint: Color, rear: bool, shove: bool) -> void:
+	var hit := contact(Style.UNARMED)
+	var gather := smoothstep(0,0.21,time)
+	var extend := smoothstep(0.25,hit,time)
+	var return_to_idle := smoothstep(hit+0.04,hit+0.18,time)
+	var lean := Vector2(-2,2).lerp(Vector2(4,1),extend)*gather*(1-return_to_idle)
+	var near := Vector2(4,6).lerp(Vector2(-3,2),gather)
+	var far := Vector2(10,4).lerp(Vector2(10,-4),gather)
+	var end := Vector2(21,clampf(aim.y*20,-10,10))
+	near = near.lerp(end,extend).lerp(Vector2(4,6),return_to_idle)
+	far = far.lerp(end+Vector2(-2,-6) if shove else Vector2(5,3),extend).lerp(Vector2(10,4),return_to_idle)
+	if rear:
+		var swap := near
+		near = far
+		far = swap
+	arm(w,base,lean+Vector2(5,-1),far,cloth)
+	stamp(w,base,HAND,far)
+	body(w,base,frame,stance,lean.round(),tint)
+	arm(w,base,lean+Vector2(-4,-1),near,cloth)
+	stamp(w,base,HAND,near)
