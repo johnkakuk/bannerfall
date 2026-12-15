@@ -22,7 +22,7 @@ func options() -> Array:
 				for slot in ["Main","Off"]:
 					if slot == "Off" and not unit.dual():
 						continue
-					for sword in Member.SWORDS:
+					for sword in unit.available_swords():
 						items.append(slot+" / "+sword)
 			return items
 		3:
@@ -129,7 +129,13 @@ func draw(w: Node2D) -> void:
 			lines.append("J   Change job" if locks == "" else locks)
 		elif tab == 2:
 			if sword != "":
-				lines.append("J   Equip     •     "+("+2 ATK on this hit" if sword == "Ember" else "+1 DEF"))
+				var weapon: Member.Weapon = Member.SWORDS[sword]
+				lines[4] = ""
+				var art := weapon.art
+				w.draw_texture_rect(art.sprite,Rect2(Vector2(258,179),art.sprite.get_size()*2),false)
+				w.draw_texture_rect(art.sheath,Rect2(Vector2(389,189),art.sheath.get_size()*2),false)
+				w.text_at(474,202,119,"+%d ATK  +%d DEF" % [weapon.attack_bonus,weapon.defense_bonus],12,w.GOLD)
+				lines.append("J   Equip     •     Master at 100 AP")
 			elif item == "Crow cloak":
 				lines.append("J   Equip    •    Double Sword   %d / %d AP" % [u.progress.get(Member.DOUBLE,0),Member.DOUBLE_COST])
 			else:

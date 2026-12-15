@@ -238,6 +238,8 @@ static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textur
 static func two_handed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, lean: Vector2, held: Transform2D, cloth: Hip.Outfit, rear: bool, art: WeaponArt, belt_facing: int) -> void:
 	var lead := held*art.grip
 	var support := held*art.second_grip
+	if art.grip.distance_to(art.second_grip) < 6:
+		support = lean+Vector2(-6,4)
 	arm(w,base,lean+Vector2(5,-2),support if rear else lead,cloth)
 	if not rear:
 		body(w,base,frame,stance,lean,Color.WHITE,belt_facing)

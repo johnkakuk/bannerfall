@@ -71,18 +71,18 @@ static func exposure(time: float) -> float:
 	return smoothstep(0.33,0.45,time)*(1-smoothstep(DOCK+0.045,CLOSED,time))
 
 static func guide_point(time: float, art: Art) -> Vector2:
-	var edge := art.grip+Vector2(9,-1)
+	var edge := art.collar+Vector2(3,-1)
 	return edge.lerp(art.tip,smoothstep(GUIDE,DOCK,time))
 
 static func kensei_pose(aim: Vector2, time: float, art: Art, rest := REST) -> Transform2D:
 	var mouth := sheath_anchor(time,rest)
-	var closed := art.grip+Vector2(6,0)
+	var closed := art.collar
 	var angle := PI+Hip.ANGLE
 	var contact := closed.lerp(art.tip,exposure(time))
 	if time >= GUIDE and time < DOCK:
 		contact = guide_point(time,art)
 	if time <= 0.45 or time >= GUIDE:
-		var size := lerpf(Hip.SIZE,1.0,exposure(time))
+		var size := lerpf(art.carry_scale,1.0,exposure(time))
 		return Transform2D(angle,mouth).scaled_local(Vector2.ONE*size).translated_local(-contact)
 	var start := mouth-(art.tip-art.grip).rotated(angle)
 	var sweep := smoothstep(0.45,0.535,time)
@@ -114,20 +114,20 @@ static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textu
 	var behind := Hip.behind(facing)
 	if behind:
 		if time < 0.32 or time >= CLOSED:
-			Hip.draw(w,sheath)
+			Hip.draw(w,sheath,art)
 			Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
 			Motion.stamp(w,base,Motion.HAND,hand,0,cloth.glove)
 			Motion.body(w,base,frame,stance,lean,Color.WHITE,belt_facing)
 			return
-		Hip.scabbard(w,sheath)
+		Hip.scabbard(w,sheath,art)
 	Motion.arm(w,base,lean+Vector2(-4,0),mouth,cloth)
 	if not behind:
 		Motion.body(w,base,frame,stance,lean,Color.WHITE,belt_facing)
-		Hip.scabbard(w,sheath)
+		Hip.scabbard(w,sheath,art)
 	Motion.stamp(w,base,Motion.HAND,mouth,0,cloth.glove)
 	Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
 	w.draw_set_transform_matrix(base*held)
-	var visible := ceilf(lerpf(art.grip.x+7,art.sprite.get_width(),exposure(time)))
+	var visible := ceilf(lerpf(art.collar.x+1,art.sprite.get_width(),exposure(time)))
 	var crop := Rect2(0,0,visible,art.sprite.get_height())
 	w.draw_texture_rect_region(art.sprite,crop,crop)
 	Motion.stamp(w,base,Motion.HAND,hand,0,cloth.glove)

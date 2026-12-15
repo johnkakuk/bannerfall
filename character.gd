@@ -23,6 +23,7 @@ var rng: RandomNumberGenerator
 func _init(member_name: String, profession: String, random: RandomNumberGenerator) -> void:
 	title = member_name
 	job = profession
+	reset_swords()
 	equipment = KITS[job].keys()[0]
 	rng = random
 	var base: Vector4i = PROFILES[job]
@@ -38,7 +39,10 @@ func attack(off := false) -> int:
 	return strength * 2 + agility + dexterity + sword_bonus(off)
 
 func defense() -> int:
-	return strength + agility + int(main_sword == "Pine") + int(dual() and off_sword == "Pine")
+	var bonus := sword().defense_bonus if main_sword != "" else 0
+	if dual():
+		bonus += sword(true).defense_bonus
+	return strength + agility + bonus
 
 func speed() -> int:
 	return 8 + agility
@@ -100,10 +104,7 @@ func change_job(target: String, events: Array) -> bool:
 	if job != target:
 		equipment = KITS[target].keys()[0]
 	job = target
-	if job not in SWORD_JOBS:
-		passive = ""
-		main_sword = ""
-		off_sword = ""
+	reset_swords()
 	return true
 
 # Each job supplies a choice of teaching items. Each item teaches one technique.
@@ -145,11 +146,42 @@ func select_secondary(skill: String) -> bool:
 const DOUBLE := "Double Sword"
 const DOUBLE_COST := 500
 const SWORD_JOBS := ["Ashigaru","Samurai","Kensei","Scout","Shinobi","Spymaster"]
-# Each sword teaches one of the current job's techniques.
-const SWORDS := {"Pine":0,"Ember":1}
+const Weapon = preload("res://weapon.gd")
+static var SWORDS := {
+	"Tanto": load("res://art/battle/gear/tanto.tres"),
+	"Wakizashi": load("res://art/battle/gear/wakizashi.tres"),
+	"Katana": load("res://art/battle/gear/katana.tres"),
+	"Dai-katana": load("res://art/battle/gear/dai_katana.tres")
+}
 var passive := ""
 var main_sword := ""
 var off_sword := ""
+
+func available_swords() -> Array[String]:
+	var choices: Array[String] = []
+	for item in SWORDS:
+		if SWORDS[item].allows(job):
+			choices.append(item)
+	return choices
+
+func reset_swords() -> void:
+	var choices := available_swords()
+	if choices.is_empty():
+		passive = ""
+		main_sword = ""
+		off_sword = ""
+		return
+	if main_sword not in choices:
+		main_sword = "Katana" if "Katana" in choices else choices[0]
+	if passive == DOUBLE and off_sword not in choices:
+		off_sword = "Wakizashi" if "Wakizashi" in choices else choices[0]
+
+func sword(off := false) -> Weapon:
+	return SWORDS.get(off_sword if off else main_sword)
+
+func sword_art(off := false) -> Weapon.Art:
+	var weapon := sword(off)
+	return weapon.art if weapon else null
 
 func dual() -> bool:
 	return passive == DOUBLE and job in SWORD_JOBS and main_sword != "" and off_sword != ""
@@ -162,14 +194,11 @@ func select_passive(skill: String) -> bool:
 	if skill != DOUBLE or skill not in mastered or job not in SWORD_JOBS:
 		return false
 	passive = skill
-	if main_sword == "":
-		main_sword = "Pine"
-	if off_sword == "":
-		off_sword = "Ember"
+	reset_swords()
 	return true
 
 func equip_sword(item: String, off: bool) -> bool:
-	if job not in SWORD_JOBS or item not in SWORDS or (off and passive != DOUBLE):
+	if item not in available_swords() or (off and passive != DOUBLE):
 		return false
 	if off:
 		off_sword = item
@@ -178,10 +207,11 @@ func equip_sword(item: String, off: bool) -> bool:
 	return true
 
 func sword_bonus(off: bool) -> int:
-	return 2 if (off_sword if off else main_sword) == "Ember" else 0
+	var equipped := sword(off)
+	return equipped.attack_bonus if equipped else 0
 
 func sword_skill(item: String) -> String:
-	return KITS[job].values()[SWORDS[item]]
+	return SWORDS[item].lesson(job,KITS[job])
 
 func lessons() -> Array:
 	var skills := [technique()]

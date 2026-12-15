@@ -8,7 +8,7 @@ const HAND = preload("res://art/battle/gear/grip.png")
 const ANGLE := -0.26
 const GOLD := Color("f4c069")
 const INK := Color("1a1120")
-const SWORD := preload("res://art/battle/gear/katana.png")
+const Art = preload("res://weapon_art.gd")
 
 static func carries(job: String) -> bool:
 	return job in preload("res://character.gd").SWORD_JOBS
@@ -59,20 +59,17 @@ static func mount(feet: Vector2, facing: int, travel := 0.0, walking := false) -
 		return base*angled
 	return base*Transform2D(ANGLE+swing,Vector2.ZERO)
 
-static func scabbard(w: Node2D, mount_at: Transform2D) -> void:
-	w.draw_set_transform_matrix(mount_at.scaled_local(Vector2.ONE*SIZE))
-	w.draw_rect(Rect2(-28,-2,29,5),INK)
-	w.draw_rect(Rect2(-27,-1,26,2),Color("813132"))
-	w.draw_rect(Rect2(-25,-1,20,1),Color("c34c36"))
-	for x in [-27,-6,-2]:
-		w.draw_rect(Rect2(x,-1,1,3),GOLD)
+static func scabbard(w: Node2D, mount_at: Transform2D, art: Art) -> void:
+	w.draw_set_transform_matrix(mount_at.scaled_local(Vector2.ONE*art.carry_scale))
+	w.draw_texture(art.sheath,-art.sheath_origin)
+	w.draw_set_transform(Vector2.ZERO)
 
-static func draw(w: Node2D, mount_at: Transform2D, drawn := false) -> void:
-	scabbard(w,mount_at)
+static func draw(w: Node2D, mount_at: Transform2D, art: Art, drawn := false) -> void:
+	scabbard(w,mount_at,art)
 	if not drawn:
-		w.draw_set_transform_matrix(mount_at.scaled_local(Vector2.ONE*SIZE)*Transform2D(PI,Vector2(17,7)))
-		var hilt := Rect2(0,0,18,12)
-		w.draw_texture_rect_region(SWORD,hilt,hilt)
+		w.draw_set_transform_matrix(mount_at.scaled_local(Vector2.ONE*art.carry_scale)*Transform2D(PI,art.collar))
+		var hilt := Rect2(0,0,art.collar.x+1,art.sprite.get_height())
+		w.draw_texture_rect_region(art.sprite,hilt,hilt)
 	w.draw_set_transform(Vector2.ZERO)
 
 # Paint the back of the sash after the torso even when the sword is hidden.
