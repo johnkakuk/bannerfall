@@ -39,6 +39,54 @@ static func rest(w: Node2D, feet: Vector2, facing: int, stride: float, enemy: bo
 		var held := carried(hand,angle,ART,1.0 if raised else 0.68)
 		blade(w,base,held,Color("ff7461") if enemy else Color.WHITE,side,ART)
 
+# Relative to first contact. A short compression leads into a ballistic
+# jump, with a full turn before the first overhead arc begins.
+static func altitude(t: float) -> float:
+	var u := clampf((t+0.30)/0.30,0,1)
+	var crouch := smoothstep(-0.38,-0.32,t)-smoothstep(-0.32,-0.30,t)
+	var land := smoothstep(0,0.045,t)-smoothstep(0.045,0.12,t)
+	return roundf(31*4*u*(1-u)-3*crouch-3*land)
+
+static func rotation_phase(t: float) -> float:
+	return clampf((t+0.30)/0.23,0,1)
+
+static func turn(dir: Vector2i, t: float) -> Vector2i:
+	var steps := roundi(4*rotation_phase(t))
+	for i in steps:
+		dir = Vector2i(-dir.y,dir.x)
+	return dir
+
+# Split the orbit at the silhouette so the far arc passes behind the body.
+static func orbit(w: Node2D, center: Vector2, t: float, front: bool) -> void:
+	var phase := rotation_phase(t)
+	if t <= -0.30 or t >= 0.0:
+		return
+	w.draw_set_transform(Vector2.ZERO)
+	var fade := smoothstep(-0.30,-0.24,t)*(1.0-smoothstep(-0.10,0,t))
+	for side in [0.0,PI]:
+		for i in 18:
+			var a: float = phase*TAU+side-0.12*i
+			if (sin(a) > 0) != front:
+				continue
+			var p := center+Vector2(cos(a)*32,sin(a)*11+i*0.42)
+			var q := center+Vector2(cos(a-0.12)*32,sin(a-0.12)*11+(i+1)*0.42)
+			var alpha := fade*(1-i/18.0)
+			w.draw_line(p,q,Color(0.26,0.75,1,alpha*0.48),3)
+			w.draw_line(p,q,Color(0.9,1,1,alpha),1)
+			if i%5 == 0:
+				w.draw_rect(Rect2(p.round()+Vector2(0,-4),Vector2(2,2)),Color(1,0.89,0.6,alpha))
+
+static func landing(w: Node2D, feet: Vector2, t: float) -> void:
+	if t < 0 or t > 0.26:
+		return
+	w.draw_set_transform(Vector2.ZERO)
+	var u := t/0.26
+	for i in 12:
+		var axis := Vector2.from_angle(TAU*i/12.0)
+		var p := feet+axis*Vector2(1,0.33)*(10+u*22)
+		p.y -= (4+i%3*3)*sin(PI*u)
+		w.draw_rect(Rect2(p.round(),Vector2(3,2)),Color(1,0.85,0.58,1-u))
+
 static func half_sweep(job: String) -> float:
 	return 0.077 if job == "Kensei" else 0.128
 

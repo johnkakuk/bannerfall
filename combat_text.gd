@@ -70,7 +70,7 @@ func line(w: Node2D, label: String, center: Vector2, ink: Color, age: float, wor
 		var tick := age-delay*(i if word else label.length()-1-i)
 		if tick >= 0:
 			var t := clampf(tick/(0.19 if word else 0.36),0,1)
-			var lift := (6 if word else 18)*4*t*(1-t)
+			var lift := (6 if word else (13 if ink == DAMAGE else 18))*4*t*(1-t)
 			var drift := 0.0 if word else (1-t)*(-11 if i%2 == 0 else 11)
 			var pos := Vector2(left+drift,center.y-10-lift)
 			w.draw_texture_rect(texture,Rect2(pos.round(),texture.get_size()*2),false)
@@ -79,8 +79,12 @@ func line(w: Node2D, label: String, center: Vector2, ink: Color, age: float, wor
 func draw(w: Node2D, target: Vector2, age: float, game: Battle) -> void:
 	result(w,target,age,game.impact_amount,game.missed,game.critical,game.impact_loot)
 
-func result(w: Node2D, target: Vector2, age: float, amount: int, missed: bool, critical: bool, loot := 0) -> void:
-	var center := Vector2(target.x,clampf(target.y-36,74,284))
+func result(w: Node2D, target: Vector2, age: float, amount: int, missed: bool, critical: bool, loot := 0, lane := 0) -> void:
+	var spacing := maxi(22,8*str(absi(amount)).length()+5)
+	if missed:
+		spacing = 34
+	var height := 29 if amount < 0 else 36
+	var center := Vector2(target.x+lane*spacing,clampf(target.y-height,74,284))
 	if missed:
 		line(w,"Miss!",center,MISS,age-0.06,true)
 		return
@@ -88,6 +92,6 @@ func result(w: Node2D, target: Vector2, age: float, amount: int, missed: bool, c
 	var value := ("+" if healing else "")+str(absi(amount))
 	line(w,value,center,RESTORE if healing else DAMAGE,age-0.04)
 	if critical:
-		line(w,"Critical",Vector2(target.x,clampf(target.y+11,101,313)),GOLD,age-0.31,true)
+		line(w,"Critical",Vector2(target.x+lane*48,clampf(target.y+11,101,313)),GOLD,age-0.31,true)
 	if loot > 0:
 		line(w,"+%d coins" % loot,Vector2(target.x,clampf(target.y+35,126,341)),GOLD,age-0.22,true)
