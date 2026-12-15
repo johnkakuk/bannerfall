@@ -4,6 +4,7 @@ const Battle = preload("res://battle.gd")
 const House = preload("res://house.gd")
 
 func _init() -> void:
+	check_passage()
 	var h := House.new()
 	h.rng.seed = 17
 	var hero := h.roster[0]
@@ -72,3 +73,45 @@ func _init() -> void:
 			assert(view.spin(start,facing,0.5) == facing)
 	print("Battle tests passed")
 	quit()
+
+func check_passage() -> void:
+	for rival in [false,true]:
+		var h := House.new()
+		var b := Battle.new(h,h.roster.slice(0,3),0,0,true)
+		b.active = b.units[3 if rival else 0]
+		b.origin = Vector2i(1,3)
+		b.active.pos = b.origin
+		b.active.member.agility = 5
+		var middle := Vector2i(2,3)
+		var end := Vector2i(3,3)
+		var blocker := b.units[4 if rival else 1]
+		blocker.pos = middle
+		for ally in [true,false]:
+			blocker.enemy = rival if ally else not rival
+			for down in [false,true]:
+				blocker.hp = 0 if down else 1
+				assert(middle not in b.reachable() and not b.move(middle))
+				if ally or down:
+					assert(b.path_to(end) == [b.origin,middle,end])
+					assert(b.move(end) and b.at(middle) == blocker)
+					b.undo()
+				else:
+					assert(b.path_to(end).is_empty())
+		if not rival:
+			var target := b.units[3]
+			target.pos = middle
+			blocker.pos = end
+			b.active.member.dexterity = 60
+			target.hp = 200
+			assert(b.resolve("Shove",target) and not b.missed)
+			assert(target.pos == middle and blocker.pos == end)
+		if rival:
+			# Melee AI must cross the first ally, then stop short of the second.
+			b.units[0].pos = Vector2i(6,3)
+			b.units[1].hp = 0
+			b.units[2].hp = 0
+			blocker.enemy = true
+			blocker.hp = 1
+			b.units[5].pos = Vector2i(4,3)
+			assert(b.enemy_destination() == end)
+			assert(b.move(b.enemy_destination()))
