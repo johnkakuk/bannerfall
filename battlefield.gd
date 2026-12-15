@@ -149,7 +149,7 @@ func update(delta: float) -> void:
 			else:
 				menu()
 		"Strike":
-			if attack_style == Motion.Style.SWORD and previous < 0.39 and timer >= 0.39:
+			if attack_style == Motion.Style.SWORD and previous < Motion.WINDUP_END and timer >= Motion.WINDUP_END:
 				sound.emit("swing")
 			if attack_style == Motion.Style.BOW and previous < Motion.RELEASE and timer >= Motion.RELEASE:
 				sound.emit("release")

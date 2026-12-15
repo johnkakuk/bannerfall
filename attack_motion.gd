@@ -122,40 +122,82 @@ static func flight_arrow(w: Node2D, base: Transform2D, target: Vector2, time: fl
 	w.draw_texture(ARROW,Vector2(-ARROW.get_width(),-3))
 	w.draw_set_transform(Vector2.ZERO)
 
-static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, tint: Color, double: bool, art: WeaponArt) -> void:
-	var raise := smoothstep(0.04,0.25,time)
-	var swing := smoothstep(0.39,CUT+0.055,time)
-	var recover := smoothstep(CUT+0.10,CUT+0.28,time)
-	var angle := lerpf(-0.58,-1.91,raise)
-	var hand := Vector2(9,3).lerp(Vector2(11,-12),raise)
-	var lean := Vector2(-2,1)*raise
-	if double:
-		var first := smoothstep(0.18,0.37,time)
-		swing = smoothstep(0.41,0.63,time)
-		angle = lerpf(angle,aim.angle()+0.86,first)
-		hand = hand.lerp(Vector2(10,7),first)
-	var finish := aim.angle()+(-0.48 if double else 0.35)
-	angle = lerpf(lerpf(angle,finish,swing),-0.58,recover)
-	hand = hand.lerp(aim*11+Vector2(0,2),swing).lerp(Vector2(9,3),recover).round()
-	lean = lean.lerp(Vector2(2,2),swing).lerp(Vector2.ZERO,recover).round()
-	var free := Vector2(-9,5).lerp(Vector2(-11,1),swing*(1-recover))
-	arm(w,base,Vector2(-4,-1)+lean,free,cloth)
-	stamp(w,base,HAND,free)
-	body(w,base,frame,stance,lean,tint)
-	arm(w,base,Vector2(4,-2)+lean,hand,cloth)
-	var held := socket(hand,angle,art)
-	if swing > 0.12 and swing < 0.98:
-		w.draw_set_transform_matrix(base)
-		var end := held*art.tip-hand
-		var trail := PackedVector2Array()
-		for i in 10:
-			trail.append(hand+end.rotated(i*(0.095 if double else -0.13)))
-		w.draw_polyline(trail,Color("ffd07575"),3)
-		w.draw_polyline(trail.slice(0,6),Color("fffadc"),1)
+# The sword and both hands share one transform. The trail samples prior
+# poses so its curve follows the moving tip even through the second cut.
+const WINDUP_END := 0.39
+const CUT_RECOVERY := 0.49
+const FOLLOW := CUT+0.115
+const ARC_SECONDS := 0.175
+
+static func sword_pose(aim: Vector2, time: float, double: bool, art: WeaponArt) -> Transform2D:
+	var ready := Vector2(12,2)
+	var high := Vector2(7,-20)
+	var contact_hand := Vector2(16,roundf(aim.y*8)-2)
+	var finish := Vector2(10,6)
+	var high_angle := -2.02
+	var strike_angle := clampf(aim.angle()*0.65+0.12,-0.52,0.60)
+	var low_angle := clampf(strike_angle+0.72,0.49,0.73)
+	var hand := ready
+	var angle := -0.42
+	if double and time < WINDUP_END:
+		var first := smoothstep(0.11,0.26,time)
+		var reload := smoothstep(0.26,WINDUP_END,time)
+		hand = ready.lerp(Vector2(10,-13),smoothstep(0,0.11,time))
+		hand = hand.lerp(Vector2(15,6),first).lerp(high,reload)
+		angle = lerpf(lerpf(-0.42,-1.38,smoothstep(0,0.11,time)),low_angle,first)
+		angle = lerpf(angle,high_angle,reload)
+	elif time < WINDUP_END:
+		var raise := ease(clampf(time/0.33,0,1),0.45)
+		hand = ready.lerp(high,raise)+Vector2(3,0)*sin(PI*raise)
+		angle = lerpf(angle,high_angle,smoothstep(0.055,0.34,time))
+	else:
+		# One unbroken arc. Align its contact angle with the impact tick
+		# at every elevation instead of starting a second tween on hit.
+		var fraction := inverse_lerp(high_angle,low_angle,strike_angle)
+		var phase := acos(1.0-2.0*fraction)/PI
+		var t := clampf(phase+(time-CUT)/ARC_SECONDS,0,1)
+		var sweep := 0.5-0.5*cos(PI*t)
+		var settle := smoothstep(FOLLOW+0.095,CUT+CUT_RECOVERY,time)
+		var extend := smoothstep(WINDUP_END+0.03,CUT,time)
+		var turn := smoothstep(CUT-0.02,FOLLOW,time)
+		hand = high.lerp(contact_hand,extend)+Vector2(3,0)*sin(PI*extend)
+		hand = hand.lerp(finish,turn).lerp(ready,settle)
+		angle = lerpf(lerpf(high_angle,low_angle,sweep),angle,settle)
+	return socket(hand,angle,art)
+
+static func sword_trail(w: Node2D, base: Transform2D, aim: Vector2, time: float, double: bool, art: WeaponArt) -> void:
+	var first := double and time >= 0.17 and time <= 0.29
+	if not first and (time < 0.445 or time > FOLLOW):
+		return
+	w.draw_set_transform_matrix(base)
+	var trail := PackedVector2Array()
+	for i in 9:
+		var sample_time := maxf(0.11 if first else WINDUP_END,time-i*0.007)
+		trail.append(sword_pose(aim,sample_time,double,art)*art.tip)
+	for i in 8:
+		var weight := (1.0-i/8.0)*(1.0-smoothstep(CUT+0.03,FOLLOW,time))
+		if weight > 0.01:
+			w.draw_line(trail[i],trail[i+1],Color("ffd074",0.48*weight),5*weight)
+			w.draw_line(trail[i],trail[i+1],Color("fffcec",weight),1.6)
+
+static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, double: bool, art: WeaponArt) -> void:
+	var held := sword_pose(aim,time,double,art)
+	var lead := held*art.grip
+	var support := held*art.second_grip
+	var load := smoothstep(0,0.32,time)
+	var turn := smoothstep(WINDUP_END+0.04,CUT+0.035,time)
+	var recover := smoothstep(FOLLOW+0.095,CUT+CUT_RECOVERY,time)
+	var lean := (Vector2(-3,-1)*load).lerp(Vector2(4,2),turn).lerp(Vector2.ZERO,recover).round()
+	var far := support if rear else lead
+	var near := lead if rear else support
+	sword_trail(w,base,aim,time,double,art)
+	arm(w,base,lean+Vector2(5,-2),far,cloth)
+	body(w,base,frame,stance,lean,Color.WHITE)
+	arm(w,base,lean+Vector2(-4,-1),near,cloth)
 	w.draw_set_transform_matrix(base*held)
 	w.draw_texture(art.sprite,Vector2.ZERO)
-	# Fingers cover the wrap, but leave both the guard and pommel visible.
-	stamp(w,base,HAND,hand)
+	stamp(w,base,HAND,support)
+	stamp(w,base,HAND,lead)
 
 static func unarmed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, tint: Color, rear: bool, shove: bool) -> void:
 	var hit := contact(Style.UNARMED)

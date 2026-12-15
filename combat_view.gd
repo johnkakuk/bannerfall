@@ -206,6 +206,8 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 				var lunge := smoothstep(0.32 if b.attack_style == Motion.Style.SWORD else 0.22,Motion.contact(b.attack_style),b.timer)
 				p += axis * (-6*load+(reach+6)*lunge)
 				sprite.distance = 25.0 if lunge < 0.4 else 5.0
+			elif b.attack_style == Motion.Style.SWORD:
+				p += axis * reach*(1.0-smoothstep(0.19,Motion.CUT_RECOVERY,b.timer))
 			elif b.timer < 0.25:
 				p += axis * reach*(1.0-smoothstep(0.05,0.25,b.timer))
 				sprite.distance = 5.0
@@ -264,7 +266,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
 	var attacking: bool = b.mode in ["Strike","Impact"]
 	var posed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
-	var recovery := 0.28 if b.attack_style == Motion.Style.SWORD else 0.18
+	var recovery := Motion.CUT_RECOVERY if b.attack_style == Motion.Style.SWORD else 0.18
 	if posed and (b.mode == "Strike" or b.timer < recovery):
 		attack_pose(w,b,f,p.round(),dir)
 	elif f.member == w.house.roster[0]:
@@ -308,7 +310,7 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
 	var cloth := Color("ff7461") if f.enemy else Color.WHITE
 	if b.attack_style == Motion.Style.SWORD:
-		Motion.sword(w,base,frame,stance,aim,time,cloth,Color.WHITE,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art)
+		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art)
 	elif b.attack_style == Motion.Style.UNARMED:
 		Motion.unarmed(w,base,frame,stance,aim,time,cloth,Color.WHITE,rear,b.skill == "Shove")
 	else:

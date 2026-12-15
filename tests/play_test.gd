@@ -320,8 +320,26 @@ func check_grips(view: RefCounted) -> void:
 		assert(Motion.style(job,"Attack") == Motion.Style.UNARMED)
 		assert(Motion.style(job,"Mend") == Motion.Style.OTHER)
 	assert(Motion.contact(Motion.Style.UNARMED) == 0.4)
+	for aim in [Vector2(2,1), Vector2(2,-1)]:
+		var lift := Motion.sword_pose(aim,Motion.WINDUP_END,false,view.sword_art)
+		var before := Motion.sword_pose(aim,Motion.CUT-0.04,false,view.sword_art)
+		var hit := Motion.sword_pose(aim,Motion.CUT,false,view.sword_art)
+		var low := Motion.sword_pose(aim,Motion.FOLLOW,false,view.sword_art)
+		assert(lift.get_rotation() < before.get_rotation())
+		assert(hit.get_rotation()-before.get_rotation() > 0.5)
+		assert(low.get_rotation() > hit.get_rotation())
 	for facing in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
 		var base: Transform2D = view.attack_transform(Vector2(200,120),facing)
+		var sword: Motion.WeaponArt = view.sword_art
+		assert(sword.sprite.get_image().get_pixelv(Vector2i(sword.second_grip)).a > 0)
+		var span := sword.grip.distance_to(sword.second_grip)
+		assert(span >= Motion.HAND.get_width())
+		for double in [false,true]:
+			for frame in 66:
+				var aim := Vector2(2,signi(facing.x+facing.y)).normalized()
+				var pose := base*Motion.sword_pose(aim,frame/60.0,double,sword)
+				assert(pose.is_finite())
+				assert(is_equal_approx((pose*sword.grip).distance_to(pose*sword.second_grip),span))
 		var hand := Vector2(11,-12)
 		for art in [view.sword_art,view.bow_art]:
 			assert(art.sprite.get_image().get_pixelv(Vector2i(art.grip)).a > 0)
