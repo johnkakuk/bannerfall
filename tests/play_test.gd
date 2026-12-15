@@ -400,6 +400,15 @@ func check_signature_attacks(view: RefCounted) -> void:
 	for facing in 8:
 		var mount := Hip.mount(Vector2.ZERO,facing)
 		assert(mount.origin.y == -16)
+		var tip := Vector2(-28*Hip.SIZE,0)
+		var march := Hip.mount(Vector2.ZERO,facing,11)
+		var left := Hip.mount(Vector2.ZERO,facing,11,true)
+		var right := Hip.mount(Vector2.ZERO,facing,33,true)
+		assert(left.origin == mount.origin and right.origin == mount.origin)
+		assert(Hip.mount(Vector2.ZERO,facing,44,true).is_equal_approx(mount))
+		assert((left*tip).distance_to(right*tip) > 2.5)
+		assert((mount*tip).distance_to(march*tip) < (mount*tip).distance_to(left*tip))
+		assert(Hip.hand_center(march).distance_to(Hip.hand_center(mount)) <= 1)
 		var local := mount.affine_inverse()*Hip.hand_center(mount)
 		assert(local.x < 0 and local.x > -5 and absf(local.y) <= 1)
 		if facing in [5,6,7]:

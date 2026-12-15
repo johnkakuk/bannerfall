@@ -190,7 +190,8 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var jump := 0.0
 	var marching: bool = f.hp > 0 and b.mode not in ["Strike","Impact","Results"]
 	sprite.distance = sprite.cycle(w.elapsed + f.pos.x*0.19 + f.pos.y*0.07,false) if marching else 0.0
-	if active and b.mode == "Walking":
+	var walking: bool = active and b.mode == "Walking"
+	if walking:
 		p = path_position(b)+offset
 		var n := floori(b.timer/STEP)
 		if n+1 < b.route.size():
@@ -282,8 +283,8 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var hip: bool = Hip.carries(f.member.job) and not (animating and b.attack_style == Motion.Style.KENSEI)
 	var drawn: bool = animating and Motion.is_sword(b.attack_style)
 	var belt := p-Vector2.DOWN*jump
-	var mount_at := Hip.mount(belt,sprite.facing)
-	var resting: bool = not animating and not reacting and not (active and b.mode == "Walking")
+	var mount_at := Hip.mount(belt,sprite.facing,sprite.distance if marching else 0.0,walking)
+	var resting: bool = not animating and not reacting and not walking
 	if hip and (Hip.behind(sprite.facing) or drawn):
 		Hip.draw(w,mount_at,drawn)
 		if resting:

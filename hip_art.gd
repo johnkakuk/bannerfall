@@ -16,17 +16,23 @@ static func carries(job: String) -> bool:
 static func behind(facing: int) -> bool:
 	return facing in [0,5,6,7]
 
-static func mount(feet: Vector2, facing: int) -> Transform2D:
+# Pivot at the sash. The extrema trail the two contact poses slightly.
+# Quantize the angle to avoid subpixel shimmer on the pixel-art trim.
+static func mount(feet: Vector2, facing: int, travel := 0.0, walking := false) -> Transform2D:
+	var swing := 0.0
+	if travel > 0:
+		var amplitude := 0.09 if walking else 0.045
+		swing = snappedf(sin(TAU*travel/44.0)*amplitude,0.0225)
 	var flip := facing in [2,3,4,5]
 	var straight := facing in [2,6]
 	var x: int = HIP_X[facing]
 	var origin := feet.round()+Vector2(x,-16)
 	var base := Transform2D(Vector2.LEFT if flip else Vector2.RIGHT,Vector2.DOWN,origin)
 	if straight:
-		var angled := Transform2D(-0.68,Vector2.ZERO)
+		var angled := Transform2D(-0.68+swing,Vector2.ZERO)
 		angled.x *= 0.66
 		return base*angled
-	return base*Transform2D(ANGLE,Vector2.ZERO)
+	return base*Transform2D(ANGLE+swing,Vector2.ZERO)
 
 static func scabbard(w: Node2D, mount_at: Transform2D) -> void:
 	w.draw_set_transform_matrix(mount_at.scaled_local(Vector2.ONE*SIZE))
