@@ -309,7 +309,7 @@ func handle(event: InputEvent) -> bool:
 		sound.emit("confirm")
 	elif event.is_action_pressed("ledger"):
 		if mode == "Formation" and formation_pick == null:
-			menu()
+			reset()
 			announcement = 1.5
 	elif mode == "Forecast":
 		if event.is_action_pressed("north") or event.is_action_pressed("south"):

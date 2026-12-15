@@ -2,11 +2,11 @@ extends SceneTree
 
 var world := preload("res://world.tscn").instantiate()
 
-func press(key: Key) -> void:
+func press(key: Key, scene: Node = world) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.pressed = true
-	world._unhandled_input(event)
+	scene._unhandled_input(event)
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -64,6 +64,13 @@ func run() -> void:
 	if ResourceLoader.exists("res://audio/combat.ogg"):
 		assert(world.music.stream.resource_path.ends_with("combat.ogg"))
 	assert(world.deployment.team.size() == 3 and world.deployment.limit == 3)
+	press(KEY_ENTER)
+	assert(world.field.cursor == world.field.game.units[0].pos)
+	assert(world.field.game.active.enemy)
+	for unit in world.field.game.units:
+		assert(unit.hp == (unit.member.max_hp() if unit.enemy else 1))
+	press(KEY_K)
+	press(KEY_E)
 	press(KEY_ENTER)
 	assert(world.field.game.units.size() == 6)
 	check_grips(world.field.view)
@@ -250,6 +257,22 @@ func run() -> void:
 	field.update(0.18)
 	assert(field.mode == "Impact" and field.game.acted)
 	assert(cues.size() == 2 and cues[1] in ["body","move"])
+	# Exercise the startup ambush through real AI turns and defeat results.
+	var demo := preload("res://world.tscn").instantiate()
+	root.add_child(demo)
+	press(KEY_ENTER,demo)
+	press(KEY_ENTER,demo)
+	assert(demo.field.mode == "Rival")
+	for step in 240:
+		if demo.field.mode == "Results":
+			break
+		demo.field.update(0.05)
+	assert(demo.field.mode == "Results" and demo.field.game.result == "Defeat")
+	assert(demo.field.game.turns == 3 and demo.house.injured.size() == 3)
+	assert(demo.house.points == 0 and demo.house.candidate == null)
+	press(KEY_J,demo)
+	assert(demo.field == null and demo.deployment == null)
+	demo.queue_free()
 	# Give the last arrival cue a mixer frame before tearing down the scene.
 	await create_timer(0.35).timeout
 	world.music.stop()

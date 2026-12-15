@@ -6,10 +6,11 @@ var index := 0
 var limit: int
 var house: House
 var day: int
-var opening: bool
+const Battle = preload("res://battle.gd")
+var setup: Battle.Setup
 
-func _init(owner: House, today: int, cap: int, quick_start := false) -> void:
-	opening = quick_start
+func _init(owner: House, today: int, cap: int, scenario := Battle.Setup.NORMAL) -> void:
+	setup = scenario
 	house = owner
 	day = today
 	limit = cap
@@ -18,6 +19,8 @@ func _init(owner: House, today: int, cap: int, quick_start := false) -> void:
 			team.append(u)
 
 func handle(event: InputEvent) -> void:
+	if setup != Battle.Setup.NORMAL and (event.is_action_pressed("pan_north") or event.is_action_pressed("pan_south")):
+		setup = Battle.Setup.QUICK_WIN if setup == Battle.Setup.QUICK_DEFEAT else Battle.Setup.QUICK_DEFEAT
 	if event.is_action_pressed("north"):
 		index = posmod(index-1,house.roster.size())
 	if event.is_action_pressed("south"):
@@ -58,8 +61,9 @@ func draw(w: Node2D) -> void:
 		if days > 0:
 			status = "Out %d days" % days
 		w.text_at(493,y,98,status,12,w.GOLD if u in team else w.PAPER)
-	if opening:
-		w.text_at(217,272,377,"3 rivals   •   1 HP each",13,w.GOLD)
+	if setup != Battle.Setup.NORMAL:
+		var mode := "Quick defeat   •   Allies at 1 HP" if setup == Battle.Setup.QUICK_DEFEAT else "Quick win   •   Rivals at 1 HP"
+		w.text_at(217,272,377,"Q / E     " + mode,13,w.GOLD)
 	w.draw_line(Vector2(48,295),Vector2(592,295),Color("ba9458"))
 	var hint := "Return   Formation" if not team.is_empty() else "Choose a unit"
 	w.text_at(28,322,584,"W S   Browse      J   Toggle      %s      K   Back" % hint,12)

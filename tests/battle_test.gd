@@ -77,7 +77,7 @@ func _init() -> void:
 func check_passage() -> void:
 	for rival in [false,true]:
 		var h := House.new()
-		var b := Battle.new(h,h.roster.slice(0,3),0,0,true)
+		var b := Battle.new(h,h.roster.slice(0,3),0,0,Battle.Setup.QUICK_WIN)
 		b.active = b.units[3 if rival else 0]
 		b.origin = Vector2i(1,3)
 		b.active.pos = b.origin

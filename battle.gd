@@ -2,6 +2,7 @@ extends RefCounted
 
 const Member = preload("res://character.gd")
 const House = preload("res://house.gd")
+enum Setup { NORMAL, QUICK_WIN, QUICK_DEFEAT }
 const BOARD := Rect2i(0,0,9,8)
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 const ROWS := [3,4,2,5,1,6]
@@ -57,28 +58,38 @@ var coins := 0
 var previous: Dictionary = {}
 var moved := false
 
-func _init(owner: House, selected: Array, today: int, site: int, opening := false) -> void:
+func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.NORMAL) -> void:
+	var ambush := setup == Setup.QUICK_DEFEAT
 	house = owner
 	team = selected.duplicate()
 	day = today
 	region = site
 	for i in team.size():
-		units.append(Fighter.new(team[i],false,ROWS[i]))
+		var ally := Fighter.new(team[i],false,ROWS[i])
+		if ambush:
+			ally.hp = 1
+		units.append(ally)
 		earned_exp[team[i]] = 0
 	# Keep the playtest skirmish short by leaving the healer out.
-	var count := 3 if opening else maxi(1,team.size()-1)
+	var count := 3 if setup != Setup.NORMAL else maxi(1,team.size()-1)
 	for i in count:
-		var job: String = "Monk" if opening and i == 2 else House.START[i]
+		var job: String = "Monk" if setup == Setup.QUICK_WIN and i == 2 else House.START[i]
+		if ambush:
+			job = "Archer"
 		var rival := Member.new(["Toru","Isao","Chiyo","Riku","Mei"][i],job,house.rng)
 		rival.gain_exp((house.level-1)*100)
 		var fighter := Fighter.new(rival,true,ROWS[i])
-		if opening:
+		if ambush:
+			rival.equipment = "Hawk crest"
+			fighter.ready = 0.0
+		elif setup == Setup.QUICK_WIN:
 			fighter.hp = 1
 		elif i in [1,2]:
 			fighter.pos.x += 1
 		units.append(fighter)
-	# Give the challenger the opening command. Speed determines all later turns.
-	units[0].ready = 0.0
+	# The ambush gives Red Pine the opening volley. Speed resumes thereafter.
+	if not ambush:
+		units[0].ready = 0.0
 	next_turn()
 
 func next_turn() -> void:
