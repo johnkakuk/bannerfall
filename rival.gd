@@ -7,9 +7,14 @@ const Motion = preload("res://attack_motion.gd")
 const KATANA = preload("res://art/battle/gear/sword.tres")
 const DURATION := 3.35
 const BURST := 0.96
-const HOLD_CHANCE := 0.25
+const HOLD_CHANCE := 0.33
+const SPAWN_SECONDS := 0.56
+const MIN_DAYS := 10
+const MAX_DAYS := 15
 
 class Party:
+	var expires_on: int
+	var presence := 0.0
 	var site: int
 	var goal: int
 	var feet: Vector2
@@ -17,12 +22,15 @@ class Party:
 
 	const FACINGS := {Vector2i.RIGHT:1,Vector2i.DOWN:3,Vector2i.LEFT:5,Vector2i.UP:7}
 
-	func _init(start: int) -> void:
+	func _init(start: int, expiry := MAX_DAYS) -> void:
+		expires_on = expiry
 		site = start
 		goal = site
 		feet = Travel.POINTS[site]
 
 var parties: Array[Party] = []
+# Departing sprites no longer claim roads or trigger combat.
+var leaving: Array[Party] = []
 var opponent: Party
 var engaged: bool:
 	get: return opponent != null
@@ -32,23 +40,44 @@ var rng := RandomNumberGenerator.new()
 var lettering := preload("res://combat_text.gd").new()
 var hero_side := -1
 
+func spawn(site: int, day: int) -> void:
+	parties.append(Party.new(site,day+rng.randi_range(MIN_DAYS,MAX_DAYS)))
+
+func expire(day: int, all := false) -> void:
+	for party in parties.duplicate():
+		if party != opponent and (all or day >= party.expires_on):
+			parties.erase(party)
+			if party.presence > 0:
+				leaving.append(party)
+
+func update(delta: float) -> void:
+	for party in parties:
+		party.presence = minf(1.0,party.presence+delta/SPAWN_SECONDS)
+	for i in range(leaving.size()-1,-1,-1):
+		var party := leaving[i]
+		party.presence -= delta/SPAWN_SECONDS
+		if party.presence <= 0:
+			leaving.remove_at(i)
+
 func challenge(map: Travel) -> void:
 	if not parties.is_empty():
-		parties.clear()
+		expire(map.days,true)
+		return
+	if not leaving.is_empty():
 		return
 	var target := map.adjacent(map.current)[0] as int
 	if map.cursor >= 0 and map.cursor != map.current:
 		target = map.route(map.current,map.cursor)[0]
 	for neighbor in map.adjacent(target):
 		if neighbor != map.current:
-			parties.append(Party.new(neighbor))
+			spawn(neighbor,map.days)
 			break
 	# Keep the other patrols outside the first encounter, on separate roads.
 	for site in [5,27,14,18,10]:
 		if parties.size() == 3:
 			break
 		if site != parties[0].site and map.route(map.current,site).size() >= 3:
-			parties.append(Party.new(site))
+			spawn(site,map.days)
 
 func plan(map: Travel) -> void:
 	if map.remaining.is_empty():
@@ -98,6 +127,7 @@ func arrive(map: Travel) -> void:
 			map.remaining.clear()
 			map.cursor = map.current
 			timer = 0.0
+	expire(map.days)
 	if not map.remaining.is_empty():
 		plan(map)
 
@@ -107,13 +137,37 @@ func clear() -> void:
 		opponent = null
 	timer = 0.0
 
+# A ring of dust parts around the landing sprite. Expiry runs the same
+# timeline backward, including the hop and flecks of gold.
+func dust(w: Node2D, feet: Vector2, t: float) -> void:
+	var swell := smoothstep(0,0.28,t)*(1-smoothstep(0.32,0.92,t))
+	for i in 10:
+		var angle := TAU*i/10.0
+		var spread := smoothstep(0.22,1,t)
+		var p := feet+Vector2(0,-19-10*spread)+Vector2.from_angle(angle)*Vector2(8+24*spread,14+6*spread)
+		var radius := roundf((12+i%3)*swell)
+		if radius > 0:
+			w.draw_circle(p.round(),radius,Color("6a4130"))
+			w.draw_circle(p.round()+Vector2.UP,radius-1,Color("dba765"))
+			w.draw_circle(p.round()+Vector2.UP*2,radius*0.72,Color("fff0bc"))
+		var spark := feet+Vector2(0,-18)+Vector2.from_angle(angle+0.4*t)*Vector2(38,42)*t
+		var size := roundf(3*sin(PI*t))
+		if size > 0:
+			w.draw_rect(Rect2(spark.round(),Vector2(size,size)),Color("ffdc79"))
+
 func draw(w: Node2D, scroll: Vector2) -> void:
-	for party in parties:
+	for party in parties + leaving:
 		if party == opponent:
 			continue
-		var p := party.feet.round()-scroll
-		if p.y < -4 or p.y > 414:
+		var p: Vector2 = party.feet.round()-scroll
+		if p.y < -20 or p.y > 434:
 			continue
+		var t: float = party.presence
+		if t < 0.28:
+			dust(w,p,t)
+			continue
+		var ground := p
+		p.y -= roundf(11*sin(PI*smoothstep(0.28,0.92,t)))
 		var stride := Retainer.cycle(w.elapsed,party.site != party.goal and w.progress > 0)
 		var facing: int = Party.FACINGS[party.heading]
 		var waist := p-Vector2.DOWN*Retainer.Gait.torso_lift(stride,false)
@@ -127,6 +181,8 @@ func draw(w: Node2D, scroll: Vector2) -> void:
 			Hip.draw(w,mount,KATANA,false,facing)
 			Hip.resting_hand(w,mount,facing,true)
 		w.draw_set_transform(Vector2.ZERO)
+		if t < 1.0:
+			dust(w,ground,t)
 	if engaged:
 		face_off(w,opponent.feet.round()-scroll)
 

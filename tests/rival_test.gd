@@ -20,7 +20,8 @@ func _init() -> void:
 			assert(scout.feet == Travel.POINTS[4])
 		else:
 			assert(scout.goal == 3)
-	assert(waits > 900 and waits < 1100)
+	assert(Rival.HOLD_CHANCE == 0.33 and waits > 1200 and waits < 1450)
+	check_lifetimes()
 	# Entering a waiting party's site must also start the same face-off.
 	map.cursor = 4
 	map.depart()
@@ -64,3 +65,26 @@ func _init() -> void:
 			rivals.parties.clear()
 	print("Rival tests passed, waits per 4000 uncontested turns = ",waits)
 	quit()
+
+func check_lifetimes() -> void:
+	var patrols := Rival.new()
+	patrols.rng.seed = 10
+	var lengths := {}
+	for i in 100:
+		patrols.spawn(3,42)
+		var party := patrols.parties[0]
+		var days := party.expires_on-42
+		assert(days >= 10 and days <= 15 and party.presence == 0)
+		lengths[days] = true
+		patrols.update(Rival.SPAWN_SECONDS*0.5)
+		assert(is_equal_approx(party.presence,0.5))
+		patrols.update(5)
+		patrols.expire(party.expires_on-1)
+		assert(party.presence == 1 and patrols.parties.has(party))
+		patrols.expire(party.expires_on)
+		assert(patrols.parties.is_empty() and patrols.leaving.has(party))
+		patrols.update(Rival.SPAWN_SECONDS*0.5)
+		assert(is_equal_approx(party.presence,0.5))
+		patrols.update(5)
+		assert(patrols.leaving.is_empty())
+	assert(lengths.size() == 6)

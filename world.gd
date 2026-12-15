@@ -264,6 +264,8 @@ func move_caret(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if field == null and deployment == null:
+		rival.update(delta)
 	if field != null:
 		field.update(delta)
 		queue_redraw()
@@ -284,6 +286,7 @@ func _process(delta: float) -> void:
 			for member in house.roster:
 				wait_days = mini(wait_days,house.remaining(member,model.days))
 			model.days += wait_days
+			rival.expire(model.days)
 			deployment = Deployment.new(house,model.days,cap)
 			score(true)
 		queue_redraw()
