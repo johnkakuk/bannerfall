@@ -11,6 +11,13 @@ const SHEETS = [
 	[[preload("res://art/battle/elite.png"), preload("res://art/battle/elite_left.png"), preload("res://art/battle/elite_right.png"),
 		preload("res://art/battle/elite_half_left.png"), preload("res://art/battle/elite_half_right.png")], ["Shinobi","Kensei","Spymaster","Gunner"]]
 ]
+# Dedicated sheets use five pose rows and the same four faction/view columns.
+const RECON := {
+	"Scout": preload("res://art/battle/scout.png"),
+	"Shinobi": preload("res://art/battle/shinobi.png")
+}
+const RECON_FACES = preload("res://art/battle/recon_faces.png")
+const RECON_POSES = preload("res://art/battle/recon_poses.png")
 const Retainer = preload("res://retainer.gd")
 var frames := {}
 var march := {}
@@ -24,24 +31,51 @@ func _init() -> void:
 	var cell := sheet_cheers.get_size()/4
 	for i in ORDER.size():
 		var region := Rect2i(Vector2i(i%4,i/4)*cell,cell)
-		cheers[ORDER[i]] = prepare(sheet_cheers.get_region(region))
+		if ORDER[i] not in RECON:
+			cheers[ORDER[i]] = prepare(sheet_cheers.get_region(region))
+	load_recon()
 	for sheet in SHEETS:
 		var jobs: Array = sheet[1]
 		for job in jobs:
-			frames[job] = []
+			if job not in RECON:
+				frames[job] = []
 		for texture in sheet[0]:
 			var source: Image = texture.get_image()
 			var size := Vector2i(source.get_width()/4,source.get_height()/jobs.size())
 			for row in jobs.size():
+				if jobs[row] in RECON:
+					continue
 				for col in 4:
 					var frame := source.get_region(Rect2i(Vector2i(col,row)*size,size))
 					frames[jobs[row]].append(prepare(frame))
 
-		for job in jobs:
-			march[job] = []
-			for i in 4:
-				march[job].append(Retainer.Gait.contacts(frames[job][i].get_image(),
-					frames[job][4+i].get_image(),frames[job][12+i].get_image(),i%2 == 1))
+	for job in frames:
+		march[job] = []
+		for i in 4:
+			march[job].append(Retainer.Gait.contacts(frames[job][i].get_image(),
+				frames[job][4+i].get_image(),frames[job][12+i].get_image(),i%2 == 1))
+
+func load_recon() -> void:
+	var poses := RECON_POSES.get_image()
+	var portraits := RECON_FACES.get_image()
+	for job in RECON:
+		var sheet: Image = RECON[job].get_image()
+		var row := 0 if job == "Scout" else 1
+		frames[job] = []
+		faces[job] = []
+		down[job] = []
+		kneeling[job] = []
+		for step in 5:
+			for col in 4:
+				frames[job].append(prepare(sheet.get_region(Rect2i(col*280,step*280,280,280))))
+		for faction in 2:
+			var x := (row*2+faction)*362
+			var face := portraits.get_region(Rect2i(faction*627,row*627,627,627).grow(-5))
+			faces[job].append(face_sizes(face,faction == 1))
+			if faction == 0:
+				cheers[job] = prepare(poses.get_region(Rect2i(x,46,362,362)))
+			kneeling[job].append(prepare(poses.get_region(Rect2i(x,420,362,362)),33))
+			down[job].append(fallen_texture(poses.get_region(Rect2i(x,815,362,250))))
 
 func prepare(frame: Image, height := 46) -> Texture2D:
 	# Keep each contact registered to the same ground line as the idle pose.
@@ -87,13 +121,18 @@ func load_fallen() -> void:
 			var index := atlas*8+i/2
 			if index >= ORDER.size():
 				break
+			if ORDER[index] in RECON:
+				continue
 			var frame := image.get_region(Rect2i(Vector2i(i%4,i/4)*size,size))
-			frame = frame.get_region(frame.get_used_rect())
-			frame.fix_alpha_edges()
-			frame.resize(43,roundi(43.0*frame.get_height()/frame.get_width()),Image.INTERPOLATE_LANCZOS)
 			if i%2 == 0:
 				down[ORDER[index]] = []
-			down[ORDER[index]].append(ImageTexture.create_from_image(frame))
+			down[ORDER[index]].append(fallen_texture(frame))
+
+func fallen_texture(frame: Image) -> Texture2D:
+	frame = frame.get_region(frame.get_used_rect())
+	frame.fix_alpha_edges()
+	frame.resize(43,roundi(43.0*frame.get_height()/frame.get_width()),Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(frame)
 
 const PORTRAITS = [preload("res://art/battle/house_faces.png"),preload("res://art/battle/pine_faces.png")]
 var faces := {}
@@ -104,18 +143,23 @@ func load_faces() -> void:
 		var pitch := atlas.get_width()/4.0
 		for i in ORDER.size():
 			var job: String = ORDER[i]
+			if job in RECON:
+				continue
 			if not faces.has(job):
 				faces[job] = []
 			var top := Vector2i(roundi((i%4)*pitch),roundi((i/4)*pitch))
 			var face := atlas.get_region(Rect2i(top,Vector2i(int(pitch),int(pitch))).grow(-5))
-			if enemy:
-				face.flip_x()
-			var sizes := {}
-			for side in [56,80,128]:
-				var image := face.duplicate() as Image
-				image.resize(side,side,Image.INTERPOLATE_LANCZOS)
-				sizes[side] = ImageTexture.create_from_image(image)
-			faces[job].append(sizes)
+			faces[job].append(face_sizes(face,enemy))
+
+func face_sizes(face: Image, enemy: bool) -> Dictionary:
+	if enemy:
+		face.flip_x()
+	var sizes := {}
+	for side in [56,80,128]:
+		var image := face.duplicate() as Image
+		image.resize(side,side,Image.INTERPOLATE_LANCZOS)
+		sizes[side] = ImageTexture.create_from_image(image)
+	return sizes
 
 func draw_face(w: Node2D, member: RefCounted, origin: Vector2, side: int, enemy := false, dim := false) -> void:
 	var job: String = "Hero" if member == w.house.roster[0] else member.job
@@ -134,6 +178,8 @@ func load_kneeling() -> void:
 		var size := atlas.get_size()/4
 		for i in ORDER.size():
 			var job: String = ORDER[i]
+			if job in RECON:
+				continue
 			if not kneeling.has(job):
 				kneeling[job] = []
 			var frame := atlas.get_region(Rect2i(Vector2i(i%4,i/4)*size,size))

@@ -190,3 +190,9 @@ The current tuning uses the Shinobi Crow cloak for 500 AP alongside Ambush. In A
 Double Sword uses two descending overhead arcs. The light trails begin at the high point and both Kensei flashes travel downward. The dual pose replaces both painted sleeves and hands during the walk, pass, strike, afterimage and recovery. The Double Sword suite checks each arc at three target slopes for each job.
 
 Kensei's Double Sword opening uses a 31-pixel leap and a full turn through four directional poses before contact. The shadow stays grounded and the standard clears the silhouette during windup. This affects presentation only, including on a first-hit KO. The Double Sword suite checks the jump height, landing, four directions and return to the attack heading. Damage values settle closer to the target with room for two separate numbers, wider values and critical labels.
+
+### Scout and Shinobi artwork
+
+The Scout and Shinobi use dedicated transparent sheets in `art/battle/scout.png` and `art/battle/shinobi.png`. Each has five 280-pixel pose rows with four columns in the usual friendly front, friendly rear, rival front and rival rear order. `recon_faces.png` has Scout above Shinobi, friendly left and rival right. `recon_poses.png` has victory, kneeling and fallen rows at the offsets in `class_art.gd`. Each row pairs friendly and rival Scout, then friendly and rival Shinobi. Shinobi uses a dark sleeve tint during attacks. The original shared sheets remain intact for other jobs including Spymaster.
+
+These four PNGs were generated for Bannerfall with the built-in image generation tool using the original class sheets for style reference. Check both jobs in `--class-test` and run the play suite for sprite dimensions, distinct frames, walk silhouettes and portrait sizes.
