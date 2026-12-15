@@ -375,13 +375,10 @@ func check_camera_return(destination: int) -> void:
 	world.scroll_y = world.target_y
 	var away: float = world.scroll_y
 	press(KEY_J)
-	var sequence: Tween = world.departure
-	sequence.pause()
-	sequence.custom_step(0.36)
+	world._process(0.34)
 	assert(is_equal_approx(world.scroll_y,away))
 	var last := away
 	for i in 4:
-		sequence.custom_step(0.08)
 		world._process(0.08)
 		assert(absf(world.scroll_y-home) < absf(last-home))
 		assert(world.scroll_y != home and world.hero == start)
@@ -389,7 +386,10 @@ func check_camera_return(destination: int) -> void:
 		last = world.scroll_y
 	press(KEY_K)
 	assert(world.model.cursor == destination)
-	sequence.custom_step(1.3)
+	for tick in 80:
+		if world.departure == null:
+			break
+		world._process(world.STEP_SECONDS)
 	assert(world.departure == null and is_equal_approx(world.scroll_y,home))
 	assert(world.hero == start and world.model.remaining.back() == destination)
 	world._process(0.05)

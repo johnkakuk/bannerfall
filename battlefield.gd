@@ -136,7 +136,7 @@ func next() -> void:
 
 func update(delta: float) -> void:
 	if mode == "Status" and repeat_key != "" and Input.is_action_pressed(repeat_key):
-		repeat_delay -= delta / Engine.time_scale
+		repeat_delay -= delta
 		while repeat_delay <= 0:
 			var dest: Vector2i = cursor + DIRECTIONS[repeat_key]
 			if Battle.BOARD.has_point(dest):

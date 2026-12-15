@@ -30,7 +30,15 @@ The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map h
 | tests/check.py | Independent static checks of map bounds, graph connectivity and asset formats |
 | tests/travel_test.gd | Godot model assertions for all 784 ordered location pairs, daily increments and June rollover |
 
-The caret moves at 222.5 map pixels per second. Within 28 pixels of a marker it steers slightly sideways on approach and settles on release. A cursor index of -1 means open space. No route is shown there and J is inactive. One J press on another location locks input, raises the tantō for 0.16 seconds, strikes for 0.08 seconds and holds the impact for 0.12 seconds before travel. The caret path is independent of the route taken. A route excludes its origin. The avatar walks at 137.5 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Navigation stays locked through these pauses and unlocks immediately at the destination. Hold Space (turbo) to run the game at 4× speed, including tweens and intermediate stops. Release, focus loss and scene exit restore normal speed. Audio runs independently. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
+The caret moves at 222.5 map pixels per second. Within 28 pixels of a marker it steers slightly sideways on approach and settles on release. A cursor index of -1 means open space. No route is shown there and J is inactive. One J press on another location locks input, raises the tantō for 0.16 seconds, strikes for 0.08 seconds and holds the impact for 0.12 seconds before travel. The caret path is independent of the route taken. A route excludes its origin. The avatar walks at 137.5 map pixels per second along the baked curve. Longer roads take more real time, but each road still commits one day on arrival. The avatar idles for 0.3 seconds at intermediate towns. Navigation stays locked through these pauses and unlocks immediately at the destination. Hold Space (turbo) to run the game at 4× speed, including the departure animation and intermediate stops. Release, focus loss and scene exit restore normal speed. Keep equal costs for BFS. Adding variable costs would require a different routing algorithm.
+
+### Simulation clock
+
+world.gd consumes scaled frame time in fixed steps of 1 / TICKS_PER_SECOND (60 Hz). The remaining fraction carries forward. Each tick advances the active gameplay screen and animation time. Rendering samples the latest tick once per display frame. Keep game timing on this clock and avoid wall-time reads in gameplay. Departure stores its progress explicitly, including camera return. Space uses set_speed to set both Engine.time_scale and AudioServer.playback_speed_scale to TURBO_SPEED (4). Godot already scales frame delta, so each simulation step stays the same size. Audio runs on the mixer clock at the same multiplier. Input presses remain discrete.
+
+Run `godot --headless --script tests/clock_test.gd` for fractional ticks, Status repeat, travel, patrol timing, audio speed and normal-speed restoration. The play suite exercises camera return through the same tick loop.
+
+Save states are planned. A future snapshot should capture the tick, fractional remainder, RNG states, models and active screen including pending actions and animation times. No save file format has been chosen.
 
 ## Verification
 
@@ -101,7 +109,7 @@ Outside the Quick defeat ambush the first deployed unit opens. Speed schedules s
 
 ### Deployment update
 
-Startup and subsequent encounters open the roster. J toggles eligible units. Return opens a two-column formation zone with the selected team staged in order. J picks, J places or swaps, WASD sets facing and J confirms. Return starts combat. K cancels a pending edit or goes back to the roster. Battlefield steps now take 0.2133 seconds. Hold a direction in Status for 220 ms to repeat every 65 ms. Cursors and tile highlights stay still.
+Startup and subsequent encounters open the roster. J toggles eligible units. Return opens a two-column formation zone with the selected team staged in order. J picks, J places or swaps, WASD sets facing and J confirms. Return starts combat. K cancels a pending edit or goes back to the roster. Battlefield steps now take 0.2133 seconds. Hold a direction in Status for 220 ms to repeat every 65 ms of game time. Cursors and tile highlights stay still.
 Local deployment and combat music uses [Ferocious Fire by Isaku Kageyama](https://www.epidemicsound.com/music/tracks/312708d3-1a2d-4c04-8227-c0a35640dfdf/) at audio/combat.ogg. The map score is the fallback. Keep both licensed files and import sidecars out of Git.
 
 Battlefield materials live in art/battle/terrain.png. Godot splits the sheet into soil, grass, paving and masonry in reading order and projects them onto the existing tile surfaces and retaining walls. Keep the original texture atlas intact. backdrop.gd selects the lake for Ōtsu and rivers, the cedar shrine for Iga, forests and mountains, and the sunset valley elsewhere. It scales the panorama to 672×378 once and clamps the pan to the overscan. Terrain light and the breeze are visual only.
@@ -144,7 +152,7 @@ For the standard Katana animation, both hands follow the same sword transform th
 
 Kyoto uses Ferocious Fire. Other battle sites use [Immovable Mountain by Isaku Kageyama](https://www.epidemicsound.com/music/tracks/3f4aebda-4314-4f9d-a89f-ed465efc1566/) when audio/local/mountain.ogg is installed. Otherwise they use the same score as Kyoto. All music falls back to the map score and then the bundled WAV. Keep audio/local/ and the two root OGG overrides out of version control and public exports. The licensed downloads are for John's personal build.
 
-Optional 44.1 kHz mono WAVs in audio/local/ come from Epidemic Sound. Each has its own player so the swing and impact can overlap. Real steps trigger sounds, idle marching stays silent and turbo keeps the original pitch. Missing effects fall back to the bundled cues or silence. tests/play_test.gd checks the order of attack and victory events.
+Optional 44.1 kHz mono WAVs in audio/local/ come from Epidemic Sound. Each has its own player so the swing and impact can overlap. Real steps trigger sounds, idle marching stays silent and turbo increases playback speed and pitch for the score and effects. Missing effects fall back to the bundled cues or silence. tests/play_test.gd checks the order of attack and victory events.
 
 | Cue | Source | Start and duration in seconds |
 |---|---|---|
