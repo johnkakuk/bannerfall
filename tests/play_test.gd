@@ -397,6 +397,10 @@ func check_signature_attacks(view: RefCounted) -> void:
 		assert(Hip.carries(job))
 	for job in ["Monk","Archer","Herbalist","Shinobi"]:
 		assert(not Hip.carries(job))
+	for step in [0.0,22.0]:
+		assert(Hip.waist(Vector2.ZERO,step) == Vector2.ZERO)
+		assert(Hip.waist(Vector2.ZERO,step+5.5) == Vector2.DOWN)
+		assert(Hip.waist(Vector2.ZERO,step+16.5) == Vector2.UP)
 	for facing in 8:
 		var mount := Hip.mount(Vector2.ZERO,facing)
 		assert(mount.origin.y == -16)
@@ -406,7 +410,8 @@ func check_signature_attacks(view: RefCounted) -> void:
 		var right := Hip.mount(Vector2.ZERO,facing,33,true)
 		assert(left.origin == mount.origin and right.origin == mount.origin)
 		assert(Hip.mount(Vector2.ZERO,facing,44,true).is_equal_approx(mount))
-		assert((left*tip).distance_to(right*tip) > 2.5)
+		var span := (left*tip).distance_to(right*tip)
+		assert(span > 1.3 and span < 2.3)
 		assert((mount*tip).distance_to(march*tip) < (mount*tip).distance_to(left*tip))
 		assert(Hip.hand_center(march).distance_to(Hip.hand_center(mount)) <= 1)
 		var local := mount.affine_inverse()*Hip.hand_center(mount)

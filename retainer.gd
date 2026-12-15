@@ -85,8 +85,9 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	if facing in [2,6] and pose == 4:
 		pose = 3
 		flip = true
-	var waist := feet-Vector2.DOWN*(jump+lift)
-	var belt := Hip.mount(waist,facing,travel,distance > 0)
+	var stride := 0.0 if attacking else travel
+	var waist := Hip.waist(feet-Vector2.DOWN*jump,stride)
+	var belt := Hip.mount(waist,facing,stride,distance > 0)
 	if Hip.carries(job) and Hip.behind(facing):
 		Hip.draw(canvas,belt)
 		if distance == 0:
