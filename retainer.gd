@@ -73,7 +73,7 @@ func walk(tangent: Vector2, pixels: float) -> void:
 		facing = posmod(roundi(tangent.angle() / (PI / 4)), 8)
 	distance += pixels
 
-func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, attacking := false, job := "", dual := false) -> void:
+func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, attacking := false, job := "", dual := false, pinned := false) -> void:
 	var travel := distance if combat else cycle(elapsed,distance>0)
 	var row: int = ROWS[facing]
 	var pose := Gait.pose(travel,attacking)
@@ -88,23 +88,26 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	var stride := 0.0 if attacking else travel
 	var waist := feet-Vector2.DOWN*(jump+lift)
 	var belt := Hip.mount(waist,facing,stride,distance > 0)
+	var held := pinned or (Hip.carries(job) and not dual and not attacking)
+	var pinned_facing := facing if held else -1
+	var waist_y := -16.0-jump-lift
 	if not dual and Hip.carries(job) and Hip.behind(facing):
 		Hip.draw(canvas,belt)
-		if distance == 0:
-			Hip.resting_hand(canvas,belt)
+		if held:
+			Hip.resting_hand(canvas,belt,facing,false,true)
 	canvas.draw_set_transform(feet, 0, Vector2(-1 if flip else 1, 1))
 	if pose >= 3 and march.has(row):
-		canvas.draw_texture(march[row][pose-3],Vector2(-24,-44-jump),tint)
+		Hip.body_frame(canvas,march[row][pose-3],Vector2(-24,-44-jump),tint,pinned_facing,flip,waist_y)
 	else:
 		var foot_y := baseline(row,pose)
 		var frame := frames[row * COLUMN_X.size() + pose]
 		var origin := Vector2(-18,(3 if combat else 4)-foot_y-lift-jump)
-		canvas.draw_texture(frame,origin,tint)
+		Hip.body_frame(canvas,frame,origin,tint,pinned_facing,flip,waist_y,pose == 0)
 	if Hip.carries(job):
 		Hip.sash(canvas,waist,facing)
 	if dual:
 		preload("res://dual_motion.gd").rest(canvas,waist,facing,stride,false)
 	elif Hip.carries(job) and not Hip.behind(facing):
 		Hip.draw(canvas,belt)
-		if distance == 0:
-			Hip.resting_hand(canvas,belt)
+		if held:
+			Hip.resting_hand(canvas,belt,facing,false,true)

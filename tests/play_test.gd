@@ -404,7 +404,15 @@ func check_signature_attacks(view: RefCounted) -> void:
 	for job in ["Monk","Archer","Herbalist","Shinobi"]:
 		assert(not Hip.carries(job))
 	for facing in 8:
+		var side := 1 if facing < 4 else -1
+		assert(Hip.arm_side(facing,false) == side and Hip.arm_side(facing,true) == -side)
 		var mount := Hip.mount(Vector2.ZERO,facing)
+		for tick in 44:
+			var travel := tick+0.5
+			var lift := preload("res://gait.gd").torso_lift(travel,false)
+			for walking in [false,true]:
+				var belt := Hip.mount(Vector2.UP*lift,facing,travel,walking)
+				assert(Hip.hand_center(belt) == (belt*Vector2(-3.5*Hip.SIZE,0)).round())
 		assert(mount.origin.y == -16)
 		var tip := Vector2(-28*Hip.SIZE,0)
 		var march := Hip.mount(Vector2.ZERO,facing,11)

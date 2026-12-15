@@ -72,13 +72,49 @@ static func sash(w: Node2D, feet: Vector2, facing: int) -> void:
 static func hand_center(mount_at: Transform2D) -> Vector2:
 	return (mount_at*Vector2(-3.5*SIZE,0)).round()
 
-static func resting_hand(w: Node2D, mount_at: Transform2D, enemy := false) -> void:
+# Remove the painted swinging arm on the anatomical left. Work in the
+# unflipped texture's coordinates, including mirrored north/south steps.
+static func arm_side(facing: int, flipped: bool) -> int:
+	var side := -1 if facing >= 4 else 1
+	return -side if flipped else side
+
+static func body_frame(w: Node2D, frame: Texture2D, origin: Vector2, tint: Color, facing: int, flipped: bool, waist_y: float, hero_pass := false) -> void:
+	if facing < 0:
+		w.draw_texture(frame,origin,tint)
+		return
+	var side := arm_side(facing,flipped)
+	var width := frame.get_width()
+	var top := roundi(waist_y-origin.y)-8
+	var mid := roundi(-origin.x)
+	var edge := mid+side*6
+	var height := 9 if hero_pass else 12
+	var middle := Rect2(0,top,edge,height) if side > 0 else Rect2(edge,top,width-edge,height)
+	var hem := top+height
+	if hero_pass:
+		# Ren's fist hangs over the skirt. Preserve the opposite arm and
+		# extend the skirt from below the fingers on the pinned side.
+		var seam := mid+side*(-4 if facing == 4 else 4)
+		var keep := Rect2(0,hem,seam,6) if side > 0 else Rect2(seam,hem,width-seam,6)
+		w.draw_texture_rect_region(frame,Rect2(origin+keep.position,keep.size),keep,tint)
+		var cloth := Rect2(seam if side > 0 else mid-10,hem+6,14 if facing == 4 else 6,3)
+		w.draw_texture_rect_region(frame,Rect2(origin+cloth.position-Vector2(0,6),Vector2(cloth.size.x,6)),cloth,tint)
+		hem += 6
+	for src: Rect2 in [Rect2(0,0,width,top),middle,Rect2(0,hem,width,frame.get_height()-hem)]:
+		w.draw_texture_rect_region(frame,Rect2(origin+src.position,src.size),src,tint)
+
+static func resting_hand(w: Node2D, mount_at: Transform2D, facing: int, enemy := false, hero := false) -> void:
 	var center := hand_center(mount_at)
-	var sleeve := Color("973c33") if enemy else Color("37365a")
-	w.draw_set_transform(center)
-	w.draw_rect(Rect2(-3,-5,7,5),INK)
-	w.draw_rect(Rect2(-2,-6,5,4),sleeve)
-	w.draw_rect(Rect2(-1,-6,3,1),sleeve.lightened(0.24))
-	w.draw_rect(Rect2(-2,-4,5,1),GOLD)
-	w.draw_texture(HAND,Vector2(-3,-3))
+	var sleeve := Color("443235") if hero else (Color("973c33") if enemy else Color("37365a"))
+	var side := arm_side(facing,false)
+	var shoulder := mount_at.origin+Vector2(6*side-HIP_X[facing],-7)
+	var elbow := shoulder+Vector2(3*side,4)
+	w.draw_set_transform(Vector2.ZERO)
+	for segment in [[shoulder,elbow],[elbow,center]]:
+		w.draw_line(segment[0],segment[1],INK,7)
+	w.draw_line(shoulder,elbow,sleeve,5)
+	w.draw_line(elbow,center,sleeve,5)
+	w.draw_rect(Rect2(elbow-Vector2(2,2),Vector2(5,4)),sleeve)
+	w.draw_rect(Rect2(elbow-Vector2(2,2),Vector2(4,1)),sleeve.lightened(0.25))
+	w.draw_rect(Rect2(elbow-Vector2(2,0),Vector2(5,1)),GOLD)
+	w.draw_texture(HAND,center-Vector2(3,3))
 	w.draw_set_transform(Vector2.ZERO)
