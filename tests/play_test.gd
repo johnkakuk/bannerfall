@@ -227,7 +227,7 @@ func run() -> void:
 	world._process(0.1)
 	assert(field.game.result == "Victory")
 	world._process(1.5)
-	assert(field.mode == "Celebration")
+	assert(field.mode == "Outcome")
 	assert(cues == ["swing","clash","victory"])
 	world._process(0.6)
 	await process_frame
@@ -266,10 +266,16 @@ func run() -> void:
 	press(KEY_ENTER,demo)
 	assert(demo.field.mode == "Rival")
 	for step in 240:
-		if demo.field.mode == "Results":
+		if demo.field.mode == "Outcome":
 			break
 		demo.field.update(0.05)
-	assert(demo.field.mode == "Results" and demo.field.game.result == "Defeat")
+	assert(demo.field.mode == "Outcome" and demo.field.game.result == "Defeat")
+	demo.field.update(1.0)
+	await process_frame
+	demo.field.update(demo.field.view.OUTCOME_DURATION)
+	assert(demo.field.mode == "Results")
+	press(KEY_J,demo)
+	assert(demo.field.mode == "Results" and demo.field.timer >= 1.1)
 	assert(demo.field.game.turns == 3 and demo.house.injured.size() == 3)
 	assert(demo.house.points == 0 and demo.house.candidate == null)
 	press(KEY_J,demo)

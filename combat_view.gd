@@ -1,9 +1,9 @@
 extends RefCounted
 
 const Battle = preload("res://battle.gd")
-const Victory = preload("res://victory.gd")
-const VICTORY_DURATION := Victory.DURATION
-var victory := Victory.new()
+const Outcome = preload("res://outcome.gd")
+const OUTCOME_DURATION := Outcome.DURATION
+var outcome := Outcome.new()
 const Reactions = preload("res://reactions.gd")
 const Motion = preload("res://attack_motion.gd")
 var sword_art: Motion.WeaponArt = load("res://art/battle/gear/sword.tres")
@@ -42,7 +42,7 @@ func path_position(b: RefCounted) -> Vector2:
 
 func track(b: RefCounted, delta: float) -> void:
 	var aim := project(b.cursor)
-	if b.mode == "Celebration":
+	if b.mode == "Outcome":
 		aim = project(Vector2i(3,3))-Vector2(0,59)
 	elif b.mode == "Walking":
 		aim = path_position(b)
@@ -123,7 +123,7 @@ func highlight(w: Node2D,b: RefCounted,cell: Vector2i) -> void:
 			w.draw_line(TILE[i],TILE[(i+1)%4],glow.lightened(0.46),1)
 		if b.mode == "Target" and g.valid(b.skill,g.at(cell)):
 			w.draw_colored_polygon(TILE,Color(glow,0.76))
-	if cell == b.cursor and b.mode not in ["Walking","Strike","Impact","Orient","Facing","Celebration"]:
+	if cell == b.cursor and b.mode not in ["Walking","Strike","Impact","Orient","Facing","Outcome"]:
 		for i in 4:
 			for j in [-1,1]:
 				var start: Vector2 = TILE[i]*0.88
@@ -172,7 +172,7 @@ func kneel(w: Node2D, f: Battle.Fighter, feet: Vector2, rising: bool) -> void:
 	w.draw_set_transform(Vector2.ZERO)
 
 func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
-	var active: bool = f == b.game.active and b.mode not in ["Formation","Orient"]
+	var active: bool = f == b.game.active and b.mode not in ["Formation","Orient","Outcome"]
 	var orienting: bool = b.mode == "Orient" and f == b.formation_pick
 	var p := project(f.pos)+offset
 	if orienting:
@@ -236,7 +236,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 			kneel(w,f,p,true)
 			return
 		jump = roundf(6*sin(PI*clampf((b.timer-Reactions.RISE)/0.32,0,1)))
-	if b.mode == "Celebration":
+	if b.mode == "Outcome" and not f.enemy:
 		var job: String = "Hero" if f.member == w.house.roster[0] else f.member.job
 		var pose: Texture2D = w.portraits.cheers[job]
 		var beat := maxf(0,b.timer-0.09*b.game.team.find(f.member))
@@ -415,8 +415,8 @@ func draw(w: Node2D,b: RefCounted) -> void:
 		return foot_depth(b,left) < foot_depth(b,right))
 	for f in order:
 		fighter(w,b,f)
-	if b.mode == "Celebration":
-		victory.draw(w,b.timer)
+	if b.mode == "Outcome":
+		outcome.draw(w,b.timer,g.result == "Victory")
 		return
 	effects(w,b)
 	if b.mode in ["Orient","Facing"]:
@@ -551,7 +551,7 @@ func hud(w: Node2D,b: RefCounted) -> void:
 func results(w: Node2D,b: RefCounted) -> void:
 	var game: Battle = b.game
 	var won := game.result == "Victory"
-	var t: float = b.timer if won else 2.0
+	var t: float = b.timer if game.result != "Withdrawn" else 2.0
 	w.draw_rect(Rect2(0,0,640,360),Color(0,0,0,1-smoothstep(0,0.48,t)))
 	if t < 0.38:
 		return

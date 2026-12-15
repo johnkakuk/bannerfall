@@ -83,7 +83,7 @@ J opens deployment after the banners meet. Towns and plains allow six, other sit
 
 ## Combat playtest
 
-Startup opens roster selection for the Red Pine House encounter. The default Quick defeat setup starts three allies at 1 HP. Return twice launches the ambush. Three Red Pine archers with Hawk crests act first using normal AI and combat resolution. With default placement, defeat takes about seven seconds. The normal recovery rules apply for the session. Q or E at the initial roster switches between Quick defeat and Quick win. Quick win gives three rivals 1 HP each and lets the player act first. K from the roster skips it. Map encounters retain normal deployment limits, rival scaling and full HP. tests/play_test.gd checks both setups. K then J withdraws from the starting menu. J dismisses results and returns to Kyoto. On the map, hover Ōtsu, press Shift once and J to depart, then J to deploy, Return for formation and Return again to start another fight. Progress lasts for the current session. No story flags unlock Tier III through play yet.
+Startup opens roster selection for the Red Pine House encounter. The default Quick defeat setup starts three allies at 1 HP. Return twice launches the ambush. Three Red Pine archers with Hawk crests act first using normal AI and combat resolution. With default placement the final KO takes about seven seconds, followed by the 5.4 second defeat animation. The normal recovery rules apply for the session. Q or E at the initial roster switches between Quick defeat and Quick win. Quick win gives three rivals 1 HP each and lets the player act first. K from the roster skips it. Map encounters retain normal deployment limits, rival scaling and full HP. tests/play_test.gd checks both setups. K then J withdraws from the starting menu. J dismisses results and returns to Kyoto. On the map, hover Ōtsu, press Shift once and J to depart, then J to deploy, Return for formation and Return again to start another fight. Progress lasts for the current session. No story flags unlock Tier III through play yet.
 
 - Use WASD to browse the blue zone. J picks a unit, J previews placement or a swap, WASD sets facing and J commits. Return starts combat.
 - W/S selects Move, Action, Wait or Status. J confirms, K goes back. In Move, WASD follows the isometric axes. D goes down-right and S down-left. Select a blue tile and press J. K from Command undoes an uncommitted move.
@@ -141,7 +141,7 @@ Optional 44.1 kHz mono WAVs in audio/local/ come from Epidemic Sound. Each has i
 | remedy | [Koshi Aria Chime](https://www.epidemicsound.com/sound-effects/tracks/6a5c41f3-172c-4ab6-ae91-67d836bd153c/) | 0.31, 1.50 |
 | victory | [Taikos Hit Multiple](https://www.epidemicsound.com/sound-effects/tracks/9c737362-ac9e-4dde-ac44-8fa0a65cfefc/) | 0.06, 1.92 |
 
-The transparent art/battle/victory.png title is a 3:1 emblem. victory.gd samples it at 306×102, reveals the brushstroke from left to right and leaves the lower board visible during the cheers. Battle input and presentation use the same duration constant.
+The transparent victory.png and defeat.png titles in art/battle share a centered 306×102 reveal in outcome.gd. Victory has gold confetti and cheers. Defeat uses ash and two animated blood spatters. Press J after half a second to skip to the fade. Both recaps animate on the map. Withdrawal skips the emblem.
 
 ### Portraits
 
