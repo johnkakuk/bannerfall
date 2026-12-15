@@ -78,12 +78,12 @@ Each job offers two reusable teaching items. Equip one and optionally pair its t
 
 Run `godot --headless --script tests/house_test.gd` for roster, mission checks, rewards, recruitment and recovery. House ranks persist in memory. Warfare, Training, Diplomacy and Medicine have active effects. Economy, intelligence reports, schools and mission content are pending.
 Return opens the roster while idle. Q/E change tabs, A/D switch retainers, W/S select, J applies, K closes. Run `godot --headless --script tests/play_test.gd` for scene integration.
-Shift toggles three enemy Ashigaru patrols while idle. Aim at your destination first. One starts a road away from your first stop, with two more elsewhere on the map. This manual trigger stands in for the story unlock. Each patrol independently rolls a 25% wait chance once per road. The others aim for the nearest legal neighbor to your next stop. All starting locations and claimed patrol destinations are reserved for the day. A patrol with no legal road waits.
+Shift toggles three enemy Ashigaru patrols while idle. Aim at your destination first. One starts a road away from your first stop, with two more elsewhere on the map. This manual trigger stands in for the story unlock. Each patrol independently rolls a 33% wait chance once per road. Each patrol draws an inclusive 10–15 day lifetime at spawn. On arrival, a shared stop takes priority on the final day. Other expired patrols immediately release their roads and reverse the 0.56 second entrance animation. Shift removal uses the same effect. The others aim for the nearest legal neighbor to your next stop. All starting locations and claimed patrol destinations are reserved for the day. A patrol with no legal road waits.
 
 Reaching a shared stop ends the route and starts a 3.35 second face-off. The Battle! burst and fade lead automatically to deployment. K can return from formation to the roster. It cannot leave a map encounter or withdraw from the Command menu. If the entire roster is recovering, the calendar advances to the first available retainer before deployment. Only the opposing patrol leaves after results.
 
-Run `godot --headless --script tests/rival_test.gd` for the seeded wait rate, stationary encounters and reservations on every road. The play suite checks route interruption, automatic deployment and blocked withdrawal.
-J opens deployment after the banners meet. Towns and plains allow six, other sites four. W/S navigate, J toggles eligible members and K returns.
+Run `godot --headless --script tests/rival_test.gd` for the seeded wait rate, lifetime boundaries, matching animation progress, stationary encounters and reservations on every road. The play suite checks route interruption, automatic deployment and blocked withdrawal.
+Towns and plains allow six, other sites four. W/S navigate and J toggles eligible members.
 
 ## Combat playtest
 
