@@ -5,6 +5,7 @@ const Outcome = preload("res://outcome.gd")
 const OUTCOME_DURATION := Outcome.DURATION
 var outcome := Outcome.new()
 var combat_text := preload("res://combat_text.gd").new()
+const Remedy = preload("res://remedy_motion.gd")
 const Reactions = preload("res://reactions.gd")
 const Hip = preload("res://hip_art.gd")
 const Dual = preload("res://dual_motion.gd")
@@ -456,6 +457,8 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,main,belt_facing)
 	elif b.attack_style == Motion.Style.KENSEI:
 		Signature.kensei(w,base,frame,stance,aim,time,cloth,main,sprite.facing,belt_facing)
+	elif b.attack_style == Motion.Style.REMEDY:
+		Remedy.prepare(w,base,frame,stance,cloth,time,rear,f == b.target,b.reviving)
 	elif b.attack_style == Motion.Style.UNARMED:
 		Motion.unarmed(w,base,frame,stance,aim,time,cloth,Color.WHITE,rear,b.skill == "Shove")
 	else:
@@ -477,6 +480,9 @@ func effects(w: Node2D, b: RefCounted) -> void:
 		return
 	var heal: bool = b.game.active.member.healing(b.skill)>0
 	if b.mode == "Strike":
+		if b.attack_style == Motion.Style.REMEDY and b.target != b.game.active:
+			var caster := attack_transform(project(b.game.active.pos)+offset,b.game.active.facing)
+			Remedy.flight(w,caster,p+Vector2.DOWN*13 if b.reviving else p,b.timer,b.reviving)
 		if b.attack_style == Motion.Style.BOW:
 			var base := attack_transform(project(b.game.active.pos)+offset,b.game.active.facing)
 			Motion.flight_arrow(w,base,p,b.timer)
@@ -484,11 +490,7 @@ func effects(w: Node2D, b: RefCounted) -> void:
 			return
 		var start := project(b.game.active.pos)+offset-Vector2(0,24)
 		var t := clampf((b.timer-0.16)/(Motion.contact(b.attack_style)-0.16),0,1)
-		if heal:
-			for i in 3:
-				var radius := 26-15*t+i*3
-				w.draw_arc(p,radius,TAU*t+i*2,TAU*t+i*2+1.7,18,Color("abecc2"),2)
-		elif b.game.distance(b.game.active.pos,b.cursor) > 1:
+		if b.game.distance(b.game.active.pos,b.cursor) > 1:
 			if t>0:
 				for i in (3 if b.skill == "Volley" else 1):
 					var arc := Vector2.UP*(18+i*12)

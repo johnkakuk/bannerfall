@@ -331,7 +331,7 @@ func check_grips(view: RefCounted) -> void:
 		assert(Motion.style("Ashigaru",skill) == Motion.Style.UNARMED)
 	for job in ["Monk","Warrior Monk"]:
 		assert(Motion.style(job,"Attack") == Motion.Style.UNARMED)
-		assert(Motion.style(job,"Mend") == Motion.Style.OTHER)
+		assert(Motion.style(job,"Mend") == Motion.Style.REMEDY)
 	assert(Motion.contact(Motion.Style.UNARMED) == 0.4)
 	for aim in [Vector2(2,1), Vector2(2,-1)]:
 		var lift := Motion.sword_pose(aim,Motion.WINDUP_END,false,view.sword_art)

@@ -239,3 +239,7 @@ Run `godot --headless --script tests/quicksave_test.gd` for deployment, travel, 
 `terrain.gd` selects the layout by location. Towns keep Kyoto's original terraces. Ōtsu and rivers use two bridge crossings. Iga and forests use a sunken trail, mountains have a ridge, and plains and blue dots have low rolling ground. Heights and materials are eight rows of nine cells. The two deployment columns and rival starting cells must stay dry. Deep water blocks movement and Shove. Range and attacks still follow the usual rules. The draw code and battle rules read the same terrain tables. Quicksaves rebuild terrain from the region.
 
 Run `godot --headless --script tests/terrain_test.gd` for all 28 sites, including dry starting positions, terrain connectivity, water exclusion and legal enemy destinations.
+
+### Remedy actions
+
+Herbalist, Physician and both Monk jobs share a packet animation for their recovery skills. A borrowed healing technique uses the same action. The packet leaves the palm at 0.43 seconds and lands at 0.80 seconds, when HP and the remedy cue resolve. Revivals use a red tie and land near the fallen sprite. Self-treatment keeps the packet in hand. The quicksave test reloads mid-flight and checks the resulting HP.
