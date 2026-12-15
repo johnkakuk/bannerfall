@@ -25,6 +25,13 @@ func run() -> void:
 					assert(pose.get_height() == 46 and pose.get_width() <= 52)
 					images[pose.get_image().get_data().hex_encode()] = true
 	assert(images.size() == 260)
+	var portraits := {}
+	for job in world.portraits.ORDER:
+		for faction in world.portraits.faces[job]:
+			for side in [56,80,128]:
+				assert(faction[side].get_size() == Vector2(side,side))
+			portraits[faction[56].get_image().get_data().hex_encode()] = true
+	assert(portraits.size() == 28)
 	# Compare the silhouettes, not just pose IDs. The crossing foot hides
 	# the far shoe while the open contact shows two separated feet.
 	for job in world.portraits.march:

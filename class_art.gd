@@ -17,6 +17,7 @@ var march := {}
 var cheers := {}
 
 func _init() -> void:
+	load_faces()
 	load_fallen()
 	var sheet_cheers := preload("res://art/battle/cheer.png").get_image()
 	var cell := sheet_cheers.get_size()/4
@@ -90,3 +91,33 @@ func load_fallen() -> void:
 			if i%2 == 0:
 				down[ORDER[index]] = []
 			down[ORDER[index]].append(ImageTexture.create_from_image(frame))
+
+const PORTRAITS = [preload("res://art/battle/house_faces.png"),preload("res://art/battle/pine_faces.png")]
+var faces := {}
+
+func load_faces() -> void:
+	for enemy in [false,true]:
+		var atlas: Image = PORTRAITS[int(enemy)].get_image()
+		var pitch := atlas.get_width()/4.0
+		for i in ORDER.size():
+			var job: String = ORDER[i]
+			if not faces.has(job):
+				faces[job] = []
+			var top := Vector2i(roundi((i%4)*pitch),roundi((i/4)*pitch))
+			var face := atlas.get_region(Rect2i(top,Vector2i(int(pitch),int(pitch))).grow(-5))
+			if enemy:
+				face.flip_x()
+			var sizes := {}
+			for side in [56,80,128]:
+				var image := face.duplicate() as Image
+				image.resize(side,side,Image.INTERPOLATE_LANCZOS)
+				sizes[side] = ImageTexture.create_from_image(image)
+			faces[job].append(sizes)
+
+func draw_face(w: Node2D, member: RefCounted, origin: Vector2, side: int, enemy := false, dim := false) -> void:
+	var job: String = "Hero" if member == w.house.roster[0] else member.job
+	var portrait: Texture2D = faces[job][int(enemy)][side]
+	var box := Rect2(origin,Vector2(side,side))
+	w.draw_rect(box.grow(2),Color("4c2524") if enemy else Color("162e32"))
+	w.draw_rect(box.grow(1),Color("d66d4d") if enemy else Color("d6ae68"))
+	w.draw_texture(portrait,origin,Color("878383") if dim else Color.WHITE)

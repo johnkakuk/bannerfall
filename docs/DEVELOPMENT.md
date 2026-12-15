@@ -142,3 +142,7 @@ Optional 44.1 kHz mono WAVs in audio/local/ come from Epidemic Sound. Each has i
 | victory | [Taikos Hit Multiple](https://www.epidemicsound.com/sound-effects/tracks/9c737362-ac9e-4dde-ac44-8fa0a65cfefc/) | 0.06, 1.92 |
 
 The transparent art/battle/victory.png title is a 3:1 emblem. victory.gd samples it at 306×102, reveals the brushstroke from left to right and leaves the lower board visible during the cheers. Battle input and presentation use the same duration constant.
+
+### Portraits
+
+house_faces.png and pine_faces.png use the first 14 cells of a 4×4 atlas in class_art.gd ORDER. Trim five pixels inside each cell and cache 56, 80 and 128 pixel portraits. Rivals face left. Ren keeps his own likeness across jobs. Other retainers currently share the portrait for their job and faction. The play test checks 28 distinct portraits and all three sizes. Inspect deployment, ledger, forecast and recruit offers after changing the art.
