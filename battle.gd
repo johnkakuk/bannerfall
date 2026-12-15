@@ -71,6 +71,8 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 	team = selected.duplicate()
 	day = today
 	region = site
+	if selected.is_empty():
+		return # Snapshot restoration supplies the complete turn order.
 	for i in team.size():
 		var ally := Fighter.new(team[i],false,ROWS[i])
 		if setup == Setup.DUEL:

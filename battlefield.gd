@@ -54,9 +54,11 @@ func show_results() -> void:
 	timer = 0.0
 	map_return.emit()
 
-func _init(model: Battle) -> void:
+func _init(model: Battle, initialize := true) -> void:
 	game = model
 	view = View.new(game.region)
+	if not initialize:
+		return
 	reset()
 	view.focus = view.project(cursor)
 

@@ -181,3 +181,7 @@ All six jobs share a drawn pair while idle, moving and fighting. Samurai has a l
 The first four weapons are Tanto, Wakizashi, Katana and Dai-katana. Each has its own appearance, carried art and sprite dimensions. Job animations adapt to the equipped artwork in each hand.
 
 For playtesting, all six sword jobs can freely select any of the four in either unlocked slot, including identical pairs. Default loadouts, bonuses and lessons are provisional. See [Development](DEVELOPMENT.md) for current values.
+
+### Quicksave
+
+One persistent quicksave slot. F5 overwrites it and F9 restores it without confirmation, including during travel and combat. Preserve pending actions and random outcomes. Show brief feedback without blocking play.

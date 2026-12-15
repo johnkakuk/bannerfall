@@ -10,3 +10,4 @@ Read [Game design](docs/GAME_DESIGN.md) for intent and [Development](docs/DEVELO
 - Use Godot 4, typed GDScript, tabs and named Input Map actions. Keep rules testable independently of rendering. Keep art replaceable without gameplay edits. Preserve the keyboard-only path through every screen.
 - Update the development notes when behavior, tests or asset contracts change. Record newly agreed design decisions separately from suggestions. Keep original assets and verify distribution rights for third-party media. Never commit credentials or licensed local audio overrides.
 - Run the checks in the development notes. Report which checks actually ran, which failed or remain unverified, and the current branch. A passing Python check alone cannot establish that Godot runs.
+- Account for quicksave compatibility when changing gameplay state. Include a round-trip test for new persistent fields and update the save format version when existing snapshots become incompatible.
