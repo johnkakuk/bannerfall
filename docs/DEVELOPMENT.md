@@ -309,3 +309,7 @@ In the campaign, Shift opens orders. In the test sandbox Shift still toggles pat
 After results appear, Q/E browses individual combat records. Animated bars separate prior progress from earned AP. Newly mastered skills also appear on the summary. Q from the summary inspects a prospective recruit when present. J or K inside details returns to the summary without deciding. On the summary J accepts and K refuses. New recruits choose a secondary distinct from their current technique when possible. Save version 11 persists the inspected page and animation phase. Quickload and house tests cover these transitions and high-level recruits.
 
 The opening suite also accepts Borrowed crest, locates Iga through House orders, travels two days, deploys and plays the first story battle to completion through combat actions. It verifies the reward, recruitment decision screen, epilogue and return to Iga.
+
+### Captain
+
+A blue banner follows Ships at dawn and currently requires House level 6 and Warfare 3. Winning at Fuji promotes Ren, awards three additional House Points and opens two northern territory commissions, North wind and Cold water. Both field six opponents. Cold water also requires Medicine 3. The House ledger and orders reflect the promotion, which uses the saved event list. The story suite checks the promotion, bonus, gate conditions and valid six-on-six deployments. Chapter names, story details, requirements and rewards are provisional. Succession and unification remain open.

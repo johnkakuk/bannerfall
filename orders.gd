@@ -81,7 +81,7 @@ func draw(w: Node2D) -> void:
 		var task: Array = House.ERRANDS[h.dispatch]
 		dispatch = "%s   /   %s    •    %d / %d %s" % [h.roster[h.away_index].title,h.dispatch,h.completed,task[1],task[0]]
 	w.text_at(224,166,378,dispatch,13)
-	w.text_at(224,195,378,"House Lv %d    •    %d / %d ready    •    +%d coins daily" % [h.level,ready,h.roster.size(),h.daily_income()],13,w.GOLD)
+	w.text_at(224,195,378,"%s   •   Lv %d   •   %d / %d ready   •   +%d daily" % [h.rank_title(),h.level,ready,h.roster.size(),h.daily_income()],13,w.GOLD)
 	w.draw_line(Vector2(240,211),Vector2(589,211),Color("ba9458"))
 	var detail := ""
 	var tip := ""

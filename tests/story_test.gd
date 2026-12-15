@@ -23,6 +23,8 @@ func run() -> void:
 	key("back")
 	w.house.level = 20
 	w.house.ranks.Diplomacy = 3
+	w.house.ranks.Warfare = 3
+	assert(w.house.rank_title() == "Retainer" and not w.house.offered("North wind"))
 	w.house.ranks.Espionage = 2
 	assert(not w.house.offered("Ships at dawn"))
 	for title in Quick.House.CHAPTERS:
@@ -49,6 +51,8 @@ func run() -> void:
 		game.leader().hp = 0
 		game.finish_action()
 		assert(game.result == "Victory" and game.units[game.team.size()+1].hp > 0)
+		if job.event == "Captain":
+			assert(game.house_points >= 4 and game.units.size() == 12)
 		assert(job.event in w.house.events and not w.house.offered(title))
 		w.field.show_results()
 		w.field.timer = 2.0
@@ -57,6 +61,19 @@ func run() -> void:
 		assert(w.field.mode == "Epilogue")
 		key("accept_trip")
 		assert(w.field == null)
+	assert(w.house.rank_title() == "Captain" and w.house.offered("North wind"))
+	assert(not w.house.offered("Cold water"))
+	w.house.ranks.Medicine = 3
+	for order in ["North wind","Cold water"]:
+		assert(w.house.offered(order))
+		w.house.contract = order
+		var patrol := Quick.Battle.new(w.house,w.house.roster,0,w.house.objective(),Quick.Battle.Setup.NORMAL,order)
+		assert(patrol.units.size() == 12 and patrol.leader() == null)
+		for fighter in patrol.units:
+			assert(not patrol.terrain.water(fighter.pos))
+			assert(patrol.at(fighter.pos) == fighter)
+		patrol.finish("Victory")
+		assert(not w.house.offered(order))
 	var hero: Quick.House.Member = w.house.roster[0]
 	assert(hero.missing("Gunner",w.house.events) != "")
 	hero.mastered = {"A":"Samurai","B":"Sniper","C":"Shinobi"}

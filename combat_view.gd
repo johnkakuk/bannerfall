@@ -582,7 +582,7 @@ func draw(w: Node2D,b: RefCounted) -> void:
 	for f in order:
 		fighter(w,b,f)
 	if b.mode in ["Briefing","Epilogue"]:
-		chapter_card(w,g,b.mode == "Epilogue")
+		chapter_card(w,g,b.mode == "Epilogue",b.timer)
 		return
 	if terrain.interior and w.opening.speaking:
 		return
@@ -810,7 +810,7 @@ func results(w: Node2D,b: RefCounted) -> void:
 	else:
 		w.text_at(64,y+215,512,"Q / E   Retainer details        J   Continue",14,GOLD)
 
-func chapter_card(w: Node2D, game: Battle, ending: bool) -> void:
+func chapter_card(w: Node2D, game: Battle, ending: bool, age: float) -> void:
 	var chapter: Dictionary = Battle.House.CHAPTERS[game.commission]
 	var lines: Array = chapter.ending if ending else chapter.orders
 	w.draw_set_transform(Vector2.ZERO)
@@ -825,3 +825,29 @@ func chapter_card(w: Node2D, game: Battle, ending: bool) -> void:
 		w.text_at(145,177+i*21,442,lines[i],13)
 	w.text_at(145,222,442,chapter.reward if ending else game.objective_text()+"   •   Gold crest",14,GOLD)
 	w.text_at(30,258,580,"J   Return to map" if ending else "J   Formation",13)
+	if ending and Battle.House.JOBS[game.commission].event == "Captain":
+		promotion(w,age)
+
+func promotion(w: Node2D, age: float) -> void:
+	var drop := smoothstep(0.0,0.45,age)
+	w.draw_set_transform(Vector2(320,roundf(52*drop)))
+	w.draw_rect(Rect2(-30,-50,60,69),w.INK)
+	w.draw_rect(Rect2(-28,-50,56,67),Color("205689"))
+	for x in [-26,24]:
+		w.draw_rect(Rect2(x,-50,2,65),GOLD)
+	for y in [-45,-38]:
+		w.draw_rect(Rect2(-22,y,44,3),w.PAPER)
+	w.draw_circle(Vector2(0,-8),24,w.INK)
+	w.draw_circle(Vector2(0,-8),21,GOLD,false,2)
+	for i in 6:
+		var angle := i*PI/3
+		var axis := Vector2.from_angle(angle)
+		var center := Vector2(0,-8)
+		var p := center+axis*10
+		w.draw_colored_polygon([p-axis*6,p+axis.orthogonal()*4,p+axis*8,p-axis.orthogonal()*4],GOLD)
+		if age > 0.4 and age < 1.2:
+			var t := (age-0.4)/0.8
+			var spark := (center+axis*(23+38*t)).round()
+			w.draw_rect(Rect2(spark,Vector2(3,3)),Color(GOLD,1.0-t))
+	w.draw_circle(Vector2(0,-8),3,w.PAPER)
+	w.draw_set_transform(Vector2.ZERO)

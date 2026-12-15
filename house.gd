@@ -106,7 +106,10 @@ const JOBS := {
 	"Northern school":{"site":11,"level":4,"cap":6,"pay":180,"bonus":"Training","needs":{"Training":6},"event":"Sendai school","after":"First school","note":"Help the first pupils open a second school."},
 	"Borrowed crest":{"site":4,"level":1,"cap":4,"pay":75,"bonus":"Espionage","needs":{},"event":"Stolen seal","note":"Follow the false collectors to Iga."},
 	"Paper shadows":{"site":19,"level":3,"cap":6,"pay":150,"bonus":"Diplomacy","needs":{"Espionage":2},"event":"Shinobi mission","after":"Stolen seal","note":"Find the shinobi courier in Kumano."},
-	"Ships at dawn":{"site":22,"level":5,"cap":6,"pay":230,"bonus":"Commerce","needs":{"Diplomacy":3},"event":"Portuguese arrival","after":"Shinobi mission","note":"Keep the harbor open for the foreign ship."}
+	"Ships at dawn":{"site":22,"level":5,"cap":6,"pay":230,"bonus":"Commerce","needs":{"Diplomacy":3},"event":"Portuguese arrival","after":"Shinobi mission","note":"Keep the harbor open for the foreign ship."},
+	"A blue banner":{"site":16,"level":6,"cap":6,"pay":300,"bonus":"Warfare","needs":{"Warfare":3},"event":"Captain","after":"Portuguese arrival","points":3,"note":"Lead the company at Fuji. Earn your command."},
+	"North wind":{"site":8,"level":7,"cap":6,"pay":320,"bonus":"Stewardship","needs":{},"after":"Captain","claim":true,"team":["Samurai","Gunner","Warrior Monk","Monk","Sniper","Scout"],"note":"Claim the northern crossing at Tsugaru."},
+	"Cold water":{"site":7,"level":8,"cap":6,"pay":350,"bonus":"Medicine","needs":{"Medicine":3},"after":"Captain","claim":true,"team":["Spymaster","Physician","Shinobi","Sniper","Monk","Samurai"],"note":"Secure both banks of the Ishikari."}
 }
 
 const CHAPTERS := {
@@ -124,11 +127,19 @@ const CHAPTERS := {
 		"leader":"Genzo","team":["Samurai","Archer","Warrior Monk","Sniper","Physician"],
 		"orders":["Kiri saw Genzo ride into Hakata before dawn.","He means to seize the ship and blame the men on that list."],
 		"ending":["The Portuguese merchants have come ashore with firearms.","Our lord sent for his finest archers to meet them."],
-		"reward":"Gunner    /    Story requirement met"}
+		"reward":"Gunner    /    Story requirement met"},
+	"A blue banner":{
+		"leader":"Iwao","team":["Samurai","Warrior Monk","Gunner","Physician","Sniper","Shinobi"],
+		"orders":["Iwao has taken the pass. Take six of our best to Fuji.","You choose the ground. This is your command, Ren."],
+		"ending":["My lord handed me his blue banner. For once, I had","nothing to say. The men were already calling me Captain."],
+		"reward":"Captain    /    +3 House Points    •    Northern territories"}
 }
 
 func offered(title: String) -> bool:
 	return contract == "" and title in JOBS and unlocked(JOBS[title]) and eligible(JOBS[title].level,JOBS[title].needs)
+
+func rank_title() -> String:
+	return "Captain" if "Captain" in events else "Retainer"
 
 func objective() -> int:
 	return JOBS[contract].site if contract != "" else -1
