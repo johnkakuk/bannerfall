@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Hip = preload("res://hip_art.gd")
 const Motion = preload("res://attack_motion.gd")
 const Art = preload("res://weapon_art.gd")
 const Reactions = preload("res://reactions.gd")
@@ -60,63 +61,91 @@ static func samurai(w: Node2D, base: Transform2D, frame: Texture2D, stance: Text
 	w.draw_set_transform_matrix(base)
 	Reactions.glint(w,held*art.tip,5*sin(PI*clampf((time-0.40)/0.16,0,1)),GOLD)
 
-# A local anchor shared by the scabbard, the supporting hand and the crop
-# of the sliding sprite. Move it back during the snap and forward on return.
-static func sheath_anchor(time: float) -> Vector2:
-	var pull := smoothstep(0.33,0.45,time)-smoothstep(0.85,1.17,time)
-	var close := smoothstep(1.28,1.63,time)
-	return Vector2(-3-8*pull-5*(smoothstep(1.04,1.27,time)-close),5+2*pull).round()
+# Animation beats after the flash. The same cursor along the illustrated
+# sprite drives the wrist position and the edge of the visible region.
+const GUIDE := 1.16
+const DOCK := 1.55
+const CLOSED := 1.98
+const REST := Vector2(-5,5)
+
+static func sheath_anchor(time: float, rest := REST) -> Vector2:
+	var draw_back := smoothstep(0.31,0.45,time)
+	var return_in := smoothstep(0.85,GUIDE,time)
+	var anchor := rest.lerp(Vector2(-11,7),draw_back).lerp(Vector2(1,3),return_in)
+	anchor = anchor.lerp(Vector2(-9,5),smoothstep(GUIDE,DOCK,time))
+	return anchor.lerp(rest,smoothstep(DOCK,CLOSED,time)).round()
 
 static func exposure(time: float) -> float:
-	return smoothstep(0.33,0.45,time)*(1-smoothstep(1.28,1.63,time))
+	return smoothstep(0.33,0.45,time)*(1-smoothstep(DOCK+0.045,CLOSED,time))
 
-static func kensei_pose(aim: Vector2, time: float, art: Art) -> Transform2D:
-	var axis := Vector2.from_angle(PI-0.26)
-	var length := (art.tip-art.grip).length()
-	var reach := lerpf(6,length,exposure(time))
-	var start := sheath_anchor(time)-axis*reach
-	var angle := axis.angle()-(art.tip-art.grip).angle()
+static func guide_point(time: float, art: Art) -> Vector2:
+	var edge := art.grip+Vector2(9,-1)
+	return edge.lerp(art.tip,smoothstep(GUIDE,DOCK,time))
+
+static func kensei_pose(aim: Vector2, time: float, art: Art, rest := REST) -> Transform2D:
+	var mouth := sheath_anchor(time,rest)
+	var closed := art.grip+Vector2(6,0)
+	var angle := PI+Hip.ANGLE
+	var contact := closed.lerp(art.tip,exposure(time))
+	if time >= GUIDE and time < DOCK:
+		contact = guide_point(time,art)
+	if time <= 0.45 or time >= GUIDE:
+		return Transform2D(angle,mouth).translated_local(-contact)
+	var start := mouth-(art.tip-art.grip).rotated(angle)
 	var sweep := smoothstep(0.45,0.535,time)
 	var high := Vector2(18,-11+aim.y*4)
 	var hand := start.lerp(high,sweep)
-	angle = lerpf(angle,-0.88+aim.y*0.35,sweep)
-	var lower := smoothstep(0.81,1.07,time)
+	var rotation := lerpf(angle,-0.88+aim.y*0.35,sweep)
+	var lower := smoothstep(0.81,0.98,time)
 	hand = hand.lerp(Vector2(16,6),lower)
-	angle = lerpf(angle,0.24,lower)
-	var align := smoothstep(1.07,1.28,time)
-	hand = hand.lerp(start,align)+Vector2(0,-14)*sin(PI*align)
-	angle = lerpf(angle,axis.angle()-(art.tip-art.grip).angle(),align)
-	# Foreshorten the sprite when it turns across the camera.
+	rotation = lerpf(rotation,0.24,lower)
+	var align := smoothstep(0.98,GUIDE,time)
+	var join := mouth-(guide_point(GUIDE,art)-art.grip).rotated(angle)
+	hand = hand.lerp(join,align)+Vector2(0,-15)*sin(PI*align)
+	rotation = lerpf(rotation,angle,align)
 	var depth := 1.0-0.73*maxf(sin(PI*sweep),sin(PI*align))
-	var held := Motion.socket(hand,angle,art)
+	var held := Motion.socket(hand,rotation,art)
 	held.x *= depth
 	held.origin = hand.round()-held.basis_xform(art.grip)
 	return held
 
-static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, art: Art) -> void:
-	var held := kensei_pose(aim,time,art)
+static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, art: Art, facing: int) -> void:
+	var mount_at := Hip.mount(base.origin+Vector2(0,21),facing)
+	var rest := base.affine_inverse()*mount_at.origin
+	var held := kensei_pose(aim,time,art,rest)
 	var hand := held*art.grip
-	var mouth := sheath_anchor(time)
+	var mouth := sheath_anchor(time,rest)
 	var lean := Vector2(-2,3)*smoothstep(0,0.26,time)
 	lean = lean.lerp(Vector2(4,1),smoothstep(0.39,0.52,time)).lerp(Vector2.ZERO,smoothstep(0.88,1.22,time)).round()
-	var sheath := base*Transform2D(-0.26,mouth)
-	w.draw_set_transform_matrix(sheath)
-	w.draw_rect(Rect2(-32,-3,33,6),Color("160f22"))
-	w.draw_rect(Rect2(-30,-2,28,2),Color("813132"))
-	for x in [-31,-7,-3]:
-		w.draw_rect(Rect2(x,-2,2,4),GOLD)
+	var sheath := base*Transform2D(Hip.ANGLE,mouth)
+	var behind := Hip.behind(facing)
+	if behind:
+		if time < 0.32 or time >= CLOSED:
+			Hip.draw(w,sheath)
+			Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
+			Motion.stamp(w,base,Motion.HAND,hand)
+			Motion.body(w,base,frame,stance,lean,Color.WHITE)
+			return
+		Hip.scabbard(w,sheath)
 	Motion.arm(w,base,lean+Vector2(-4,0),mouth,cloth)
 	Motion.body(w,base,frame,stance,lean,Color.WHITE)
+	if not behind:
+		Hip.scabbard(w,sheath)
 	Motion.stamp(w,base,Motion.HAND,mouth)
 	Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
 	w.draw_set_transform_matrix(base*held)
-	var visible := ceilf(lerpf(art.grip.x+6,art.sprite.get_width(),exposure(time)))
+	var visible := ceilf(lerpf(art.grip.x+7,art.sprite.get_width(),exposure(time)))
 	var crop := Rect2(0,0,visible,art.sprite.get_height())
 	w.draw_texture_rect_region(art.sprite,crop,crop)
 	Motion.stamp(w,base,Motion.HAND,hand)
 	w.draw_set_transform_matrix(base)
+	if time >= GUIDE and time <= CLOSED:
+		# A foreground thumb overlaps the moving silver pixels at the guide.
+		w.draw_rect(Rect2(mouth+Vector2(-3,0),Vector2(5,4)),Color("271524"))
+		w.draw_rect(Rect2(mouth+Vector2(-2,0),Vector2(3,3)),Color("e28f5c"))
+		w.draw_rect(Rect2(mouth+Vector2(-2,-1),Vector2(2,2)),Color("ffdc9e"))
 	Reactions.glint(w,mouth,5*sin(PI*clampf((time-0.19)/0.17,0,1)),ICE)
-	Reactions.glint(w,mouth,4*sin(PI*clampf((time-1.58)/0.16,0,1)),GOLD)
+	Reactions.glint(w,mouth,4*sin(PI*clampf((time-CLOSED+0.04)/0.16,0,1)),GOLD)
 	var age := time-FLASH
 	if age >= -0.035 and age < 0.21:
 		var center := aim*27

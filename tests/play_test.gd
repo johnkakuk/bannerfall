@@ -392,6 +392,18 @@ func check_camera_return(destination: int) -> void:
 func check_signature_attacks(view: RefCounted) -> void:
 	const Motion = preload("res://attack_motion.gd")
 	const Signature = preload("res://signature_motion.gd")
+	const Hip = preload("res://hip_art.gd")
+	for job in ["Ashigaru","Samurai","Kensei"]:
+		assert(Hip.carries(job))
+	for job in ["Monk","Archer","Herbalist","Shinobi"]:
+		assert(not Hip.carries(job))
+	for facing in 8:
+		var mount := Hip.mount(Vector2.ZERO,facing)
+		assert(mount.origin.y == -16)
+		if facing in [5,6,7]:
+			assert(Hip.behind(facing) and mount.origin.x < 0)
+		elif facing in [1,2,3]:
+			assert(not Hip.behind(facing) and mount.origin.x > 0)
 	const Field = preload("res://battlefield.gd")
 	const Battle = preload("res://battle.gd")
 	const House = preload("res://house.gd")
@@ -404,12 +416,13 @@ func check_signature_attacks(view: RefCounted) -> void:
 		for facing in Battle.DIRECTIONS:
 			var base: Transform2D = view.attack_transform(Vector2(300,150),facing)
 			var aim := Vector2(2,signi(facing.x+facing.y)).normalized()
-			for i in 110:
+			for i in 132:
 				var t := i/60.0
 				var pose := Signature.samurai_pose(aim,t,view.sword_art) if job == "Samurai" else Signature.kensei_pose(aim,t,view.sword_art)
 				assert((base*pose).is_finite())
-				if kind == Motion.Style.KENSEI and i == 77:
-					assert((pose*view.sword_art.tip).distance_to(Signature.sheath_anchor(t)) < 1)
+				if kind == Motion.Style.KENSEI and t >= Signature.GUIDE and t <= Signature.DOCK:
+					var guide := Signature.guide_point(t,view.sword_art)
+					assert((pose*guide).distance_to(Signature.sheath_anchor(t)) < 0.01)
 		for rival in [true,false]:
 			var h := House.new()
 			var g := Battle.new(h,h.roster.slice(0,2),0,0)
@@ -434,4 +447,4 @@ func check_signature_attacks(view: RefCounted) -> void:
 			assert(field.mode == "Impact" and field.target.hp == hp)
 	assert(Motion.style("Ashigaru","Attack") == Motion.Style.SWORD)
 	assert(Signature.exposure(0.0) == 0 and Signature.exposure(0.55) == 1)
-	assert(Signature.exposure(1.68) == 0)
+	assert(Signature.exposure(Signature.CLOSED) == 0)

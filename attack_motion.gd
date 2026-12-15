@@ -45,7 +45,7 @@ static func recovery(kind: Style) -> float:
 	match kind:
 		Style.SWORD: return CUT_RECOVERY
 		Style.SAMURAI: return 0.65
-		Style.KENSEI: return 1.26
+		Style.KENSEI: return 1.64
 		_: return 0.18
 
 static func swing_cue(kind: Style) -> float:
