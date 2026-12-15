@@ -169,10 +169,11 @@ func update(delta: float) -> void:
 				mode = "Impact"
 		"Impact":
 			if timer >= (0.9 if game.active.enemy else 1.35):
-				if game.result == "Victory":
-					mode = "Celebration"
+				if game.result in ["Victory","Defeat"]:
+					mode = "Outcome"
 					timer = 0.0
-					sound.emit("victory")
+					if game.result == "Victory":
+						sound.emit("victory")
 				elif game.result != "":
 					show_results()
 				elif game.active.enemy:
@@ -180,8 +181,8 @@ func update(delta: float) -> void:
 				else:
 					menu()
 
-		"Celebration":
-			if timer >= View.VICTORY_DURATION:
+		"Outcome":
+			if timer >= View.OUTCOME_DURATION:
 				show_results()
 
 func cancel() -> void:
@@ -284,12 +285,12 @@ func handle(event: InputEvent) -> bool:
 		return false
 	var ok := event.is_action_pressed("accept_trip")
 	var back := event.is_action_pressed("back")
-	if mode == "Celebration":
+	if mode == "Outcome":
 		if ok and timer > 0.5:
-			timer = maxf(timer,View.VICTORY_DURATION-0.4)
+			timer = maxf(timer,View.OUTCOME_DURATION-0.4)
 		return false
 	if mode == "Results":
-		if game.result == "Victory" and timer < 1.1:
+		if game.result in ["Victory","Defeat"] and timer < 1.1:
 			if ok or back:
 				timer = 1.1
 			return false

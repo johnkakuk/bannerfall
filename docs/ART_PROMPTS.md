@@ -98,3 +98,9 @@ Rows read left to right in exact order. First row: foot soldier in broad black c
 
 House palette. Deep indigo, ivory and rich cobalt blue uniforms with gold trim.
 Pine palette. Crimson red, vermilion and charcoal uniforms with brass trim.
+
+## defeat.png
+
+Reference image art/battle/victory.png. The blood spatters are animated separately in outcome.gd.
+
+> Create the matching DEFEAT counterpart to the supplied Bannerfall VICTORY graphic. Exact text "DEFEAT" only, six bold uppercase letters, no other text. Same dynamic slanted brush-lettering style, proportions, thick outline, bevel, broad swash and central distressed Japanese sun disk as the supplied reference. Replace the cheerful palette with cold ivory to silver-blue letters, midnight ink outlines, a sweeping deep indigo brushstroke and a weathered desaturated crimson sun with scattered ash fragments. Somber, dramatic, legible at very small size. Transparent background PNG. Horizontal 3:1 aspect, tightly fitted to content with tiny clear safety margin on all sides, fully visible. No border or scenery.
