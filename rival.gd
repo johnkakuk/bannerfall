@@ -13,6 +13,7 @@ const MIN_DAYS := 10
 const MAX_DAYS := 15
 
 class Party:
+	var company := 0
 	var expires_on: int
 	var presence := 0.0
 	var site: int
@@ -23,6 +24,7 @@ class Party:
 	const FACINGS := {Vector2i.RIGHT:1,Vector2i.DOWN:3,Vector2i.LEFT:5,Vector2i.UP:7}
 
 	func _init(start: int, expiry := MAX_DAYS) -> void:
+		company = (start+expiry)%3
 		expires_on = expiry
 		site = start
 		goal = site

@@ -78,7 +78,10 @@ func draw(w: Node2D) -> void:
 		elif days > 0:
 			status = "Out %d days" % days
 		w.text_at(493,y,98,status,12,w.GOLD if u in team else w.PAPER)
-	if setup == Battle.Setup.DUEL:
+	if w.rival.engaged and house.ranks.Espionage >= 3:
+		var names := house.company_jobs(w.rival.opponent.company,maxi(1,team.size()-1))
+		w.text_at(217,278,377,"  /  ".join(names),11,w.GOLD)
+	elif setup == Battle.Setup.DUEL:
 		var loadout := "Q E   Main   /   "+selected.main_sword
 		if selected.dual():
 			loadout += "      A D   Off   /   "+selected.off_sword

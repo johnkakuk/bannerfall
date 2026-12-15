@@ -67,6 +67,25 @@ var territories: Array[int] = []
 func daily_income() -> int:
 	return territories.size() * (2 + ranks.Stewardship) + schools() * (5 + ranks.Training)
 
+const COMPANIES := ["Guard","Outriders","Vanguard"]
+const COMPANIONS := [
+	["Ashigaru","Monk","Herbalist","Archer","Scout"],
+	["Scout","Archer","Monk","Scout","Herbalist"],
+	["Archer","Ashigaru","Scout","Herbalist","Monk"]
+]
+const VETERANS := {"Ashigaru":"Samurai","Monk":"Warrior Monk","Herbalist":"Physician","Archer":"Sniper","Scout":"Shinobi"}
+const CAPTAINS := ["Kensei","Spymaster","Gunner"]
+
+func company_jobs(company: int, count: int) -> Array:
+	var jobs: Array = COMPANIONS[company].slice(0,count)
+	for i in jobs.size():
+		if level >= 4+i*2:
+			jobs[i] = VETERANS[jobs[i]]
+	var captain: String = CAPTAINS[company]
+	if level >= 12 and Member.MILESTONES[captain] in events and not jobs.is_empty():
+		jobs[0] = captain
+	return jobs
+
 func schools() -> int:
 	return int("First school" in events) + int("Sendai school" in events)
 
@@ -258,7 +277,12 @@ func benefit(key: String, step := 0) -> String:
 		"Training": return "EXP and AP   +%d%%    •    Tuition   %d per school" % [2*(rank-1),5+rank]
 		"Stewardship": return "Territory income    %d per day, per site" % (2+rank)
 		"Medicine": return "Recovery    %d days" % duration()
-		"Espionage": return "Rival level and departure" if rank >= 4 else ("Rival level" if rank >= 2 else "Rival positions")
+		"Espionage":
+			if rank >= 4:
+				return "Rival roster and departure"
+			if rank >= 3:
+				return "Rival roster"
+			return "Rival level" if rank >= 2 else "Rival positions"
 		"Craftsmanship": return "Outfitter    %d accessories" % (6+int(rank>=2)+int(rank>=4))
 	return ""
 
@@ -274,8 +298,12 @@ func next_goal(key: String) -> String:
 				if rank < Member.Goods.RANK[item]:
 					return "Rank %d    •    %s" % [Member.Goods.RANK[item],item]
 		"Espionage":
-			if rank < 4:
-				return "Rank 2    •    Rival level" if rank < 2 else "Rank 4    •    Rival departure"
+			if rank < 2:
+				return "Rank 2    •    Rival level and company"
+			if rank == 2:
+				return "Rank 3    •    Rival roster"
+			if rank == 3:
+				return "Rank 4    •    Rival departure"
 	for title in JOBS:
 		var job: Dictionary = JOBS[title]
 		if key in job.needs and rank < job.needs[key]:
