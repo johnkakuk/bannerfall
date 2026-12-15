@@ -69,3 +69,9 @@ Built-in imagegen. Each original 1672×941 PNG in art/battle uses the same base 
 - **kyoto.png** Sunset over Kyoto, perched view over distant old tiled roofs and a pagoda silhouette at the far left edge, Kamo river winding through the valley at right, layers of wooded mountain ridges and glowing apricot sun in upper right, amber and peach sky with thin luminous horizontal clouds transitioning through lavender mist to smoky blue-green shadows. A tiny flight of birds.
 - **cedars.png** Misty forest shrine at dawn, seen from above the treeline. Distant cedar mountains, muted jade green and slate blue, glowing pale gold sky, narrow strands of light fog, an ancient scarlet torii on the far upper left edge, deep emerald foliage framing both lower corners.
 - **lake.png** Lake Biwa from a mountain overlook at late morning, long ribbons of soft clouds over pale cerulean sky and distant ultramarine mountains, silvery sunlight on still turquoise water, two tiny traditional fishing boats far to the right, a rocky pine headland in the upper left. Shadowy blue teals at the lower edge.
+
+## victory.png
+
+Built-in imagegen, transparent background.
+
+> Original videogame victory title artwork, transparent PNG, landscape wide ratio about 3:1. Exact text "VICTORY" once in enormous bold slanted handcrafted brush calligraphy in English, unmistakable letters, warm luminous ivory to gold gradient, beveled amber shadow and dark oxblood outline, short expressive brush stroke terminals, silhouette extremely legible and thick at small sizes. A single dynamic broad vermilion Japanese sumi brushstroke sweeping left to right behind the lettering and a distressed gold sun disk behind center, tiny gold flecks. Premium Sengoku Japan tactical RPG victory graphic. Absolutely no other text, numbers, kanji, logo, people, weapons, backgrounds, drop shadow rectangle, or scenery. Isolated horizontal emblem with transparent margins around entire title, no edges clipped.

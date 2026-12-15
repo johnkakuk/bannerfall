@@ -1,7 +1,9 @@
 extends RefCounted
 
 const Battle = preload("res://battle.gd")
-const VICTORY_DURATION := 5.4
+const Victory = preload("res://victory.gd")
+const VICTORY_DURATION := Victory.DURATION
+var victory := Victory.new()
 const Motion = preload("res://attack_motion.gd")
 var sword_art: Motion.WeaponArt = load("res://art/battle/gear/sword.tres")
 var bow_art: Motion.WeaponArt = load("res://art/battle/gear/bow.tres")
@@ -40,7 +42,7 @@ func path_position(b: RefCounted) -> Vector2:
 func track(b: RefCounted, delta: float) -> void:
 	var aim := project(b.cursor)
 	if b.mode == "Celebration":
-		aim = project(Vector2i(3,3))-Vector2(0,22)
+		aim = project(Vector2i(3,3))-Vector2(0,59)
 	elif b.mode == "Walking":
 		aim = path_position(b)
 	elif b.mode == "Forecast":
@@ -405,7 +407,7 @@ func draw(w: Node2D,b: RefCounted) -> void:
 	for f in order:
 		fighter(w,b,f)
 	if b.mode == "Celebration":
-		celebrate(w,b.timer)
+		victory.draw(w,b.timer)
 		return
 	effects(w,b)
 	if b.mode in ["Orient","Facing"]:
@@ -541,33 +543,6 @@ func hud(w: Node2D,b: RefCounted) -> void:
 	w.text_at(572,30,58,"Ht %d" % Battle.elevation(b.cursor),13,GOLD)
 	w.draw_rect(Rect2(0,332,640,28),Color("142932ed"))
 	w.text_at(0,351,640,hint,12)
-
-func celebrate(w: Node2D, t: float) -> void:
-	var title := "BATTLE WON!"
-	for i in 34:
-		var phase := t-0.045*i
-		if phase < 0 or phase > 2.6:
-			continue
-		var p := Vector2((i*137)%640+18*sin(phase*4+i),phase*148-12)
-		w.draw_set_transform(p,phase*4+i)
-		w.draw_rect(Rect2(-3,-1,6,3),GOLD if i%2 else w.PAPER)
-	w.draw_set_transform(Vector2.ZERO)
-	for i in title.length():
-		var tick := t-0.45-0.105*i
-		if tick < 0 or t > 4.25:
-			continue
-		var slide := 1.0-smoothstep(0,0.58,tick)
-		var p := Vector2(320+(i-5)*34+slide*215,175-85*slide)
-		var opacity := 1.0-smoothstep(3.75,4.25,t)
-		var flash := 1.0-smoothstep(0,0.28,absf(t-2.15))
-		w.draw_set_transform(p.round(),-0.05,Vector2.ONE*(1.0+0.12*flash))
-		for j in 8:
-			var stroke := Vector2.RIGHT.rotated(j*PI/4)*3
-			w.text_at(-22+stroke.x,15+stroke.y,44,title[i],39,Color(Color("6a2716"),opacity))
-		w.text_at(-22,14,44,title[i],39,Color(Color("db5a29"),opacity))
-		w.text_at(-22,11,44,title[i],39,Color(GOLD.lerp(Color.WHITE,flash),opacity))
-	w.draw_set_transform(Vector2.ZERO)
-	w.draw_rect(Rect2(0,0,640,360),Color(0,0,0,smoothstep(VICTORY_DURATION-0.62,VICTORY_DURATION,t)))
 
 func results(w: Node2D,b: RefCounted) -> void:
 	var game: Battle = b.game
