@@ -1,7 +1,8 @@
-[gd_resource type="Resource" load_steps=3 format=3]
+[gd_resource type="Resource" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://weapon_art.gd" id="1"]
 [ext_resource type="Texture2D" path="res://art/battle/gear/katana.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/battle/gear/katana_sheath.svg" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -9,3 +10,8 @@ sprite = ExtResource("2")
 grip = Vector2(11, 7)
 second_grip = Vector2(4, 7)
 tip = Vector2(42, 1)
+family = 0
+sheath = ExtResource("3")
+sheath_origin = Vector2(28, 2)
+collar = Vector2(17, 7)
+carry_scale = 0.88

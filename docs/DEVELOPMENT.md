@@ -119,11 +119,22 @@ After the last KO, surviving allies celebrate with the corresponding pose in art
 
 The recap uses actual action EXP, AP applied to the equipped technique up to mastery, changes in House EXP and points, coins taken and recovery days. It does not award anything a second time. tests/play_test.gd checks the transition and dismissal. tests/engagement_test.gd checks the full simulated battle and result gate.
 
-### Replaceable weapon art
+### Weapon resources
 
-The original pixel sprites in art/battle/gear use native gameplay pixels. Duplicate sword.tres or bow.tres, change the sprite and set its grip point in pixels from the top left. For swords, set second_grip and tip. The default katana.png has two hand anchors seven pixels apart. Bow resources use the two string anchors instead. Assign the resource to the combat view's sword_art or bow_art. Both factions use the same art and pose timings. The equipped teaching item still controls skills independently.
+Each entry in character.gd's SWORDS catalog loads an item resource from art/battle/gear. Duplicate katana.tres to add an item and register it under its title. weapon.gd defines allowed jobs, per-hit ATK, equipped DEF and the lesson index in each job's kit. The lessons dictionary supports explicit per-job overrides. The initial tuning is provisional.
 
-Both hands follow the same sword transform through the lift, diagonal cut and low follow-through. The 175 ms sweep uses a continuous cosine curve aligned with contact at 0.57 seconds. The tip trail samples earlier poses. Recovery lasts 0.49 seconds. With the standard animation, Twin strike, Cleave and Moonfall retain a preliminary swing and a single damage roll. The animator draws the supporting arm, body, weapon and gripping fingers in depth order. The full pose mirrors at the unit's chest. Both parts of the arrow animation share this transform even on shots projected vertically up or down. The play test checks the anchor position across all facings and the arrow release point.
+| Item | ATK | DEF | Job technique | Animation family |
+| --- | --- | --- | --- | --- |
+| Tanto | 0 | 2 | First | Compact |
+| Wakizashi | 1 | 1 | Second | Compact |
+| Katana | 2 | 0 | First | Standard |
+| Dai-katana | 3 | 0 | Second | Heavy |
+
+For new artwork, duplicate sword.tres and assign the item’s art field to the copy. Use native pixel coordinates from the top left for grip, second_grip, collar, tip and sheath_origin. The collar marks the end of the visible hilt at rest. The sheath extends left from its origin. The hand spacing, carry_scale and family control the pose, scale and visual approach. Animation timing, Speed and targeting remain independent of sprite size. Both factions use the equipped art. The combat view retains default art for borrowed techniques. Bow resources use string_top and string_bottom.
+
+Run `godot --headless --script tests/weapon_test.gd` to check sprite anchors, return alignment, all 16 pairs for each sword job, AP, bonuses and training selection.
+
+For the standard Katana animation, both hands follow the same sword transform through the lift, diagonal cut and low follow-through. The 175 ms sweep uses a continuous cosine curve aligned with contact at 0.57 seconds. The tip trail samples earlier poses. Recovery lasts 0.49 seconds. With the standard animation, Twin strike, Cleave and Moonfall retain a preliminary swing and a single damage roll. The animator draws the supporting arm, body, weapon and gripping fingers in depth order. The full pose mirrors at the unit's chest. Both parts of the arrow animation share this transform even on shots projected vertically up or down. The play test checks the anchor position across all facings and the arrow release point.
 
 ### Local battle audio
 
@@ -163,7 +174,7 @@ Battle.resolve makes one 10% roll per landed damaging action, including techniqu
 
 The current job selects the animation for basic sword attacks and sword techniques. Samurai and Kensei also use their signature animation for Resolve. Cross-job bow, healing and unarmed skills keep their own animations. Ren retains his protagonist sprite across jobs.
 
-Samurai has a high hold, a gold crescent and a low finish with contact at 0.72 seconds. Kensei has a silver flash at 0.50 seconds and a 1.64 second recovery that keeps the sheathing motion visible on enemy turns too. Both share sword_art. signature_motion.gd animates the hand overlap and tip alignment from 1.16 to 1.55 seconds, followed by the sliding crop through 1.98 seconds. The hip art shows the first 18 pixels of katana.png at rest. The frames use original game art. The reference video is not part of the project.
+Samurai has a high hold, a gold crescent and a low finish with contact at 0.72 seconds. Kensei has a silver flash at 0.50 seconds and a 1.64 second recovery that keeps the sheathing motion visible on enemy turns too. Both read the equipped art. signature_motion.gd animates the hand overlap and tip alignment from 1.16 to 1.55 seconds, followed by the sliding crop through 1.98 seconds. The default Katana shows the first 18 pixels of katana.png at rest. The frames use original game art. The reference video is not part of the project.
 
 The play test checks all four facing transforms, job selection, scabbard alignment, audio events, HP before and after contact, and recovery for both factions. The opening roster, job prerequisites and damage rules are unchanged.
 
@@ -173,17 +184,17 @@ hip_art.gd attaches the sheathed sword to the left hip for Ashigaru, Samurai and
 
 For rear-facing sword poses, draw the torso and head after the moving hands, blade and Kensei flash. Front poses retain the near arm over the torso. Check both rear diagonals during the overhead hold, contact and Kensei return. The blade should disappear where it passes behind the back.
 
-The sheathed sprite uses 88% scale around the hip anchor. hip_art.gd draws a woven sash with a tied cord and places the resting hand relative to that anchor. The rear-view hand sits beneath the torso layer. While marching in place and walking, all six sword jobs replace the painted left arm with a sleeve and hand attached to the sheath. The right arm uses the original swing. hip_art.gd clips only the left sleeve on each facing before compositing the grip. Ren’s passing pose also restores the skirt behind the lowered fist. Action poses, reactions and Double Sword use their own layers. The drawn sword retains its original size. Kensei blends between the two scales during the draw and return. The play test checks the hand position in all eight directions.
+The default Katana uses 88% scale around the hip anchor. hip_art.gd draws a woven sash with a tied cord and places the resting hand relative to that anchor. The rear-view hand sits beneath the torso layer. While marching in place and walking, all six sword jobs replace the painted left arm with a sleeve and hand attached to the sheath. The right arm uses the original swing. hip_art.gd clips only the left sleeve on each facing before compositing the grip. Ren’s passing pose also restores the skirt behind the lowered fist. Action poses, reactions and Double Sword use their own layers. The drawn sword retains its original size. Kensei blends between the two scales during the draw and return. The play test checks the hand position in all eight directions.
 
 On the map and battlefield, the sash, sheath and resting hand follow the torso frame. They stay level through both planted beats and rise one pixel only on the passing frame. There is no separate vertical oscillation. The sheath tip tilts about one pixel either side of neutral over the full 44-unit stride. Marching in place has half the swing of walking. Combat actions, KO poses and deployment thumbnails use a neutral angle. The play test checks the fixed pivot, loop seam, hand alignment and relative swing in all eight directions.
 
 ### Class sprite test
 
-Run `godot --path . -- --class-test` for the optional training formation. Use `--double-sword` instead to start the same lineup with Double Sword mastered and equipped for the test session. Return twice starts combat. S and J open Action. J selects Attack, J previews the adjacent rival, then J confirms. The training selection includes only Haru (Scout), Nao (Shinobi) and Aya (Spymaster), with their usual job abilities. Ren remains in the house and off the training field. Normal startup is unchanged.
+Run `godot --path . -- --class-test` for the optional training formation. Use `--double-sword` instead to start the same lineup with Double Sword mastered and equipped for the test session. During training selection, W/S chooses a retainer, Q/E cycles the main weapon and A/D cycles the off hand with Double Sword. Return twice starts combat. S and J open Action. J selects Attack, J previews the adjacent rival, then J confirms. The training selection includes only Haru (Scout), Nao (Shinobi) and Aya (Spymaster), with their usual job abilities. Ren remains in the house and off the training field. Normal startup is unchanged.
 
 ### Double Sword
 
-The current tuning uses the Shinobi Crow cloak for 500 AP alongside Ambush. In Abilities, choose Double Sword on a compatible job. Passive / None removes the off hand. Equipment offers independent Main and Off choices. Pine grants 1 DEF and teaches the first job technique. Ember adds 2 ATK to its own hit and teaches the second. Each distinct lesson gets the full AP award once, even when several items teach it. The recap lists gains in teaching item, main and off order, skipping duplicates. The existing katana artwork serves both slots.
+The current tuning uses the Shinobi Crow cloak for 500 AP alongside Ambush. In Abilities, choose Double Sword on a compatible job. Passive / None removes the off hand. Equipment offers independent Main and Off choices. The default pair is Katana and Wakizashi. Each distinct lesson gets the full AP award once, even when several items teach it. The recap lists gains in teaching item, main and off order, skipping duplicates. Each hand uses its own artwork throughout the animation.
 
 `godot --headless --script tests/double_sword_test.gd` checks roster controls, training, restrictions, equipment, the nine possible pairs of hit outcomes, forecasting, timing, single-action EXP, techniques and first-hit KO. Battle.resolve runs both contacts synchronously for simulations. Battlefield uses begin_action and complete_pair to synchronize them to dual_motion.gd. A borrowed bow technique retains its bow pose.
 

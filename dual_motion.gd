@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Motion = preload("res://attack_motion.gd")
+const Member = preload("res://character.gd")
 const ART = preload("res://art/battle/gear/sword.tres")
 
 static func interval(job: String) -> float:
@@ -21,12 +22,12 @@ static func carried(hand: Vector2, angle: float, art: Motion.WeaponArt, size: fl
 	return Transform2D(angle,hand.round()).scaled_local(Vector2(size,1)).translated_local(-art.grip)
 
 # Hold both silhouettes clear of the walking feet, including mirrored steps.
-static func rest(w: Node2D, feet: Vector2, facing: int, stride: float, enemy: bool, raised := false, scale := 1.0, job := "") -> void:
+static func rest(w: Node2D, feet: Vector2, facing: int, stride: float, enemy: bool, member: Member, raised := false, scale := 1.0) -> void:
 	var flip := facing in [3,4,5]
 	var base := Transform2D(Vector2.LEFT if flip else Vector2.RIGHT,Vector2.DOWN,feet.round())
 	base = base.scaled_local(Vector2.ONE*scale).translated_local(Vector2(0,-21))
 	var swing := sin(TAU*stride/44.0)
-	var cloth := Motion.Hip.Outfit.new(job,enemy)
+	var cloth := Motion.Hip.Outfit.new(member.job,enemy)
 	for side in [-1,1]:
 		var angle: float = 0.63+side*swing*0.045
 		var hand := Vector2(9*side,5+roundf(side*swing))
@@ -37,8 +38,9 @@ static func rest(w: Node2D, feet: Vector2, facing: int, stride: float, enemy: bo
 			angle = 0.12+side*swing*0.045
 		if side < 0:
 			angle = PI-angle
-		var held := carried(hand,angle,ART,1.0 if raised else 0.68)
-		blade(w,base,held,cloth,side,ART)
+		var art := member.sword_art(side < 0)
+		var held := carried(hand,angle,art,1.0 if raised else art.idle_scale())
+		blade(w,base,held,cloth,side,art)
 
 # Relative to first contact. A short compression leads into a ballistic
 # jump, with a full turn before the first overhead arc begins.
@@ -111,16 +113,19 @@ static func pose(side: int, t: float, aim: Vector2, job: String, art: Motion.Wea
 	if t >= -span:
 		turn = lerpf(overhead,contact,2*sweep) if t < 0 else lerpf(contact,finish,2*sweep-1)
 	# Foreshorten through the low pose to keep the tip above the HP bar.
-	var size := lerpf(0.68,1.0,rise)-0.58*smoothstep(0,span,t)
-	return carried(hand.lerp(home,settle),lerp_angle(turn,angle,settle),art,lerpf(size,0.68,settle))
+	var size := lerpf(art.idle_scale(),1.0,rise)
+	size = lerpf(size,minf(0.85,13.0/art.grip.distance_to(art.tip)),smoothstep(0,span,t))
+	return carried(hand.lerp(home,settle),lerp_angle(turn,angle,settle),art,lerpf(size,art.idle_scale(),settle))
 
-static func attack(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Motion.Hip.Outfit, rear: bool, art: Motion.WeaponArt, facing: int, job: String, delay: float) -> void:
+static func attack(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Motion.Hip.Outfit, rear: bool, member: Member, facing: int, delay: float) -> void:
+	var job := member.job
 	var t := time-Motion.contact(Motion.Style.DUAL)
 	var fast := Motion.Hip.profile(job) == "Kensei"
 	var lean := Vector2(3,1)*(smoothstep(-0.13,0,t)-smoothstep(delay+0.09,delay+0.48,t))
 	if fast and t > -0.09 and t < delay+0.14:
 		Motion.body(w,base.translated_local(Vector2(-10,0)),frame,stance,lean.round(),Color(0.66,0.9,1,0.32),-1,true)
 	for side in [1,-1]:
+		var art := member.sword_art(side < 0)
 		var local: float = t if side == 1 else (t-delay if delay > 0 else -1.0)
 		if not rear and side == -1:
 			Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,-1 if Motion.Hip.painted_belt(job) else facing,true)
@@ -150,9 +155,10 @@ static func flash(w: Node2D, center: Vector2, age: float, side: int) -> void:
 	w.draw_colored_polygon([center-axis,center+width*5,tip,center-width*5],Color(0.36,0.74,1,opacity*0.52))
 	w.draw_colored_polygon([center-axis,center+width*2,tip,center-width*2],Color(0.94,1,1,opacity))
 
-static func fallen(w: Node2D, feet: Vector2) -> void:
+static func fallen(w: Node2D, feet: Vector2, member: Member) -> void:
 	for side in [-1,1]:
-		var held := carried(feet+Vector2(5*side,-3),-0.08 if side == 1 else PI+0.13,ART,0.68)
+		var art := member.sword_art(side < 0)
+		var held := carried(feet+Vector2(5*side,-3),-0.08 if side == 1 else PI+0.13,art,art.idle_scale())
 		w.draw_set_transform_matrix(held)
-		w.draw_texture(ART.sprite,Vector2.ZERO)
+		w.draw_texture(art.sprite,Vector2.ZERO)
 	w.draw_set_transform(Vector2.ZERO)

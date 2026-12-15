@@ -378,7 +378,7 @@ func _draw() -> void:
 			text_at(p.x-34,p.y+22,68,Travel.NAMES[i],12,GOLD if model.cursor==i else PAPER)
 	var traveling := not model.remaining.is_empty()
 	var scroll := Vector2(0, roundf(scroll_y))
-	retainer.draw(self, hero - scroll, elapsed, Color.WHITE, 0.0, false, false, house.roster[0].job,house.roster[0].dual())
+	retainer.draw(self, hero - scroll, elapsed, Color.WHITE, 0.0, false, false, house.roster[0])
 	if field != null:
 		draw_set_transform(Vector2.ZERO)
 		field.view.results(self,field)

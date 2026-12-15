@@ -153,9 +153,9 @@ func fallen(w: Node2D, f: Battle.Fighter, feet: Vector2, age: float) -> void:
 	w.draw_set_transform(feet,0,Vector2(-1 if f.enemy else 1,1))
 	w.draw_texture(pose,Vector2(-21,6-pose.get_height()-roundi(bounce)))
 	if f.member.dual():
-		Dual.fallen(w,feet-Vector2.DOWN*roundf(bounce))
+		Dual.fallen(w,feet-Vector2.DOWN*roundf(bounce),f.member)
 	elif Hip.carries(f.member.job):
-		Hip.draw(w,Transform2D(-0.10,feet.round()+Vector2(5,-5-roundi(bounce))))
+		Hip.draw(w,Transform2D(-0.10,feet.round()+Vector2(5,-5-roundi(bounce))),f.member.sword_art())
 	w.draw_set_transform(Vector2.ZERO)
 	if age < 0.35:
 		for i in 7:
@@ -178,9 +178,9 @@ func kneel(w: Node2D, f: Battle.Fighter, feet: Vector2, rising: bool) -> void:
 	w.draw_set_transform(feet.round(),0,Vector2(-1 if f.enemy else 1,1))
 	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),2-frame.get_height()),Color("deffdc") if rising else Color.WHITE)
 	if f.member.dual():
-		Dual.rest(w,feet+Vector2.DOWN*5,3 if f.enemy else 1,0,f.enemy,false,1.0,f.member.job)
+		Dual.rest(w,feet+Vector2.DOWN*5,3 if f.enemy else 1,0,f.enemy,f.member)
 	elif Hip.carries(f.member.job):
-		Hip.draw(w,Hip.mount(feet+Vector2.DOWN*5,3 if f.enemy else 1))
+		Hip.draw(w,Hip.mount(feet+Vector2.DOWN*5,3 if f.enemy else 1),f.member.sword_art())
 	w.draw_set_transform(Vector2.ZERO)
 
 func standard(w: Node2D, p: Vector2, jump: float, enemy: bool) -> void:
@@ -228,6 +228,12 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 			if not melee and Motion.is_sword(b.attack_style) and b.skill in ["Rush","Ambush","Shadow","Extort"]:
 				# Close the visual gap only. The action still resolves from the original tile.
 				reach = maxf(5.0,project(f.pos).distance_to(project(b.cursor))-28.0)
+			if Motion.is_sword(b.attack_style) and f.member.sword_art():
+				var offset_x := f.member.sword_art().approach()
+				if b.attack_style == Motion.Style.DUAL and b.second_delay > 0:
+					var blend := smoothstep(0,b.second_delay,b.pose_time()-Motion.contact(b.attack_style))
+					offset_x = lerpf(offset_x,f.member.sword_art(true).approach(),blend)
+				reach = maxf(3.0,reach+offset_x)
 			if b.attack_style == Motion.Style.DUAL:
 				var phase: float = b.pose_time()-Motion.contact(b.attack_style)
 				var launch := -0.30 if Hip.profile(f.member.job) == "Kensei" else -0.16
@@ -287,9 +293,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_set_transform(Vector2.ZERO)
 		w.draw_texture(pose,p+Vector2(-floorf(pose.get_width()/2.0),-44-roundf(leap)))
 		if f.member.dual():
-			Dual.rest(w,p-Vector2.DOWN*roundf(leap),1,0,false,true,1.0,f.member.job)
+			Dual.rest(w,p-Vector2.DOWN*roundf(leap),1,0,false,f.member,true)
 		elif Hip.carries(f.member.job):
-			Hip.draw(w,Hip.mount(p-Vector2.DOWN*roundf(leap),1))
+			Hip.draw(w,Hip.mount(p-Vector2.DOWN*roundf(leap),1),f.member.sword_art())
 		return
 	sprite.facing = 1+2*Battle.DIRECTIONS.find(dir)
 	# Keep the standard from intersecting the turning silhouette.
@@ -307,23 +313,23 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var pinned: bool = hip and not animating and not reacting
 	var hero: bool = f.member == w.house.roster[0]
 	if hip and (Hip.behind(sprite.facing) or drawn):
-		Hip.draw(w,mount_at,drawn)
+		Hip.draw(w,mount_at,f.member.sword_art(),drawn)
 		if pinned:
 			Hip.resting_hand(w,mount_at,sprite.facing,f.enemy,hero,f.member.job)
 	if animating:
 		attack_pose(w,b,f,p.round(),dir)
 	elif hero:
-		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking,"",f.member.dual(),pinned)
+		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking,f.member,pinned)
 	else:
 		var arms := Hip.BOTH_ARMS if f.member.dual() else (sprite.facing if pinned else -1)
 		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking,arms)
 	if f.member.dual() and not animating:
 		Hip.sash(w,belt,sprite.facing,f.member.job)
-		Dual.rest(w,belt,sprite.facing,stride,f.enemy,false,1.0,f.member.job)
+		Dual.rest(w,belt,sprite.facing,stride,f.enemy,f.member)
 	if hip and not animating:
 		Hip.sash(w,belt,sprite.facing,f.member.job)
 	if hip and not Hip.behind(sprite.facing) and not drawn:
-		Hip.draw(w,mount_at)
+		Hip.draw(w,mount_at,f.member.sword_art())
 		if pinned:
 			Hip.resting_hand(w,mount_at,sprite.facing,f.enemy,hero,f.member.job)
 	w.draw_set_transform(Vector2.ZERO)
@@ -367,6 +373,9 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	var aim := (base.affine_inverse()*target).normalized()
 	var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
 	var cloth := Hip.Outfit.new("" if hero else f.member.job,f.enemy)
+	var main := f.member.sword_art()
+	if not main:
+		main = sword_art
 	var belt_facing := -1 if Hip.painted_belt(f.member.job) else sprite.facing
 	if b.attack_style == Motion.Style.DUAL:
 		var delay: float = Dual.interval(f.member.job) if b.mode == "Strike" and b.game.paired(b.skill) else b.second_delay
@@ -374,15 +383,15 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 			Dual.landing(w,feet,phase)
 			Dual.orbit(w,base.origin,phase,false)
 		var facing := 1+2*Battle.DIRECTIONS.find(heading)
-		Dual.attack(w,base,frame,stance,aim,b.pose_time(),cloth,rear,sword_art,facing,f.member.job,delay)
+		Dual.attack(w,base,frame,stance,aim,b.pose_time(),cloth,rear,f.member,facing,delay)
 		if sky:
 			Dual.orbit(w,base.origin,phase,true)
 	elif b.attack_style == Motion.Style.SWORD:
-		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art,belt_facing if Hip.carries(f.member.job) else -1)
+		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],main,belt_facing if Hip.carries(f.member.job) else -1)
 	elif b.attack_style == Motion.Style.SAMURAI:
-		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,sword_art,belt_facing)
+		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,main,belt_facing)
 	elif b.attack_style == Motion.Style.KENSEI:
-		Signature.kensei(w,base,frame,stance,aim,time,cloth,sword_art,sprite.facing,belt_facing)
+		Signature.kensei(w,base,frame,stance,aim,time,cloth,main,sprite.facing,belt_facing)
 	elif b.attack_style == Motion.Style.UNARMED:
 		Motion.unarmed(w,base,frame,stance,aim,time,cloth,Color.WHITE,rear,b.skill == "Shove")
 	else:

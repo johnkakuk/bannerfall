@@ -22,6 +22,19 @@ func _init(owner: House, today: int, cap: int, scenario := Battle.Setup.NORMAL) 
 			team.append(u)
 
 func handle(event: InputEvent) -> void:
+	if setup == Battle.Setup.DUEL:
+		var member := candidates[index]
+		for action in ["pan_north","pan_south","west","east"]:
+			if not event.is_action_pressed(action):
+				continue
+			var off: bool = action in ["west","east"]
+			if off and not member.dual():
+				return
+			var items := member.available_swords()
+			var delta := 1 if action in ["pan_south","east"] else -1
+			var current := member.off_sword if off else member.main_sword
+			member.equip_sword(items[posmod(items.find(current)+delta,items.size())],off)
+			return
 	if setup in [Battle.Setup.QUICK_WIN,Battle.Setup.QUICK_DEFEAT] and (event.is_action_pressed("pan_north") or event.is_action_pressed("pan_south")):
 		setup = Battle.Setup.QUICK_WIN if setup == Battle.Setup.QUICK_DEFEAT else Battle.Setup.QUICK_DEFEAT
 	if event.is_action_pressed("north"):
@@ -57,10 +70,10 @@ func draw(w: Node2D) -> void:
 		var width := roundi(23.0*icon.get_width()/icon.get_height())
 		w.draw_texture_rect(icon,Rect2(237-width/2,y-18,width,23),false)
 		if u.dual():
-			preload("res://dual_motion.gd").rest(w,Vector2(236,y+4),1,0,false,false,0.43,u.job)
+			preload("res://dual_motion.gd").rest(w,Vector2(236,y+4),1,0,false,u,false,0.43)
 		elif Hip.carries(u.job):
 			var miniature := Transform2D(0,Vector2(236,y+4)).scaled_local(Vector2(0.48,0.48))
-			Hip.draw(w,miniature*Hip.mount(Vector2.ZERO,2 if u == house.roster[0] else 3))
+			Hip.draw(w,miniature*Hip.mount(Vector2.ZERO,2 if u == house.roster[0] else 3),u.sword_art())
 		w.text_at(249,y,79,u.title)
 		w.text_at(329,y,110,u.job,12)
 		w.text_at(439,y,54,"Lv %d" % u.level,12)
@@ -70,8 +83,10 @@ func draw(w: Node2D) -> void:
 			status = "Out %d days" % days
 		w.text_at(493,y,98,status,12,w.GOLD if u in team else w.PAPER)
 	if setup == Battle.Setup.DUEL:
-		var variant := "Double Sword" if selected.dual() else "Single sword"
-		w.text_at(217,272,377,"Class test   •   "+variant,13,w.GOLD)
+		var loadout := "Q E   Main   /   "+selected.main_sword
+		if selected.dual():
+			loadout += "      A D   Off   /   "+selected.off_sword
+		w.text_at(217,272,377,loadout,13,w.GOLD)
 	elif setup != Battle.Setup.NORMAL:
 		var mode := "Quick defeat   •   Allies at 1 HP" if setup == Battle.Setup.QUICK_DEFEAT else "Quick win   •   Rivals at 1 HP"
 		w.text_at(217,272,377,"Q / E     " + mode,13,w.GOLD)

@@ -73,7 +73,11 @@ func walk(tangent: Vector2, pixels: float) -> void:
 		facing = posmod(roundi(tangent.angle() / (PI / 4)), 8)
 	distance += pixels
 
-func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, attacking := false, job := "", dual := false, pinned := false) -> void:
+const Member = preload("res://character.gd")
+
+func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, attacking := false, member: Member = null, pinned := false) -> void:
+	var job := member.job if member and not combat else ""
+	var dual := member != null and member.dual()
 	var travel := distance if combat else cycle(elapsed,distance>0)
 	var row: int = ROWS[facing]
 	var pose := Gait.pose(travel,attacking)
@@ -92,7 +96,7 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	var pinned_facing := Hip.BOTH_ARMS if dual else (facing if held else -1)
 	var waist_y := -16.0-jump-lift
 	if not dual and Hip.carries(job) and Hip.behind(facing):
-		Hip.draw(canvas,belt)
+		Hip.draw(canvas,belt,member.sword_art())
 		if held:
 			Hip.resting_hand(canvas,belt,facing,false,true)
 	canvas.draw_set_transform(feet, 0, Vector2(-1 if flip else 1, 1))
@@ -106,8 +110,8 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	if Hip.carries(job):
 		Hip.sash(canvas,waist,facing)
 	if dual and not combat:
-		preload("res://dual_motion.gd").rest(canvas,waist,facing,stride,false)
+		preload("res://dual_motion.gd").rest(canvas,waist,facing,stride,false,member)
 	elif Hip.carries(job) and not Hip.behind(facing):
-		Hip.draw(canvas,belt)
+		Hip.draw(canvas,belt,member.sword_art())
 		if held:
 			Hip.resting_hand(canvas,belt,facing,false,true)
