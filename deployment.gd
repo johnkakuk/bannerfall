@@ -19,7 +19,7 @@ func _init(owner: House, today: int, cap: int, scenario := Battle.Setup.NORMAL) 
 	limit = cap
 	candidates = house.roster.slice(1,1+cap) if setup == Battle.Setup.DUEL else house.roster
 	for u in candidates:
-		if team.size() < limit and house.remaining(u,day) == 0:
+		if team.size() < limit and not house.away(u) and house.remaining(u,day) == 0:
 			team.append(u)
 
 func handle(event: InputEvent) -> void:
@@ -46,7 +46,7 @@ func handle(event: InputEvent) -> void:
 		var unit := candidates[index]
 		if unit in team:
 			team.erase(unit)
-		elif team.size() < limit and house.remaining(unit,day) == 0:
+		elif team.size() < limit and not house.away(unit) and house.remaining(unit,day) == 0:
 			team.append(unit)
 
 func draw(w: Node2D) -> void:
@@ -80,7 +80,9 @@ func draw(w: Node2D) -> void:
 		w.text_at(439,y,54,"Lv %d" % u.level,12)
 		var days := house.remaining(u,day)
 		var status := "Selected" if u in team else "Available"
-		if days > 0:
+		if house.away(u):
+			status = "Dispatched"
+		elif days > 0:
 			status = "Out %d days" % days
 		w.text_at(493,y,98,status,12,w.GOLD if u in team else w.PAPER)
 	if setup == Battle.Setup.DUEL:

@@ -167,6 +167,13 @@ func finish(outcome: String) -> void:
 		house.funds += job.pay
 		coins += job.pay
 		house.contract = ""
+	var defeated := 0
+	for fighter in units:
+		if fighter.enemy and fighter.hp == 0:
+			defeated += 1
+	house.advance_dispatch("enemies defeated",defeated)
+	if outcome == "Victory":
+		house.advance_dispatch("victories",1)
 	house_xp = house.level*100 + house.experience - old_exp
 	house_points = house.points - old_points
 	for u in team:

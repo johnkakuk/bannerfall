@@ -56,6 +56,8 @@ func handle(event: InputEvent) -> void:
 			else:
 				row = posmod(row + delta, options().size())
 	if event.is_action_pressed("accept_trip"):
+		if house.away(unit) and tab in [1,2,3]:
+			return
 		match tab:
 			0: tab = 1
 			1: unit.change_job(options()[row], house.events)
@@ -171,6 +173,8 @@ func draw(w: Node2D) -> void:
 		else:
 			var days := house.remaining(u,w.model.days)
 			lines.append("Ready" if days == 0 else "Returns %s   /   %d days" % [w.model.calendar(days),days])
+	if tab != 4 and house.away(u):
+		lines[7] = "Away   /   "+house.dispatch+"   •   %d / %d" % [house.completed,House.ERRANDS[house.dispatch][1]]
 	if tab != 4:
 		w.portraits.draw_face(w,u,Vector2(252,69),80,false,house.remaining(u,w.model.days)>0)
 	for i in lines.size():

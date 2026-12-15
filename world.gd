@@ -236,6 +236,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if roster.opened:
 		roster.handle(event)
 		return
+	if event.is_action_pressed("challenge") or event.is_action_pressed("back") or event.is_action_pressed("accept_trip"):
+		house.report = ""
 	if event.is_action_pressed("challenge"):
 		rival.challenge(model,house.territories)
 		cue("confirm")
@@ -354,7 +356,8 @@ func advance_tick(delta: float) -> void:
 			# A wiped house must have at least one deployable retainer.
 			var wait_days := house.duration()
 			for member in house.roster:
-				wait_days = mini(wait_days,house.remaining(member,model.days))
+				if not house.away(member):
+					wait_days = mini(wait_days,house.remaining(member,model.days))
 			model.days += wait_days
 			rival.expire(model.days)
 			deployment = Deployment.new(house,model.days,cap)
@@ -378,6 +381,7 @@ func advance_tick(delta: float) -> void:
 			retainer.distance = 0.0
 			model.arrive()
 			house.funds += house.daily_income()
+			house.advance_dispatch("travel days",1)
 			if not house.territories.is_empty() and model.days % 5 == 0:
 				rival.reinforce(model,house.territories)
 			rival.arrive(model)
@@ -427,6 +431,10 @@ func draw_tanto(tip: Vector2) -> void:
 
 func _draw() -> void:
 	draw_screen()
+	if house.report != "" and field == null and deployment == null and not rival.engaged and not pub.opened and not shop.opened and not roster.opened:
+		draw_set_transform(Vector2.ZERO)
+		panel(Rect2(12,315,390,33))
+		text_at(12,337,390,house.report,13,GOLD)
 	if notice_ticks > 0:
 		draw_set_transform(Vector2.ZERO)
 		panel(Rect2(486,8,146,26))
