@@ -20,7 +20,11 @@ const ICON_REGIONS = {
 const VIEW_HEIGHT := 360
 const PAN_SPEED := 390.0
 const RETURN_SPEED := 900.0
-const BINDINGS = {"challenge":KEY_SHIFT, "ledger":KEY_ENTER, "north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
+const Quick = preload("res://quicksave.gd")
+var quick_slot := Quick.SLOT
+var notice := ""
+var notice_ticks := 0
+const BINDINGS = {"quicksave":KEY_F5,"quickload":KEY_F9, "challenge":KEY_SHIFT, "ledger":KEY_ENTER, "north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
 const CARET_SPEED := 222.5
 const INK = Color("162e32")
 const GOLD = Color("ffdc79")
@@ -194,6 +198,11 @@ func _input(event: InputEvent) -> void:
 		set_speed(1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("quicksave") or event.is_action_pressed("quickload"):
+		notice = Quick.save(self,quick_slot) if event.is_action_pressed("quicksave") else Quick.load_slot(self,quick_slot)
+		notice_ticks = TICKS_PER_SECOND*2
+		queue_redraw()
+		return
 	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
 		return
 	if field != null:
@@ -301,6 +310,7 @@ func _process(delta: float) -> void:
 	pending_seconds -= count*STEP_SECONDS
 	for i in count:
 		ticks += 1
+		notice_ticks = maxi(0,notice_ticks-1)
 		advance_tick(STEP_SECONDS)
 	queue_redraw()
 
@@ -394,6 +404,13 @@ func draw_tanto(tip: Vector2) -> void:
 	draw_rect(Rect2(-3,-17,6,2), GOLD)
 
 func _draw() -> void:
+	draw_screen()
+	if notice_ticks > 0:
+		draw_set_transform(Vector2.ZERO)
+		panel(Rect2(486,8,146,26))
+		text_at(486,26,146,notice,13,GOLD)
+
+func draw_screen() -> void:
 	if field != null and field.mode != "Results":
 		field.draw(self)
 		return

@@ -20,7 +20,7 @@ git log -5 --oneline --graph
 
 ## Scope and architecture
 
-The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD moves the caret freely and scrolls the map near the vertical edges, K returns to the avatar, and travel follows the avatar. The fixed calendar shows the season, full month name and day. The year stays internal. The map extends to the bottom edge. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. The prototype now includes opt-in rival battles and roster menus. No story, mission board, placement, save files, settings, controller or other seasons yet.
+The 640×1440 Japan atlas scrolls only vertically. Hold Q/E to browse. The map hides the mouse pointer and ignores mouse input. WASD moves the caret freely and scrolls the map near the vertical edges, K returns to the avatar, and travel follows the avatar. The fixed calendar shows the season, full month name and day. The year stays internal. The map extends to the bottom edge. All 28 locations are reachable. Dashed blue island crossings have the same day cost as roads. The prototype begins June 1, 1573. This date is provisional. The prototype now includes opt-in rival battles and roster menus. No story, mission board, placement, settings, controller or other seasons yet.
 
 | File | Responsibility |
 |---|---|
@@ -38,7 +38,7 @@ world.gd consumes scaled frame time in fixed steps of 1 / TICKS_PER_SECOND (60 H
 
 Run `godot --headless --script tests/clock_test.gd` for fractional ticks, Status repeat, travel, patrol timing, audio speed and normal-speed restoration. The play suite exercises camera return through the same tick loop.
 
-Save states are planned. A future snapshot should capture the tick, fractional remainder, RNG states, models and active screen including pending actions and animation times. No save file format has been chosen.
+See Quicksave below for the snapshot format.
 
 ## Verification
 
@@ -95,7 +95,7 @@ Towns and plains allow six, other sites four. W/S navigate and J toggles eligibl
 
 ## Combat playtest
 
-Startup opens roster selection for the Red Pine House encounter. The default Quick defeat setup starts three allies at 1 HP. Return twice launches the ambush. Three Red Pine archers with Hawk crests act first using normal AI and combat resolution. With default placement the final KO takes about seven seconds, followed by the 5.4 second defeat animation. The normal recovery rules apply for the session. Q or E at the initial roster switches between Quick defeat and Quick win. Quick win gives three rivals 1 HP each and lets the player act first. K from the roster skips it. Map encounters retain normal deployment limits, rival scaling and full HP. tests/play_test.gd checks both setups. K then J withdraws from the startup test battle at the Command menu. J dismisses results and returns to Kyoto. On the map, hover Ōtsu, press Shift once and J to depart, then wait for deployment if the patrol meets you. Press Return for formation and Return again to start the fight. Progress lasts for the current session. No story flags unlock Tier III through play yet.
+Startup opens roster selection for the Red Pine House encounter. The default Quick defeat setup starts three allies at 1 HP. Return twice launches the ambush. Three Red Pine archers with Hawk crests act first using normal AI and combat resolution. With default placement the final KO takes about seven seconds, followed by the 5.4 second defeat animation. The normal recovery rules apply for the session. Q or E at the initial roster switches between Quick defeat and Quick win. Quick win gives three rivals 1 HP each and lets the player act first. K from the roster skips it. Map encounters retain normal deployment limits, rival scaling and full HP. tests/play_test.gd checks both setups. K then J withdraws from the startup test battle at the Command menu. J dismisses results and returns to Kyoto. On the map, hover Ōtsu, press Shift once and J to depart, then wait for deployment if the patrol meets you. Press Return for formation and Return again to start the fight. Use F5 to keep progress across sessions. No story flags unlock Tier III through play yet.
 
 - Use WASD to browse the blue zone. J picks a unit, J previews placement or a swap, WASD sets facing and J commits. Return starts combat.
 - W/S selects Move, Action, Wait or Status. J confirms, K goes back. In Move, WASD follows the isometric axes. D goes down-right and S down-left. Select a blue tile and press J. K from Command undoes an uncommitted move.
@@ -227,3 +227,9 @@ Spymaster now uses `art/battle/spymaster.png` for movement, `spymaster_faces.png
 ### Scout line animations
 
 Scout shares Ashigaru motion, Shinobi shares Samurai motion and Spymaster shares Kensei motion for single and paired attacks. Character art, belts, armbands and gloves follow the actual job. Rush, Ambush, Shadow and Extort visually close the gap at range. Position, reach and hit count still come from battle.gd. Double Sword uses the same mastery and equipment rules across all six jobs. The play and Double Sword suites exercise the additional styles and contact timings.
+
+### Quicksave
+
+F5 replaces one local slot at `user://quicksave.bf`. F9 restores it from any screen, including startup. Both bypass gameplay input locks. Version 1 stores Godot binary variants with object decoding disabled, a SHA-256 checksum and temporary-file replacement. Member and fighter references use roster and unit indices. Reconnect field signals and restore RNG states after rebuilding members. Presentation assets are regenerated, music seeks to the saved position and transient sounds stop. Held keys follow the physical keyboard. No migration support yet.
+
+Run `godot --headless --script tests/quicksave_test.gd` for deployment, travel, a pending second hit, recruitment, results and corrupt-file rejection. Tests use a separate slot.
