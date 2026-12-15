@@ -1,6 +1,6 @@
 # Bannerfall
 
-A keyboard-driven tactical RPG in Godot 4.3. The playable campaign covers Ren’s recruitment and the first set of house commissions and promotion to Captain. Succession and unification are future chapters.
+A keyboard-driven tactical RPG in Godot 4.3. The playable campaign follows Ren from a tavern brawl in Kyoto to independent command at Fuji.
 
 ## Play
 
@@ -25,6 +25,34 @@ Without `--campaign` the game opens on the combat test roster. C starts the stor
 | Recap | Q/E inspects recruit and retainer details. J/K returns to the summary. On the summary, J accepts and K declines a recruit. |
 
 **First commission.** At dawn in Kyoto, press P and select Borrowed crest. Confirm twice and leave with K. Shift → Objective → J centers the map on Iga. J travels there. Press J again at the gold pennant to deploy. Defeat the leader marked with a gold diamond. The other commissions and patrols remain available for training.
+
+## Development roadmap
+
+**Current build — Milestone 4 is playable on `dev`.** Ren can earn the rank of Captain and lead six retainers into the northern territories. The next playtest should cover the full climb to Captain, both with early grinding and with a party following the story directly.
+
+| Milestone | Status | What the player can do |
+| --- | --- | --- |
+| 1. Overworld travel | Playable | Navigate 28 locations, follow roads, advance the calendar and encounter rival patrols. |
+| 2. Tactical combat | Playable | Choose a team, arrange formation and facing, fight on regional maps and review the outcome. |
+| 3. House development | Playable | Recruit and train retainers across 13 jobs, master abilities, combine skills, invest House Points and manage recovery. |
+| 4. Retainer to Captain | Playtesting | Join the house, take pub commissions, dispatch retainers, trade supplies, found schools, claim territory and earn independent command. |
+| 5. Succession | Planned | Inherit the existing house when the lord dies. Keep its roster, territory and progress while securing the loyalty of divided retainers. |
+| 6. Unification | Planned | Compete with rival houses for control of Japan. The final victory conditions are still open. |
+
+### Milestone 4 playtest path
+
+1. **Join the house.** Play the tavern brawl and the stranger’s challenge, then accept service as an Ashigaru.
+2. **Follow the stolen seal.** Complete *Borrowed crest* in Iga, *Paper shadows* in Kumano and *Ships at dawn* in Hakata. The latter two satisfy the story requirements for Spymaster and Gunner.
+3. **Build the roster.** Repeat commissions and patrol battles as often as desired. *The first school* in Kyoto satisfies the Kensei story requirement. All three advanced jobs still require individual mastery. Story enemies stay at their posted levels.
+4. **Earn command.** Reach House level 6 and Warfare 3, then complete *A blue banner* at Fuji. Try *North wind* and *Cold water* with six deployed retainers.
+
+### Before succession
+
+- Test mission requirements, payouts, tuition, recovery and the pace of EXP and AP gains across both play styles. Preserve the advantage earned by training early.
+- Check F5/F9 continuity through promotions, dispatch returns, recruitment decisions and interrupted journeys.
+- Decide how the lord dies, which retainers contest the succession and how exceptional battles with permanent death should work. Hard mode remains deferred.
+
+The [game design](docs/GAME_DESIGN.md) records campaign intent and open decisions. The [development notes](docs/DEVELOPMENT.md) cover implemented rules, provisional values and tests.
 
 ## Overworld
 
