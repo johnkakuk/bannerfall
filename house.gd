@@ -84,7 +84,28 @@ const JOBS := {
 	"Aki stockade":{"site":18,"level":2,"cap":4,"pay":115,"bonus":"Warfare","needs":{"Stewardship":2},"claim":true,"note":"Raise your standard over the forest road."},
 	"Musashi levy":{"site":14,"level":3,"cap":6,"pay":175,"bonus":"Espionage","needs":{"Warfare":2},"claim":true,"note":"Take command of the northern grain route."},
 	"The first school":{"site":0,"level":2,"cap":4,"pay":90,"bonus":"Training","needs":{"Training":3},"event":"First school","note":"Defend the school gates. Opens Kensei."},
-	"Northern school":{"site":11,"level":4,"cap":6,"pay":180,"bonus":"Training","needs":{"Training":6},"event":"Sendai school","after":"First school","note":"Help the first pupils open a second school."}
+	"Northern school":{"site":11,"level":4,"cap":6,"pay":180,"bonus":"Training","needs":{"Training":6},"event":"Sendai school","after":"First school","note":"Help the first pupils open a second school."},
+	"Borrowed crest":{"site":4,"level":1,"cap":4,"pay":75,"bonus":"Espionage","needs":{},"event":"Stolen seal","note":"Follow the false collectors to Iga."},
+	"Paper shadows":{"site":19,"level":3,"cap":6,"pay":150,"bonus":"Diplomacy","needs":{"Espionage":2},"event":"Shinobi mission","after":"Stolen seal","note":"Find the shinobi courier in Kumano."},
+	"Ships at dawn":{"site":22,"level":5,"cap":6,"pay":230,"bonus":"Commerce","needs":{"Diplomacy":3},"event":"Portuguese arrival","after":"Shinobi mission","note":"Keep the harbor open for the foreign ship."}
+}
+
+const CHAPTERS := {
+	"Borrowed crest":{
+		"leader":"Masa","team":["Scout","Ashigaru","Archer"],
+		"orders":["The men at the inn carried our seal. I put it away myself.","Masa knows who made the copy. Bring him back alive."],
+		"ending":["Masa carried a list of names in his sleeve. Mine was first.","The paper came from a mill in the hills of Kumano."],
+		"reward":"New lead    /    Paper shadows"},
+	"Paper shadows":{
+		"leader":"Kiri","team":["Shinobi","Scout","Sniper","Shinobi","Monk"],
+		"orders":["A shinobi slipped into my rooms and left the other half","of that list. Kiri has the original. Find out what she wants."],
+		"ending":["Those names belong to men who refused to sell the port.","Kiri offers us her network in exchange for their safety."],
+		"reward":"Spymaster    /    Story requirement met"},
+	"Ships at dawn":{
+		"leader":"Genzo","team":["Samurai","Archer","Warrior Monk","Sniper","Physician"],
+		"orders":["Kiri saw Genzo ride into Hakata before dawn.","He means to seize the ship and blame the men on that list."],
+		"ending":["The Portuguese merchants have come ashore with firearms.","Our lord sent for his finest archers to meet them."],
+		"reward":"Gunner    /    Story requirement met"}
 }
 
 func offered(title: String) -> bool:

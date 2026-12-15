@@ -107,12 +107,16 @@ func draw(w: Node2D) -> void:
 			var status := "Repeatable"
 			if job.get("claim",false):
 				status = "Territory   •   +%d coins per day" % (3+h.ranks.Stewardship)
-			if job.has("event"):
+			if title in House.CHAPTERS:
+				status = "Story   •   Defeat "+House.CHAPTERS[title].leader
+			elif job.has("event"):
 				status = "School   •   tuition each travel day"
 			if job.get("event","") in h.events:
-				status = "School established"
+				status = "Chapter complete" if title in House.CHAPTERS else "School established"
 			elif job.has("after") and job.after not in h.events:
-				status = "Requires   /   "+job.after
+				for prior in House.JOBS:
+					if House.JOBS[prior].get("event","") == job.after:
+						status = "Complete   /   "+prior
 			elif job.site in h.territories:
 				status = "Held by your house"
 			elif tab == 1:

@@ -152,7 +152,7 @@ func start_battle(team: Array, setup := Battlefield.Battle.Setup.NORMAL) -> void
 	field.can_withdraw = not rival.engaged
 	field.sound.connect(cue)
 	field.map_return.connect(return_from_battle)
-	field.mode = "Formation"
+	field.mode = "Briefing" if field.game.leader() else "Formation"
 	field.cursor = field.game.units[0].pos
 	field.view.focus = field.view.project(field.cursor)
 	field.announcement = 0.0
