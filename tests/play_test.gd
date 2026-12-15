@@ -409,6 +409,15 @@ func check_signature_attacks(view: RefCounted) -> void:
 		assert(Hip.carries(job))
 	for job in ["Monk","Archer","Herbalist","Gunner"]:
 		assert(not Hip.carries(job))
+	# The free hand on the front-right sheet swings over the belt.
+	# Keep the sash behind it on both contacts and the passing frame.
+	for job in ["Hero","Ashigaru","Samurai","Kensei"]:
+		for pose in [3,0,4]:
+			var start := Hip.sash_start(1,pose,job)
+			assert(start >= (-4 if pose == 3 else -3))
+			assert(Hip.sash_start(7,pose,job) >= -3)
+			if job == "Hero" and pose == 4:
+				assert(start > 0)
 	for facing in 8:
 		var side := 1 if facing < 4 else -1
 		assert(Hip.arm_side(facing,false) == side and Hip.arm_side(facing,true) == -side)
