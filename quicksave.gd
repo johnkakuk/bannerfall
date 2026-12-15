@@ -172,7 +172,7 @@ static func restore(w: Node, data: Dictionary) -> void:
 	w.sound.stop()
 	for player in w.effects.values():
 		player.stop()
-	w.score(field.mode != "Results" if field else deployment != null)
+	w.score(field.mode not in ["Results","Epilogue"] if field else deployment != null)
 	w.music.seek(data.music)
 	w.queue_redraw()
 

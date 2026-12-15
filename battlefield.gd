@@ -321,6 +321,13 @@ func handle(event: InputEvent) -> bool:
 		return false
 	var ok := event.is_action_pressed("accept_trip")
 	var back := event.is_action_pressed("back")
+	if mode == "Briefing":
+		if ok:
+			mode = "Formation"
+			sound.emit("confirm")
+		return false
+	if mode == "Epilogue":
+		return ok
 	if mode == "Outcome":
 		if ok and timer > 0.5:
 			timer = maxf(timer,View.OUTCOME_DURATION-0.4)
@@ -332,6 +339,10 @@ func handle(event: InputEvent) -> bool:
 			return false
 		if ok or back:
 			game.house.decide(ok)
+			if game.leader() and game.result == "Victory":
+				mode = "Epilogue"
+				timer = 0.0
+				return false
 			return true
 		return false
 	if event.is_action_pressed("turbo"):

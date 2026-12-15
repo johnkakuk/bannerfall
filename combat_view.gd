@@ -264,7 +264,7 @@ func standard(w: Node2D, p: Vector2, jump: float, enemy: bool) -> void:
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
 
 func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
-	var active: bool = f == b.game.active and b.mode not in ["Formation","Orient","Outcome"]
+	var active: bool = f == b.game.active and b.mode not in ["Formation","Orient","Outcome","Briefing","Epilogue"]
 	var orienting: bool = b.mode == "Orient" and f == b.formation_pick
 	var p := project(f.pos)+offset
 	if orienting:
@@ -369,6 +369,10 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	# Keep the standard from intersecting the turning silhouette.
 	if not (active and b.mode == "Strike" and b.attack_style == Motion.Style.DUAL and Hip.profile(f.member.job) == "Kensei"):
 		standard(w,p,jump,f.enemy)
+		if f == b.game.leader():
+			var crest := p.round()+Vector2(14,-36-jump)
+			w.draw_colored_polygon([crest+Vector2.UP*5,crest+Vector2.RIGHT*4,crest+Vector2.DOWN*5,crest+Vector2.LEFT*4],GOLD)
+			w.draw_rect(Rect2(crest-Vector2.ONE,Vector2(2,2)),w.INK)
 	var attacking: bool = b.mode in ["Strike","Impact"]
 	var posed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
 	var recovery := Motion.recovery(b.attack_style)
@@ -577,6 +581,9 @@ func draw(w: Node2D,b: RefCounted) -> void:
 		return foot_depth(b,left) < foot_depth(b,right))
 	for f in order:
 		fighter(w,b,f)
+	if b.mode in ["Briefing","Epilogue"]:
+		chapter_card(w,g,b.mode == "Epilogue")
+		return
 	if terrain.interior and w.opening.speaking:
 		return
 	if b.mode == "Outcome":
@@ -712,7 +719,7 @@ func hud(w: Node2D,b: RefCounted) -> void:
 			w.text_at(236,300,168,forecast,12)
 			hint = "W S   Choose      J   Confirm      K   Back"
 	if b.announcement > 0:
-		banner(w,("Face the stranger" if b.game.units.size() == 2 else "Defeat the collectors") if terrain.interior else "Defeat Red Pine House")
+		banner(w,game.objective_text())
 	elif b.feedback != "":
 		banner(w,b.feedback)
 	w.panel(Rect2(572,9,58,32))
@@ -787,3 +794,19 @@ func results(w: Node2D,b: RefCounted) -> void:
 		w.text_at(146,y+236,414,"J   Accept      K   Refuse")
 	else:
 		w.text_at(64,y+215,512,"J   Continue",14,GOLD)
+
+func chapter_card(w: Node2D, game: Battle, ending: bool) -> void:
+	var chapter: Dictionary = Battle.House.CHAPTERS[game.commission]
+	var lines: Array = chapter.ending if ending else chapter.orders
+	w.draw_set_transform(Vector2.ZERO)
+	w.draw_rect(Rect2(0,0,640,360),Color("10182788"))
+	w.panel(Rect2(30,83,580,194))
+	w.text_at(30,115,580,game.commission+"    /    "+w.model.location_name(game.region),19,GOLD)
+	w.draw_line(Vector2(47,128),Vector2(593,128),Color("ba9458"))
+	var face: Battle.Member = game.house.roster[0] if ending else game.leader().member
+	w.portraits.draw_face(w,face,Vector2(54,142),80,not ending)
+	w.text_at(145,152,442,"Ren" if ending else "Orders from the lord",14,GOLD)
+	for i in lines.size():
+		w.text_at(145,177+i*21,442,lines[i],13)
+	w.text_at(145,222,442,chapter.reward if ending else game.objective_text()+"   •   Gold crest",14,GOLD)
+	w.text_at(30,258,580,"J   Return to map" if ending else "J   Formation",13)

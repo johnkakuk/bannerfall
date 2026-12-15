@@ -98,7 +98,13 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 		var job: String = "Monk" if setup in [Setup.QUICK_WIN,Setup.DUEL] and i == 2 else House.START[i]
 		if ambush:
 			job = "Archer"
-		var rival := Member.new(["Toru","Isao","Chiyo","Riku","Mei"][i],job,house.rng)
+		var title: String = ["Toru","Isao","Chiyo","Riku","Mei"][i]
+		if commission in House.CHAPTERS:
+			var chapter: Dictionary = House.CHAPTERS[commission]
+			job = chapter.team[i]
+			if i == 0:
+				title = chapter.leader
+		var rival := Member.new(title,job,house.rng)
 		rival.gain_exp((level-1)*100)
 		var fighter := Fighter.new(rival,true,ROWS[i])
 		if ambush:
@@ -117,6 +123,16 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 	if not ambush:
 		units[0].ready = 0.0
 	next_turn()
+
+func leader() -> Fighter:
+	return units[team.size()] if commission in House.CHAPTERS else null
+
+func objective_text() -> String:
+	if region == -1:
+		return "Face the stranger" if units.size() == 2 else "Defeat the collectors"
+	if leader():
+		return "Defeat "+leader().member.title
+	return "Defeat Red Pine House" if commission == "" else "Defeat all enemies"
 
 func next_turn() -> void:
 	active = null
@@ -373,6 +389,9 @@ func finish_action() -> void:
 		var xp := house.trained(20)
 		earned_exp[u] += xp
 		u.gain_exp(xp)
+	if leader() and leader().hp == 0:
+		finish("Victory")
+		return
 	for f in units:
 		if f.enemy != active.enemy and f.hp > 0:
 			return

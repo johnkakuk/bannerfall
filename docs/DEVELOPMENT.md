@@ -277,3 +277,7 @@ Version 6 includes the current scene, line and reveal time. Earlier slots resume
 ### Retainer dashboard
 
 Return opens the ledger. The Retainers tab shows the deployment miniatures, remaining injury days and dispatch status. X requests dismissal for an eligible retainer. J confirms, K keeps them. Ren and the current assignee cannot be dismissed. Accessories go back into spare stock. Version 7 preserves the confirmation screen. The pub suite verifies cancellation, reload, accessory return, assignment identity and the solo roster.
+
+### Story commissions
+
+The provisional Borrowed crest, Paper shadows and Ships at dawn sequence follows the false collectors from the opening. Take the first job from any town. Fixed enemy rosters use the posted level. J advances the briefing. Defeat the leader with the gold diamond to win without clearing the entire field. Review the usual rewards, then J returns from the ending card. The latter jobs add the Shinobi mission and Portuguese arrival events for Spymaster and Gunner respectively. Mastery remains mandatory. Existing save fields store encounter mode and completed events. Run `godot --headless --script tests/story_test.gd` to check objective resolution with surviving enemies, chapter order, reloads and both unlocks.
