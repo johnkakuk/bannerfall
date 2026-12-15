@@ -6,6 +6,7 @@ var attack_style := Motion.Style.OTHER
 const View = preload("res://combat_view.gd")
 const DIRECTIONS := {"north":Vector2i.UP,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"east":Vector2i.RIGHT}
 const MENUS := ["Command","Action","Techniques"]
+var can_withdraw := true
 var game: Battle
 var view: View
 var mode := "Command"
@@ -225,7 +226,7 @@ func cancel() -> void:
 				game.undo()
 				game.active.facing = before_move
 				menu()
-			else:
+			elif can_withdraw:
 				mode = "Withdraw"
 		"Withdraw","Move","Status","Action": menu()
 		"Orient": mode = "Formation"

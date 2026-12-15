@@ -17,7 +17,7 @@ Travel between towns, hear rumors and accept work at a pub, choose a fighting pa
 
 The full map follows Japan's shape. Unlock new locations progressively and let the player choose among valid sites so campaigns vary. The balance between fixed historical towns and movable locations is open. The playable map is a stylized vertical Japan scroll with muted colors and enlarged Kansai. Its 28 fixed destinations include seven towns, four forests, four plains, four mountain sites, four river sites and five unmarked blue dots. All sites of a given type share art. Blue dots are travel stops. Placement rules remain open.
 
-Selecting a destination computes a shortest route. Each completed road advances one day. After clan wars unlock, rival avatars sometimes emerge from uncontrolled locations and travel on that same clock. Simultaneous arrival at a location triggers battle. Crossing on a road has no agreed encounter rule.
+Selecting a destination computes a shortest route. Each completed road advances one day. After clan wars unlock, rival avatars sometimes emerge from uncontrolled locations and travel on that same clock. Enemy parties use the rival Ashigaru appearance. Each has a 25% chance to wait each day. Parties cannot exchange locations along a road. Sharing a location triggers a face-off and a Battle! graphic, followed automatically by deployment. Overworld encounters have no withdrawal option.
 
 ### Mission board and clan
 
