@@ -141,7 +141,7 @@ Optional 44.1 kHz mono WAVs in audio/local/ come from Epidemic Sound. Each has i
 | remedy | [Koshi Aria Chime](https://www.epidemicsound.com/sound-effects/tracks/6a5c41f3-172c-4ab6-ae91-67d836bd153c/) | 0.31, 1.50 |
 | victory | [Taikos Hit Multiple](https://www.epidemicsound.com/sound-effects/tracks/9c737362-ac9e-4dde-ac44-8fa0a65cfefc/) | 0.06, 1.92 |
 
-The transparent victory.png and defeat.png titles in art/battle share a centered 306×102 reveal in outcome.gd. Victory has gold confetti and cheers. Defeat uses ash and two animated blood spatters. Press J after half a second to skip to the fade. Both recaps animate on the map. Withdrawal skips the emblem.
+The transparent victory.png and defeat.png titles in art/battle share a 306×102 reveal anchored to the viewport center before cropping in outcome.gd. The play test checks both emblem centers at the game resolution and a larger viewport. Victory has gold confetti and cheers. Defeat uses ash and two animated blood spatters. Press J after half a second to skip to the fade. Both recaps animate on the map. Withdrawal skips the emblem.
 
 ### Portraits
 
