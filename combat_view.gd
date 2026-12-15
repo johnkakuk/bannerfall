@@ -295,17 +295,18 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var stride: float = sprite.distance if marching else 0.0
 	var belt := p-Vector2.DOWN*(jump+sprite.Gait.torso_lift(stride,attacking))
 	var mount_at := Hip.mount(belt,sprite.facing,stride,walking)
-	var resting: bool = not animating and not reacting and not walking
+	var pinned: bool = hip and not animating and not reacting
+	var hero: bool = f.member == w.house.roster[0]
 	if hip and (Hip.behind(sprite.facing) or drawn):
 		Hip.draw(w,mount_at,drawn)
-		if resting:
-			Hip.resting_hand(w,mount_at,f.enemy)
+		if pinned:
+			Hip.resting_hand(w,mount_at,sprite.facing,f.enemy,hero)
 	if animating:
 		attack_pose(w,b,f,p.round(),dir)
-	elif f.member == w.house.roster[0]:
-		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking)
+	elif hero:
+		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking,"",false,pinned)
 	else:
-		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking)
+		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking,sprite.facing if pinned else -1)
 	if f.member.dual() and not animating:
 		Hip.sash(w,belt,sprite.facing)
 		Dual.rest(w,belt,sprite.facing,stride,f.enemy)
@@ -313,8 +314,8 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		Hip.sash(w,belt,sprite.facing)
 	if hip and not Hip.behind(sprite.facing) and not drawn:
 		Hip.draw(w,mount_at)
-		if resting:
-			Hip.resting_hand(w,mount_at,f.enemy)
+		if pinned:
+			Hip.resting_hand(w,mount_at,sprite.facing,f.enemy,hero)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	var hp := Reactions.display_hp(b.previous_hp,f.hp,b.timer) if reacting else float(f.hp)

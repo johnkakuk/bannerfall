@@ -58,7 +58,7 @@ func prepare(frame: Image, height := 46) -> Texture2D:
 func pose(job: String, enemy := false, rear := false, step := 0) -> Texture2D:
 	return frames[job][4*step+int(enemy)*2+int(rear)]
 
-func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, distance: float, lift := 0.0, attacking := false) -> void:
+func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, distance: float, lift := 0.0, attacking := false, pinned_facing := -1) -> void:
 	var step := Retainer.Gait.pose(distance,attacking)
 	var rear := dir.x+dir.y < 0
 	var frame: Texture2D
@@ -70,7 +70,9 @@ func draw(w: Node2D, job: String, enemy: bool, feet: Vector2, dir: Vector2i, dis
 	w.draw_set_transform(feet,0,Vector2(1,0.34))
 	w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
 	w.draw_set_transform(feet,0,Vector2(-1 if flip else 1,1))
-	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),-44-roundi(lift)))
+	var origin := Vector2(-floorf(frame.get_width()/2.0),-44-roundi(lift))
+	var waist_y := -16-roundi(lift)-Retainer.Gait.torso_lift(distance,attacking)
+	Retainer.Hip.body_frame(w,frame,origin,Color.WHITE,pinned_facing,flip,waist_y)
 
 const FALLEN := [preload("res://art/battle/fallen_a.png"),preload("res://art/battle/fallen_b.png")]
 const ORDER := ["Ashigaru","Archer","Herbalist","Monk","Scout","Samurai","Sniper","Physician",
