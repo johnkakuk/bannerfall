@@ -244,9 +244,13 @@ func recruit(region: int) -> Member:
 		unit.change_job(choice[0], events)
 		unit.equip(choice[1])
 		unit.gain_ap(Member.AP_COST)
-		unit.select_secondary(unit.technique())
 	var items: Array = Member.KITS[unit.job].keys()
 	unit.equip(items[rng.randi_range(0, items.size() - 1)])
+	var alternatives := unit.mastered.keys()
+	alternatives.erase(unit.technique())
+	alternatives.erase(Member.DOUBLE)
+	if not alternatives.is_empty():
+		unit.select_secondary(alternatives[rng.randi_range(0,alternatives.size()-1)])
 	return unit
 
 func can_dismiss(index: int) -> bool:

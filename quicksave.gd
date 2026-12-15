@@ -6,7 +6,7 @@ const Battle = Field.Battle
 const Rival = preload("res://rival.gd")
 const Deployment = preload("res://deployment.gd")
 const Roster = preload("res://roster.gd")
-const VERSION := 10
+const VERSION := 11
 const OPENING := "scene page age"
 const PUB := "pick opened tab row confirming"
 const SHOP := "opened selling row confirming message"
@@ -15,7 +15,7 @@ const WORLD := "nights night_phase ticks pending_seconds impact progress stop_re
 const MEMBER := "title job level experience strength agility dexterity intelligence mastered equipment progress secondary passive main_sword off_sword accessory"
 const UNIT := "enemy pos hp ready robbed facing"
 const GAME := "commission day region origin result impact_amount impact_loot missed critical acted move_committed turns house_xp house_points coins previous moved"
-const SCREEN := "attack_style can_withdraw mode cursor choice skill target_facing reviving previous_hp timer announcement route before_move pending_facing repeat_key repeat_delay feedback leveled first_result second_delay cells"
+const SCREEN := "recap recap_age attack_style can_withdraw mode cursor choice skill target_facing reviving previous_hp timer announcement route before_move pending_facing repeat_key repeat_delay feedback leveled first_result second_delay cells"
 const CAMERA := "framing focus offset"
 const PARTY := "company site goal feet heading expires_on presence"
 
@@ -251,6 +251,11 @@ static func load_slot(w: Node, path := SLOT) -> String:
 		data.version = 9
 	if data is Dictionary and data.get("version") == 9:
 		data.orders = {"opened":false,"row":0}
+		data.version = 10
+	if data is Dictionary and data.get("version") == 10:
+		if data.has("field"):
+			data.field.recap = -1
+			data.field.recap_age = 0.0
 		data.version = VERSION
 	if not data is Dictionary or data.get("version") != VERSION:
 		return "Incompatible save"

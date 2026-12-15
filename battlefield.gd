@@ -27,6 +27,8 @@ var repeat_key := ""
 var repeat_delay := 0.0
 var feedback := ""
 var leveled := false
+var recap := -1
+var recap_age := 0.0
 var first_result := {}
 var second_delay := 0.0
 
@@ -138,6 +140,8 @@ func next() -> void:
 	reset()
 
 func update(delta: float) -> void:
+	if mode == "Results" and recap >= 0:
+		recap_age += delta
 	if mode == "Status" and repeat_key != "" and Input.is_action_pressed(repeat_key):
 		repeat_delay -= delta
 		while repeat_delay <= 0:
@@ -340,6 +344,18 @@ func handle(event: InputEvent) -> bool:
 		if game.result in ["Victory","Defeat"] and timer < 1.1:
 			if ok or back:
 				timer = 1.1
+			return false
+		if event.is_action_pressed("pan_north") or event.is_action_pressed("pan_south"):
+			var count := game.team.size()+int(game.house.candidate != null)
+			var delta := 1 if event.is_action_pressed("pan_south") else -1
+			recap = posmod(recap+1+delta,count+1)-1
+			recap_age = 0.0
+			sound.emit("move")
+			return false
+		if recap >= 0:
+			if ok or back:
+				recap = -1
+				sound.emit("cancel")
 			return false
 		if ok or back:
 			game.house.decide(ok)

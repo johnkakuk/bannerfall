@@ -23,6 +23,8 @@ func _init() -> void:
 	for i in 50:
 		h.candidate = h.recruit(i)
 		assert(h.candidate.job not in hero.MILESTONES)
+		assert(h.candidate.secondary in h.candidate.mastered)
+		assert(h.candidate.secondary != h.candidate.technique())
 		assert(h.candidate.missing(h.candidate.job, []) == "")
 		h.decide(i % 2 == 0)
 	assert(h.roster.size() == 31)
