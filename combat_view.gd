@@ -364,7 +364,7 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	var aim := (base.affine_inverse()*target).normalized()
 	var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
 	var cloth := Color("ff7461") if f.enemy else Color.WHITE
-	if f.member.job == "Shinobi" and not hero:
+	if f.member.job in ["Shinobi","Spymaster"] and not hero:
 		# Neutralize the shared sleeve's blue highlights on the black outfit.
 		cloth = Color("a07c50")
 	if b.attack_style == Motion.Style.DUAL:

@@ -14,10 +14,13 @@ const SHEETS = [
 # Dedicated sheets use five pose rows and the same four faction/view columns.
 const RECON := {
 	"Scout": preload("res://art/battle/scout.png"),
-	"Shinobi": preload("res://art/battle/shinobi.png")
+	"Shinobi": preload("res://art/battle/shinobi.png"),
+	"Spymaster": preload("res://art/battle/spymaster.png")
 }
 const RECON_FACES = preload("res://art/battle/recon_faces.png")
 const RECON_POSES = preload("res://art/battle/recon_poses.png")
+const SPY_FACES = preload("res://art/battle/spymaster_faces.png")
+const SPY_POSES = preload("res://art/battle/spymaster_poses.png")
 const Retainer = preload("res://retainer.gd")
 var frames := {}
 var march := {}
@@ -60,22 +63,29 @@ func load_recon() -> void:
 	var portraits := RECON_FACES.get_image()
 	for job in RECON:
 		var sheet: Image = RECON[job].get_image()
-		var row := 0 if job == "Scout" else 1
+		var spy: bool = job == "Spymaster"
+		var row := 1 if job == "Shinobi" else 0
+		var face_sheet := SPY_FACES.get_image() if spy else portraits
+		var pose_sheet := SPY_POSES.get_image() if spy else poses
+		var pitch := face_sheet.get_height() if spy else face_sheet.get_height()/2
+		var cell := 512 if spy else 362
+		# The compact hood leaves extra space above each walking pose.
+		var tops := [12,292,572,852,1122] if spy else [0,280,560,840,1120]
 		frames[job] = []
 		faces[job] = []
 		down[job] = []
 		kneeling[job] = []
 		for step in 5:
 			for col in 4:
-				frames[job].append(prepare(sheet.get_region(Rect2i(col*280,step*280,280,280))))
+				frames[job].append(prepare(sheet.get_region(Rect2i(col*280,tops[step],280,280))))
 		for faction in 2:
-			var x := (row*2+faction)*362
-			var face := portraits.get_region(Rect2i(faction*627,row*627,627,627).grow(-5))
+			var x := (row*2+faction)*cell
+			var face := face_sheet.get_region(Rect2i(faction*pitch,row*pitch,pitch,pitch).grow(-5))
 			faces[job].append(face_sizes(face,faction == 1))
 			if faction == 0:
-				cheers[job] = prepare(poses.get_region(Rect2i(x,46,362,362)))
-			kneeling[job].append(prepare(poses.get_region(Rect2i(x,420,362,362)),33))
-			down[job].append(fallen_texture(poses.get_region(Rect2i(x,815,362,250))))
+				cheers[job] = prepare(pose_sheet.get_region(Rect2i(x,46,cell,cell)))
+			kneeling[job].append(prepare(pose_sheet.get_region(Rect2i(x,600 if spy else 420,cell,cell)),33))
+			down[job].append(fallen_texture(pose_sheet.get_region(Rect2i(x,1240 if spy else 815,cell,270 if spy else 250))))
 
 func prepare(frame: Image, height := 46) -> Texture2D:
 	# Keep each contact registered to the same ground line as the idle pose.
