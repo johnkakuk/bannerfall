@@ -162,6 +162,8 @@ func finish(outcome: String) -> void:
 	if outcome == "Victory" and commission != "" and commission == house.contract:
 		var job: Dictionary = House.JOBS[commission]
 		house.mission(25,10,team,job.bonus)
+		if job.has("event") and job.event not in house.events:
+			house.events.append(job.event)
 		if job.get("claim",false) and region not in house.territories:
 			house.territories.append(region)
 		house.funds += job.pay

@@ -117,10 +117,10 @@ func draw(w: Node2D) -> void:
 	if tab == 4:
 		var key: String = list[row]
 		lines = ["House level %d    •    %d EXP" % [house.level,house.experience],
-			"%d House Points" % house.points, key, House.SKILLS[key],
-			"Maximum rank" if house.ranks[key] == 99 else "J   Invest %d points" % house.cost(key),
-			"Recovery  %d days" % house.duration(),
-			"%d territories    •    +%d coins per road" % [house.territories.size(),house.daily_income()],
+			"%d House Points" % house.points, key+"    /    Rank %d" % house.ranks[key], house.benefit(key),
+			"Maximum rank" if house.ranks[key] == 99 else "J   Invest %d %s" % [house.cost(key),"point" if house.cost(key) == 1 else "points"],
+			house.next_goal(key),
+			"%d territories   •   %d schools   •   +%d coins per road" % [house.territories.size(),house.schools(),house.daily_income()],
 			"Treasury    %d coins" % house.funds]
 	else:
 		lines = ["%s   /   %s   •   Lv %d" % [u.title,u.job,u.level],

@@ -65,7 +65,13 @@ func advance_dispatch(metric: String, amount: int) -> void:
 var territories: Array[int] = []
 
 func daily_income() -> int:
-	return territories.size() * (2 + ranks.Stewardship)
+	return territories.size() * (2 + ranks.Stewardship) + schools() * (5 + ranks.Training)
+
+func schools() -> int:
+	return int("First school" in events) + int("Sendai school" in events)
+
+func unlocked(job: Dictionary) -> bool:
+	return job.get("event","") not in events and job.site not in territories and (not job.has("after") or job.after in events)
 
 var contract := ""
 const JOBS := {
@@ -76,11 +82,13 @@ const JOBS := {
 	"Snowbound":{"site":13,"level":3,"cap":4,"pay":150,"bonus":"Training","needs":{"Stewardship":2},"note":"Open a winter road for the mountain villages."},
 	"Harima watch":{"site":17,"level":1,"cap":4,"pay":80,"bonus":"Stewardship","needs":{},"claim":true,"note":"Secure the western fields for your house."},
 	"Aki stockade":{"site":18,"level":2,"cap":4,"pay":115,"bonus":"Warfare","needs":{"Stewardship":2},"claim":true,"note":"Raise your standard over the forest road."},
-	"Musashi levy":{"site":14,"level":3,"cap":6,"pay":175,"bonus":"Espionage","needs":{"Warfare":2},"claim":true,"note":"Take command of the northern grain route."}
+	"Musashi levy":{"site":14,"level":3,"cap":6,"pay":175,"bonus":"Espionage","needs":{"Warfare":2},"claim":true,"note":"Take command of the northern grain route."},
+	"The first school":{"site":0,"level":2,"cap":4,"pay":90,"bonus":"Training","needs":{"Training":3},"event":"First school","note":"Defend the school gates. Opens Kensei."},
+	"Northern school":{"site":11,"level":4,"cap":6,"pay":180,"bonus":"Training","needs":{"Training":6},"event":"Sendai school","after":"First school","note":"Help the first pupils open a second school."}
 }
 
 func offered(title: String) -> bool:
-	return contract == "" and title in JOBS and JOBS[title].site not in territories and eligible(JOBS[title].level,JOBS[title].needs)
+	return contract == "" and title in JOBS and unlocked(JOBS[title]) and eligible(JOBS[title].level,JOBS[title].needs)
 
 func objective() -> int:
 	return JOBS[contract].site if contract != "" else -1
@@ -105,7 +113,9 @@ func price(item: String, selling: bool) -> int:
 func can_trade(item: String, selling: bool) -> bool:
 	if not Member.Goods.ITEMS.has(item):
 		return false
-	return spare(item) > 0 if selling else funds >= price(item,false)
+	if selling:
+		return spare(item) > 0
+	return ranks.Craftsmanship >= Member.Goods.RANK.get(item,1) and funds >= price(item,false)
 
 func trade(item: String, selling: bool) -> bool:
 	if not can_trade(item,selling):
@@ -203,3 +213,38 @@ func decide(accept: bool) -> void:
 	if candidate != null and accept:
 		roster.append(candidate)
 	candidate = null
+
+func benefit(key: String, step := 0) -> String:
+	var rank: int = ranks[key]+step
+	match key:
+		"Warfare": return "House EXP    +%d%%" % (2*(rank-1))
+		"Diplomacy": return "Recruitment    %.1f%%" % (20+0.5*(rank-1))
+		"Commerce": return "Buy less, sell higher    %.2f%%" % (0.25*(rank-1))
+		"Training": return "EXP and AP   +%d%%    •    Tuition   %d per school" % [2*(rank-1),5+rank]
+		"Stewardship": return "Territory income    %d per road, per site" % (2+rank)
+		"Medicine": return "Recovery    %d days" % duration()
+		"Espionage": return "Rival level and departure" if rank >= 4 else ("Rival level" if rank >= 2 else "Rival positions")
+		"Craftsmanship": return "Outfitter    %d items" % (6+int(rank>=2)+int(rank>=4))
+	return ""
+
+func next_goal(key: String) -> String:
+	var rank: int = ranks[key]
+	match key:
+		"Medicine":
+			for threshold in [10,20,35,50,70,90]:
+				if rank < threshold:
+					return "Rank %d    •    Recovery drops to %d days" % [threshold,duration()-1]
+		"Craftsmanship":
+			for item in Member.Goods.RANK:
+				if rank < Member.Goods.RANK[item]:
+					return "Rank %d    •    %s" % [Member.Goods.RANK[item],item]
+		"Espionage":
+			if rank < 4:
+				return "Rank 2    •    Rival level" if rank < 2 else "Rank 4    •    Rival departure"
+	for title in JOBS:
+		var job: Dictionary = JOBS[title]
+		if key in job.needs and rank < job.needs[key]:
+			return "Rank %d    •    %s    /    House Lv %d" % [job.needs[key],title,job.level]
+	if key in ["Espionage","Medicine","Craftsmanship"]:
+		return "All current benefits unlocked"
+	return "Next    •    "+benefit(key,1) if rank < 99 else "Maximum rank"
