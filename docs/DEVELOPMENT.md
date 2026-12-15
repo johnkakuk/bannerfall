@@ -297,3 +297,7 @@ Red Pine Guard, Outriders and Vanguard patrols retain their identity while trave
 ### Job guide
 
 The Jobs tab previews all 13 jobs with a class sprite, tier, individual prerequisites, required commission, teaching items and mastery bars. Crow cloak shows its active and passive lessons separately. The patrol AP estimate uses current Intelligence and Training, before the cap for each individual lesson. The character and play suites cover the catalog, mission mapping and job changes.
+
+### House orders
+
+In the campaign, Shift opens orders. In the test sandbox Shift still toggles patrols directly. Shift inside the ledger opens orders in either mode. Check the current objective, travel estimate, available retainers, income and dispatch progress. J on Objective or Nearest town centers the caret and scrolls the map without starting travel. J again follows the usual travel or local action. Rivals can be called out or dispersed from the final row. Version 10 stores the orders cursor and open state. The opening suite checks the camera handoff after quickload.

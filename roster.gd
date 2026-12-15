@@ -206,9 +206,9 @@ func draw(w: Node2D) -> void:
 	for i in lines.size():
 		var header := i < 3 and tab != 4
 		w.text_at(336 if header else 244,87+i*28,270 if header else 364,lines[i],14 if i == 0 else 12,w.GOLD if i in [0,7] else w.PAPER)
-	var hint := "Q E   Tab       A D   Retainer       W S   Select       J   Confirm       K   Close"
+	var hint := "Q E   Tab    A D   Retainer    W S   Select    J   Set    Shift   Orders    K   Close"
 	if tab == 0 and house.can_dismiss(index):
-		hint = "Q E   Tab      W S   Retainer      J   Jobs      X   Dismiss      K   Close"
+		hint = "Q E   Tab    W S   Retainer    J   Jobs    X   Dismiss    Shift   Orders    K   Close"
 	w.text_at(20,326,600,hint,12)
 	if dismissing:
 		w.draw_rect(Rect2(0,0,640,360),Color("101622a0"))

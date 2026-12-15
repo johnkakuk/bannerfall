@@ -99,7 +99,7 @@ func handle(w: Node, event: InputEvent) -> void:
 			w.house.events.append("Joined house")
 			w.field = null
 			scene = Scene.OFF
-			w.house.report = "At dawn   •   P   Pub     Return   House     J   Outfitter"
+			w.house.report = "At dawn   •   Shift   Orders     P   Pub     Return   House"
 		Scene.AGAIN: start(w)
 		_: page = -1
 
