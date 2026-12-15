@@ -154,3 +154,7 @@ The 4×4 house_kneel and pine_kneel sheets use ClassArt.ORDER like the portraits
 Monk and Warrior Monk basic attacks, Palm strike and Mountain fist use the empty-hand pose in attack_motion.gd. Shove moves both hands together. The shared 0.4 second contact and existing combat rules are unchanged. The play test covers style selection including cross-job techniques.
 
 Ren uses the original retainer palette during movement, idle and attacks, like the world map. The house standard and HP bar carry the team color.
+
+### Critical hits
+
+Battle.resolve makes one 10% roll per landed damaging action, including techniques, regardless of the number of visual strikes. The initial tuning is 1.5× normal damage rounded to the nearest integer. Healing, revival and misses skip the roll. The forecast shows normal damage and the critical chance separately. The critical burst, extra recoil, gold digits and “Critical!” bubble play on impact without changing action timing. tests/battle_test.gd compares seeded rolls, damage and RNG state for 500 enemy actions. tests/play_test.gd exercises a player critical KO.

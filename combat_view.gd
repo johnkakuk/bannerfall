@@ -217,7 +217,10 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 			else:
 				# Travel from the original tile if the technique pushed the target.
 				p = (project(b.cursor)+offset).lerp(p,smoothstep(0.0,0.23,b.timer))
-				p += axis*8*sin(PI*minf(1.0,b.timer/0.24))
+				var recoil := sin(PI*minf(1.0,b.timer/0.24))
+				p += axis*recoil*(14 if b.game.critical else 8)
+				if b.game.critical:
+					p.y -= roundf(6*recoil)
 	w.draw_set_transform(Vector2.ZERO)
 	var reacting: bool = b.mode == "Impact" and f == b.target
 	if f.hp == 0:
@@ -364,10 +367,15 @@ func effects(w: Node2D, b: RefCounted) -> void:
 	elif heal:
 		Reactions.leaves(w,p,t,b.reviving)
 	else:
-		Reactions.sparks(w,p,t,axis,b.skill in ["Shove","Heavy blow","Mountain fist","Palm strike"])
+		if b.game.critical:
+			Reactions.critical_burst(w,p,t,axis)
+		Reactions.sparks(w,p,t,axis,b.game.critical or b.skill in ["Shove","Heavy blow","Mountain fist","Palm strike"])
 	if b.leveled:
 		Reactions.level_up(w,source,t-0.46)
 	# Stagger the readout so the result settles after the reaction.
+	if b.game.critical:
+		Reactions.critical_bubble(w,p,t,axis)
+	var ink := Color("91ffad") if heal else (GOLD if b.game.critical else Color.WHITE)
 	var label: String = b.game.message
 	var width := ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
 	var x := clampf(p.x-width/2,5,635-width)
@@ -379,7 +387,7 @@ func effects(w: Node2D, b: RefCounted) -> void:
 		var span := ThemeDB.fallback_font.get_string_size(label[i],HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
 		for delta in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN*2]:
 			w.text_at(x+delta.x,y+delta.y,span,label[i],17,w.INK)
-		w.text_at(x,y,span,label[i],17,Color("91ffad") if heal else Color.WHITE)
+		w.text_at(x,y,span,label[i],17,ink)
 		x += span
 
 func foot_depth(b: RefCounted, f: Battle.Fighter) -> float:
@@ -537,7 +545,11 @@ func hud(w: Node2D,b: RefCounted) -> void:
 			confirmation(w,b.choice)
 			w.panel(Rect2(236,257,168,68))
 			w.text_at(236,282,168,b.skill,14,GOLD)
-			w.text_at(236,306,168,"%s   •   %d%% hit" % [label,game.accuracy(b.skill,hovered)],12)
+			var forecast := label
+			if a.member.healing(b.skill) == 0:
+				forecast = "%s   •   %d%% hit" % [label,game.accuracy(b.skill,hovered)]
+				w.text_at(236,319,168,"%d%% critical" % Battle.CRITICAL_PERCENT,11,GOLD)
+			w.text_at(236,300,168,forecast,12)
 			hint = "W S   Choose      J   Confirm      K   Back"
 	if b.announcement > 0:
 		banner(w,"Defeat Red Pine House")
