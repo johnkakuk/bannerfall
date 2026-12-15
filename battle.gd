@@ -146,6 +146,10 @@ func finish(outcome: String) -> void:
 		lesson_gains[u] = {}
 		for lesson in u.lessons():
 			lesson_gains[u][lesson] = u.progress.get(lesson,0)
+	if outcome == "Victory":
+		var purse := 25+5*house.level
+		house.funds += purse
+		coins += purse
 	house.finish(team,down,day,outcome == "Victory",region)
 	house_xp = house.level*100 + house.experience - old_exp
 	house_points = house.points - old_points

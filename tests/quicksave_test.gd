@@ -24,6 +24,47 @@ func run() -> void:
 	assert(w.deployment.index == 2 and w.deployment.team[0] == w.house.roster[0])
 	assert(w.house.injured.has(w.house.roster[5]))
 	w.deployment = null
+	var legacy := Quick.snapshot(w)
+	legacy.version = 1
+	legacy.erase("shop")
+	legacy.house.erase("stock")
+	for row in legacy.members:
+		row.erase("accessory")
+	var payload := var_to_bytes(legacy)
+	var old_slot := FileAccess.open(PATH,FileAccess.WRITE)
+	old_slot.store_buffer(Quick.digest(payload))
+	old_slot.store_buffer(payload)
+	old_slot.close()
+	restore()
+	assert(w.house.stock.is_empty() and not w.shop.opened)
+	w.model.cursor = w.model.current
+	var event := InputEventAction.new()
+	event.pressed = true
+	event.action = "accept_trip"
+	for i in 3:
+		w._unhandled_input(event)
+	assert(w.house.equip_accessory(w.house.roster[1],"Crane cord"))
+	w._unhandled_input(event)
+	save()
+	w._unhandled_input(event)
+	assert(w.house.funds == 10)
+	restore()
+	assert(w.shop.confirming and w.house.funds == 55 and w.house.spare("Crane cord") == 0)
+	assert(w.house.roster[1].accessory == "Crane cord")
+	event.action = "back"
+	w._unhandled_input(event)
+	assert(w.house.equip_accessory(w.house.roster[1],""))
+	w.roster.tab = 2
+	w.roster.row = w.roster.options().size()-1
+	event.action = "east"
+	w._unhandled_input(event)
+	event.action = "accept_trip"
+	w._unhandled_input(event)
+	w._unhandled_input(event)
+	assert(w.house.stock["Crane cord"] == 0 and w.roster.row < w.roster.options().size())
+	event.action = "back"
+	w._unhandled_input(event)
+	assert(not w.shop.opened)
 	w.model.cursor = 3
 	w.rival.spawn(27,0)
 	w.start_departure()

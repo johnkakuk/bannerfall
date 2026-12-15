@@ -6,10 +6,11 @@ const Battle = Field.Battle
 const Rival = preload("res://rival.gd")
 const Deployment = preload("res://deployment.gd")
 const Roster = preload("res://roster.gd")
-const VERSION := 1
+const VERSION := 2
+const SHOP := "opened selling row confirming message"
 const SLOT := "user://quicksave.bf"
 const WORLD := "ticks pending_seconds impact progress stop_remaining hero caret scroll_y target_y"
-const MEMBER := "title job level experience strength agility dexterity intelligence mastered equipment progress secondary passive main_sword off_sword"
+const MEMBER := "title job level experience strength agility dexterity intelligence mastered equipment progress secondary passive main_sword off_sword accessory"
 const UNIT := "enemy pos hp ready robbed facing"
 const GAME := "day region origin result impact_amount impact_loot missed critical acted move_committed turns house_xp house_points coins previous moved"
 const SCREEN := "attack_style can_withdraw mode cursor choice skill target_facing reviving previous_hp timer announcement route before_move pending_facing repeat_key repeat_delay feedback leveled first_result second_delay cells"
@@ -84,9 +85,9 @@ static func snapshot(w: Node) -> Dictionary:
 	var h: House = w.house
 	var r: Rival = w.rival
 	var data := {
-		"version":VERSION, "world":take(w,WORLD), "travel":take(w.model,"current cursor days remaining"),
+		"version":VERSION, "shop":take(w.shop,SHOP), "world":take(w,WORLD), "travel":take(w.model,"current cursor days remaining"),
 		"avatar":take(w.retainer,"distance facing"), "menu":take(w.roster,"opened tab index row"),
-		"house":take(h,"events ranks level experience points funds"), "members":[],
+		"house":take(h,"events ranks level experience points funds stock"), "members":[],
 		"candidate":take(h.candidate,MEMBER) if h.candidate else null,
 		"rng":h.rng.state, "patrol_rng":r.rng.state, "rival":take(r,"timer origin hero_side"),
 		"parties":[], "leaving":[], "opponent":r.parties.find(r.opponent),
@@ -115,7 +116,7 @@ static func snapshot(w: Node) -> Dictionary:
 static func restore(w: Node, data: Dictionary) -> void:
 	var h := House.new()
 	h.roster.clear()
-	apply(h,data.house,"events ranks level experience points funds")
+	apply(h,data.house,"events ranks level experience points funds stock")
 	for row in data.members:
 		var u := member(row,h)
 		h.roster.append(u)
@@ -159,6 +160,7 @@ static func restore(w: Node, data: Dictionary) -> void:
 	if data.has("departure"):
 		w.departure = w.Departure.new()
 		apply(w.departure,data.departure,"age start scroll pan_seconds")
+	apply(w.shop,data.shop,SHOP)
 	apply(w,data.world,WORLD)
 	apply(w.model,data.travel,"current cursor days remaining")
 	apply(w.retainer,data.avatar,"distance facing")
@@ -198,6 +200,18 @@ static func load_slot(w: Node, path := SLOT) -> String:
 		return "Damaged save"
 	# Object decoding stays disabled. Only game-owned constructors run.
 	var data = bytes_to_var(bytes.slice(32))
+	if data is Dictionary and data.get("version") == 1:
+		data.house.stock = {}
+		data.shop = take(preload("res://outfitter.gd").new(),SHOP)
+		for row in data.members:
+			row.accessory = ""
+		if data.candidate != null:
+			data.candidate.accessory = ""
+		if data.has("field"):
+			for row in data.field.units:
+				if row.enemy:
+					row.member.accessory = ""
+		data.version = VERSION
 	if not data is Dictionary or data.get("version") != VERSION:
 		return "Incompatible save"
 	restore(w,data)
