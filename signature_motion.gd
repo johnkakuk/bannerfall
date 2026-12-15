@@ -35,7 +35,7 @@ static func samurai_pose(aim: Vector2, time: float, art: Art) -> Transform2D:
 	angle = lerpf(lerpf(angle,0.52,low),-0.26,recover)
 	return Motion.socket(hand,angle,art)
 
-static func samurai(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, art: Art) -> void:
+static func samurai(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, art: Art, facing: int) -> void:
 	var held := samurai_pose(aim,time,art)
 	var lean := Vector2(-3,-1)*smoothstep(0,0.41,time)
 	lean = lean.lerp(Vector2(5,4),smoothstep(0.53,0.78,time)).lerp(Vector2.ZERO,smoothstep(0.97,1.29,time)).round()
@@ -49,7 +49,7 @@ static func samurai(w: Node2D, base: Transform2D, frame: Texture2D, stance: Text
 			w.draw_line(prev,point,Color(GOLD,width*0.65),maxf(1,width*9))
 			w.draw_line(prev,point,Color("fffce1",fade),maxf(1,width*3))
 			prev = point
-	Motion.two_handed(w,base,frame,stance,lean,held,cloth,rear,art)
+	Motion.two_handed(w,base,frame,stance,lean,held,cloth,rear,art,facing)
 	w.draw_set_transform_matrix(base)
 	Reactions.glint(w,held*art.tip,5*sin(PI*clampf((time-0.40)/0.16,0,1)),GOLD)
 
@@ -82,7 +82,8 @@ static func kensei_pose(aim: Vector2, time: float, art: Art, rest := REST) -> Tr
 	if time >= GUIDE and time < DOCK:
 		contact = guide_point(time,art)
 	if time <= 0.45 or time >= GUIDE:
-		return Transform2D(angle,mouth).translated_local(-contact)
+		var size := lerpf(Hip.SIZE,1.0,exposure(time))
+		return Transform2D(angle,mouth).scaled_local(Vector2.ONE*size).translated_local(-contact)
 	var start := mouth-(art.tip-art.grip).rotated(angle)
 	var sweep := smoothstep(0.45,0.535,time)
 	var high := Vector2(18,-11+aim.y*4)
@@ -116,12 +117,12 @@ static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textu
 			Hip.draw(w,sheath)
 			Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
 			Motion.stamp(w,base,Motion.HAND,hand)
-			Motion.body(w,base,frame,stance,lean,Color.WHITE)
+			Motion.body(w,base,frame,stance,lean,Color.WHITE,facing)
 			return
 		Hip.scabbard(w,sheath)
 	Motion.arm(w,base,lean+Vector2(-4,0),mouth,cloth)
 	if not behind:
-		Motion.body(w,base,frame,stance,lean,Color.WHITE)
+		Motion.body(w,base,frame,stance,lean,Color.WHITE,facing)
 		Hip.scabbard(w,sheath)
 	Motion.stamp(w,base,Motion.HAND,mouth)
 	Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
@@ -140,7 +141,7 @@ static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textu
 	Reactions.glint(w,mouth,4*sin(PI*clampf((time-CLOSED+0.04)/0.16,0,1)),GOLD)
 	flash_trail(w,aim,time-FLASH)
 	if behind:
-		Motion.body(w,base,frame,stance,lean,Color.WHITE)
+		Motion.body(w,base,frame,stance,lean,Color.WHITE,facing)
 
 static func flash_trail(w: Node2D, aim: Vector2, age: float) -> void:
 	if age >= -0.035 and age < 0.21:

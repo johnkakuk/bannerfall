@@ -6,6 +6,7 @@ const SHOT := 0.88
 const CUT := 0.57
 const SAMURAI_HIT := 0.72
 const KENSEI_HIT := 0.50
+const Hip = preload("res://hip_art.gd")
 const WeaponArt = preload("res://weapon_art.gd")
 const ARROW = preload("res://art/battle/gear/arrow.png")
 const HAND = preload("res://art/battle/gear/grip.png")
@@ -72,7 +73,7 @@ static func arm(w: Node2D, base: Transform2D, shoulder: Vector2, hand: Vector2, 
 	stamp(w,base,SLEEVE,elbow,0,cloth)
 	stamp(w,base,BRACER,hand-axis*4,(hand-elbow).angle(),cloth)
 
-static func body(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, shift: Vector2, tint: Color) -> void:
+static func body(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, shift: Vector2, tint: Color, belt_facing := -1) -> void:
 	# The middle strip excludes the hanging sleeves of the walking sprite.
 	# The legs stay planted as the shoulders turn into the strike.
 	w.draw_set_transform_matrix(base)
@@ -86,6 +87,8 @@ static func body(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture
 		w.draw_texture_rect_region(stance,Rect2(-24,6,48,20),Rect2(0,27,48,20),tint)
 	w.draw_texture_rect_region(frame,Rect2(-half+shift.x,-6+shift.y,half*2,15),Rect2(mid-half,top+17,half*2,15),tint)
 	w.draw_texture_rect_region(frame,Rect2(-mid+shift.x,-23+shift.y,width,19),Rect2(0,top,width,19),tint)
+	if belt_facing >= 0:
+		Hip.sash(w,base*Vector2(shift.x*0.5,21+shift.y*0.5),belt_facing)
 
 # Keep the bow upright on steep shots. The same release anchors are used
 # before and after the projectile changes from local to battlefield space.
@@ -205,30 +208,30 @@ static func sword_trail(w: Node2D, base: Transform2D, aim: Vector2, time: float,
 			w.draw_line(trail[i],trail[i+1],Color("ffd074",0.48*weight),5*weight)
 			w.draw_line(trail[i],trail[i+1],Color("fffcec",weight),1.6)
 
-static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, double: bool, art: WeaponArt) -> void:
+static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, double: bool, art: WeaponArt, belt_facing: int) -> void:
 	var held := sword_pose(aim,time,double,art)
 	var load := smoothstep(0,0.32,time)
 	var turn := smoothstep(WINDUP_END+0.04,CUT+0.035,time)
 	var recover := smoothstep(FOLLOW+0.095,CUT+CUT_RECOVERY,time)
 	var lean := (Vector2(-3,-1)*load).lerp(Vector2(4,2),turn).lerp(Vector2.ZERO,recover).round()
 	sword_trail(w,base,aim,time,double,art)
-	two_handed(w,base,frame,stance,lean,held,cloth,rear,art)
+	two_handed(w,base,frame,stance,lean,held,cloth,rear,art,belt_facing)
 
 # When seen from behind, the back and head occlude both hands and the
 # moving sprite for the entire arc. Front poses keep the near sleeve on top.
-static func two_handed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, lean: Vector2, held: Transform2D, cloth: Color, rear: bool, art: WeaponArt) -> void:
+static func two_handed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, lean: Vector2, held: Transform2D, cloth: Color, rear: bool, art: WeaponArt, belt_facing: int) -> void:
 	var lead := held*art.grip
 	var support := held*art.second_grip
 	arm(w,base,lean+Vector2(5,-2),support if rear else lead,cloth)
 	if not rear:
-		body(w,base,frame,stance,lean,Color.WHITE)
+		body(w,base,frame,stance,lean,Color.WHITE,belt_facing)
 	arm(w,base,lean+Vector2(-4,-1),lead if rear else support,cloth)
 	w.draw_set_transform_matrix(base*held)
 	w.draw_texture(art.sprite,Vector2.ZERO)
 	stamp(w,base,HAND,support)
 	stamp(w,base,HAND,lead)
 	if rear:
-		body(w,base,frame,stance,lean,Color.WHITE)
+		body(w,base,frame,stance,lean,Color.WHITE,belt_facing)
 
 static func unarmed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, tint: Color, rear: bool, shove: bool) -> void:
 	var hit := contact(Style.UNARMED)

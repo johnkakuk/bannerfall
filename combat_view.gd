@@ -281,17 +281,25 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var animating: bool = posed and (b.mode == "Strike" or b.timer < recovery)
 	var hip: bool = Hip.carries(f.member.job) and not (animating and b.attack_style == Motion.Style.KENSEI)
 	var drawn: bool = animating and Motion.is_sword(b.attack_style)
-	var mount_at := Hip.mount(p-Vector2.DOWN*jump,sprite.facing)
+	var belt := p-Vector2.DOWN*jump
+	var mount_at := Hip.mount(belt,sprite.facing)
+	var resting: bool = not animating and not reacting and not (active and b.mode == "Walking")
 	if hip and (Hip.behind(sprite.facing) or drawn):
 		Hip.draw(w,mount_at,drawn)
+		if resting:
+			Hip.resting_hand(w,mount_at,f.enemy)
 	if animating:
 		attack_pose(w,b,f,p.round(),dir)
 	elif f.member == w.house.roster[0]:
 		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking)
 	else:
 		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking)
+	if hip and not animating:
+		Hip.sash(w,belt,sprite.facing)
 	if hip and not Hip.behind(sprite.facing) and not drawn:
 		Hip.draw(w,mount_at)
+		if resting:
+			Hip.resting_hand(w,mount_at,f.enemy)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	var hp := Reactions.display_hp(b.previous_hp,f.hp,b.timer) if reacting else float(f.hp)
@@ -329,9 +337,9 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
 	var cloth := Color("ff7461") if f.enemy else Color.WHITE
 	if b.attack_style == Motion.Style.SWORD:
-		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art)
+		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art,sprite.facing if Hip.carries(f.member.job) else -1)
 	elif b.attack_style == Motion.Style.SAMURAI:
-		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,sword_art)
+		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,sword_art,sprite.facing)
 	elif b.attack_style == Motion.Style.KENSEI:
 		Signature.kensei(w,base,frame,stance,aim,time,cloth,sword_art,sprite.facing)
 	elif b.attack_style == Motion.Style.UNARMED:
