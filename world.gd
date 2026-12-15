@@ -150,7 +150,9 @@ func score(combat: bool) -> void:
 	music.play()
 
 func start_battle(team: Array, setup := Battlefield.Battle.Setup.NORMAL) -> void:
-	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current,setup,deployment.commission if deployment else ""))
+	var assignment := deployment.commission if deployment else ""
+	var company := rival.opponent.company if rival.engaged else -1
+	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current,setup,assignment,company))
 	field.can_withdraw = not rival.engaged
 	field.sound.connect(cue)
 	field.map_return.connect(return_from_battle)
@@ -577,11 +579,23 @@ func draw_screen() -> void:
 	if not traveling and model.cursor >= 0 and house.ranks.Espionage >= 2:
 		for party in rival.parties:
 			if party.site == model.cursor:
-				var intel := "Red Pine    /    Lv %d" % house.level
+				var intel := "Red Pine %s   /   Lv %d" % [house.COMPANIES[party.company],house.level]
 				if house.ranks.Espionage >= 4:
 					intel += "    •    %d days left" % (party.expires_on-model.days)
-				panel(Rect2(325,10,300,32))
-				text_at(325,31,300,intel,13,GOLD)
+				var show_team: bool = house.ranks.Espionage >= 3
+				var panel_y := 224 if party.feet.y-scroll_y < 160 else 10
+				panel(Rect2(216,panel_y,409,89 if show_team else 32))
+				text_at(216,panel_y+21,409,intel,13,GOLD)
+				if show_team:
+					var count := 5 if Travel.TYPES[party.site] in ["town","plains"] else 3
+					var jobs := house.company_jobs(party.company,count)
+					var slot_width := 400.0/count
+					for i in jobs.size():
+						var frame := portraits.pose(jobs[i],true)
+						var x := 220+slot_width*i
+						var size := roundi(35.0*frame.get_width()/frame.get_height())
+						draw_texture_rect(frame,Rect2(roundf(x+(slot_width-size)/2),panel_y+29,size,35),false)
+						text_at(x,panel_y+79,slot_width,jobs[i],10)
 	if pub.opened:
 		pub.draw(self)
 	elif shop.opened:

@@ -6,7 +6,7 @@ const Battle = Field.Battle
 const Rival = preload("res://rival.gd")
 const Deployment = preload("res://deployment.gd")
 const Roster = preload("res://roster.gd")
-const VERSION := 8
+const VERSION := 9
 const OPENING := "scene page age"
 const PUB := "pick opened tab row confirming"
 const SHOP := "opened selling row confirming message"
@@ -17,7 +17,7 @@ const UNIT := "enemy pos hp ready robbed facing"
 const GAME := "commission day region origin result impact_amount impact_loot missed critical acted move_committed turns house_xp house_points coins previous moved"
 const SCREEN := "attack_style can_withdraw mode cursor choice skill target_facing reviving previous_hp timer announcement route before_move pending_facing repeat_key repeat_delay feedback leveled first_result second_delay cells"
 const CAMERA := "framing focus offset"
-const PARTY := "site goal feet heading expires_on presence"
+const PARTY := "company site goal feet heading expires_on presence"
 
 static func take(source: Object, keys: String) -> Dictionary:
 	var data := {}
@@ -243,6 +243,10 @@ static func load_slot(w: Node, path := SLOT) -> String:
 		data.world.night_phase = 0.0
 		if data.pub.tab == 3:
 			data.pub.tab = 4
+		data.version = 8
+	if data is Dictionary and data.get("version") == 8:
+		for party in data.parties + data.leaving:
+			party.company = 0
 		data.version = VERSION
 	if not data is Dictionary or data.get("version") != VERSION:
 		return "Incompatible save"

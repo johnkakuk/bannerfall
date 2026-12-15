@@ -68,7 +68,7 @@ var commission := ""
 var previous: Dictionary = {}
 var moved := false
 
-func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.NORMAL, assignment := "") -> void:
+func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.NORMAL, assignment := "", company := -1) -> void:
 	var ambush := setup == Setup.QUICK_DEFEAT
 	house = owner
 	team = selected.duplicate()
@@ -94,8 +94,11 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 	var count := 3 if setup != Setup.NORMAL else maxi(1,team.size()-1)
 	if commission != "":
 		count = House.JOBS[commission].cap-1
+	var patrol := house.company_jobs(company,count) if company >= 0 and commission == "" and setup == Setup.NORMAL else []
 	for i in count:
 		var job: String = "Monk" if setup in [Setup.QUICK_WIN,Setup.DUEL] and i == 2 else House.START[i]
+		if not patrol.is_empty():
+			job = patrol[i]
 		if ambush:
 			job = "Archer"
 		var title: String = ["Toru","Isao","Chiyo","Riku","Mei"][i]
@@ -106,6 +109,9 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 				title = chapter.leader
 		var rival := Member.new(title,job,house.rng)
 		rival.gain_exp((level-1)*100)
+		if not patrol.is_empty():
+			var choices: Array = Member.KITS[job].keys()
+			rival.equip(choices[(company+i)%choices.size()])
 		var fighter := Fighter.new(rival,true,ROWS[i])
 		if ambush:
 			rival.equipment = "Hawk crest"

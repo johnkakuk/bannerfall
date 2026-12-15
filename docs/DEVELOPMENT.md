@@ -289,3 +289,7 @@ Select the Inn tab in the pub. Review the projected recovery count and choose on
 ### Consumable supplies
 
 The last three outfitter rows sell Herb wrap, Salve and Smelling salts. They share saved stock with accessories. Use Action → Items when carrying supplies. Herb wrap restores up to 25 HP and Salve up to 60 HP. Smelling salts revive with 18 HP. Self or adjacent allies only. Canceling a forecast costs nothing. Confirmed actions spend one copy on contact. Enemy and tutorial turns do not use house inventory. The existing save format includes stock, input mode, technique and target. Run `godot --headless --script tests/items_test.gd` for purchase, cancellation, quickloads before and after contact, revival and self-use.
+
+### Rival companies
+
+Red Pine Guard, Outriders and Vanguard patrols retain their identity while traveling. Their roster depends on house level, company and cleared story gates. From level 4 they gradually field veteran jobs. At level 12 their captain can use a Tier III job only after the corresponding event. They use a single kit, leaving mastery combinations to the player. Espionage 2 reveals the company name and level, 3 previews a full deployment at the hovered site and the actual opposing lineup during selection, 4 adds remaining days. Version 9 stores the company on each active or departing patrol. Run `godot --headless --script tests/company_test.gd` to check patrol identity, unlocks and deployment across loads.
