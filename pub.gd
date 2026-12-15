@@ -2,7 +2,7 @@ extends RefCounted
 
 const House = preload("res://house.gd")
 const Travel = preload("res://travel.gd")
-const TABS := ["Commissions","Journal","Rumors"]
+const TABS := ["Commissions","Journal","Rumors","Dispatch"]
 const RUMORS := {
 	"Flying blue":["A blue banner means the land is ours.","Every road brings in a day’s tax.","Stewardship increases the yield at each site."],
 	"Ferry tolls":["The ferrymen of Ōtsu pay twice these days.","Once to the steward. Once to men in red.","Cross by either bridge. Watch the far bank."],
@@ -10,6 +10,7 @@ const RUMORS := {
 	"Old wounds":["A retainer on their feet at the final blow","can march the following morning.","Bring a healer and revive them before victory."],
 	"An open hand":["The shrine keepers at Nara need help.","Earn their trust to raise Diplomacy.","The merchants in Osaka will take notice."]
 }
+var pick := -1
 var opened := false
 var tab := 0
 var row := 0
@@ -17,11 +18,14 @@ var confirming := false
 
 func enter(h: House) -> void:
 	opened = true
+	pick = -1
 	tab = 1 if h.contract != "" else 0
 	row = 0
 	confirming = false
 
 func entries(h: House) -> Array:
+	if tab == 3:
+		return [h.dispatch] if h.dispatch != "" else House.ERRANDS.keys()
 	if tab == 2:
 		return RUMORS.keys()
 	if tab == 1:
@@ -31,6 +35,8 @@ func entries(h: House) -> Array:
 func handle(w: Node, event: InputEvent) -> void:
 	var h: House = w.house
 	var list := entries(h)
+	if tab == 3 and dispatch_input(w,event,list[row]):
+		return
 	if event.is_action_pressed("back"):
 		if confirming:
 			confirming = false
@@ -69,8 +75,8 @@ func draw(w: Node2D) -> void:
 	w.text_at(330,42,260,"House Lv %d     •     %d coins" % [h.level,h.funds],14)
 	for i in TABS.size():
 		if i == tab:
-			w.draw_rect(Rect2(42+i*186,56,182,26),Color("904332"))
-		w.text_at(42+i*186,74,182,TABS[i],14,w.GOLD if i == tab else w.PAPER)
+			w.draw_rect(Rect2(42+i*139,56,136,26),Color("904332"))
+		w.text_at(42+i*139,74,136,TABS[i],14,w.GOLD if i == tab else w.PAPER)
 	w.draw_line(Vector2(236,95),Vector2(236,289),Color("ba9458"))
 	var start := clampi(row-4,0,maxi(0,list.size()-8))
 	for i in range(start,mini(start+8,list.size())):
@@ -86,7 +92,9 @@ func draw(w: Node2D) -> void:
 	else:
 		var title: String = list[row]
 		w.text_at(240,115,364,title,18,w.GOLD)
-		if tab == 2:
+		if tab == 3:
+			hint = draw_dispatch(w,title)
+		elif tab == 2:
 			for i in RUMORS[title].size():
 				w.text_at(240,160+i*29,364,RUMORS[title][i],13)
 		else:
@@ -115,3 +123,59 @@ func draw(w: Node2D) -> void:
 				hint = ("Abandon" if tab == 1 else "Accept")+" this commission?       J   Yes       K   No"
 	w.draw_line(Vector2(40,301),Vector2(600,301),Color("ba9458"))
 	w.text_at(20,328,600,hint,13,w.GOLD if confirming else w.PAPER)
+
+func dispatch_input(w: Node, event: InputEvent, title: String) -> bool:
+	var h: House = w.house
+	if event.is_action_pressed("accept_trip"):
+		if confirming:
+			if h.dispatch != "":
+				h.recall()
+			elif not h.send(title,pick,w.model.days):
+				return true
+			confirming = false
+			row = 0
+			pick = -1
+		elif h.dispatch != "":
+			confirming = true
+		elif pick < 0:
+			pick = 1
+		elif h.can_send(pick,w.model.days):
+			confirming = true
+		else:
+			w.cue("cancel")
+			return true
+		w.cue("confirm")
+		return true
+	if pick < 0 or confirming:
+		return false
+	if event.is_action_pressed("back"):
+		pick = -1
+		w.cue("cancel")
+	elif event.is_action_pressed("north") or event.is_action_pressed("south"):
+		var delta := 1 if event.is_action_pressed("south") else -1
+		pick = 1+posmod(pick-1+delta,h.roster.size()-1)
+		w.cue("move")
+	return true
+
+func draw_dispatch(w: Node2D, title: String) -> String:
+	var h: House = w.house
+	var task: Array = House.ERRANDS[title]
+	w.text_at(240,140,364,task[4],13)
+	w.text_at(240,163,364,"%d / %d %s" % [h.completed,task[1],task[0]],14,w.GOLD)
+	w.text_at(240,186,364,"%d coins    +1 %s    20 EXP    25 AP" % [task[3],task[2]],13)
+	var index := h.away_index if h.dispatch != "" else pick
+	if index < 0:
+		w.text_at(240,238,364,"One retainer will leave the company.",13)
+		w.text_at(240,260,364,"They return automatically on completion.",13)
+		return "A D   Tab      W S   Browse      J   Pick retainer      K   Leave"
+	var u := h.roster[index]
+	w.portraits.draw_face(w,u,Vector2(267,201),80,false,h.remaining(u,w.model.days)>0)
+	w.text_at(350,230,245,"%s    /    %s    Lv %d" % [u.title,u.job,u.level],14,w.GOLD)
+	var days := h.remaining(u,w.model.days)
+	var status := "Ready" if days == 0 else "Recovering   •   %d days" % days
+	w.text_at(350,258,245,"On assignment" if h.dispatch != "" else status,13)
+	if confirming:
+		return ("Recall without reward?" if h.dispatch != "" else "Send "+u.title+"?")+"      J   Yes      K   No"
+	if h.dispatch != "":
+		return "A D   Tab       J   Recall       K   Leave"
+	return "W S   Retainer       J   Select       K   Back"

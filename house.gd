@@ -20,6 +20,48 @@ var points := 0
 var candidate: Member
 var funds := 100
 var stock := {}
+const ERRANDS := {
+	"Mountain herbs":["travel days",3,"Medicine",45,"Gather herbs for the hillside clinic."],
+	"Cipher hunt":["enemies defeated",4,"Espionage",65,"Decode the orders our patrols recover."],
+	"Drill instructor":["victories",2,"Training",85,"Teach our recruits the lessons of the field."]
+}
+var dispatch := ""
+var away_index := -1
+var completed := 0
+var report := ""
+
+func away(unit: Member) -> bool:
+	return away_index >= 0 and roster[away_index] == unit
+
+func can_send(index: int, day: int) -> bool:
+	return dispatch == "" and index > 0 and index < roster.size() and remaining(roster[index],day) == 0
+
+func send(title: String, index: int, day: int) -> bool:
+	if title not in ERRANDS or not can_send(index,day):
+		return false
+	away_index = index
+	dispatch = title
+	completed = 0
+	report = ""
+	return true
+
+func recall() -> void:
+	dispatch = ""
+	away_index = -1
+	completed = 0
+
+func advance_dispatch(metric: String, amount: int) -> void:
+	if dispatch == "" or ERRANDS[dispatch][0] != metric:
+		return
+	var task: Array = ERRANDS[dispatch]
+	completed += amount
+	if completed >= task[1]:
+		var u := roster[away_index]
+		funds += task[3]
+		mission(20,25,[u],task[2])
+		report = "%s returned   •   +%d coins   •   +1 %s" % [u.title,task[3],task[2]]
+		recall()
+
 var territories: Array[int] = []
 
 func daily_income() -> int:

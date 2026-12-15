@@ -6,8 +6,8 @@ const Battle = Field.Battle
 const Rival = preload("res://rival.gd")
 const Deployment = preload("res://deployment.gd")
 const Roster = preload("res://roster.gd")
-const VERSION := 4
-const PUB := "opened tab row confirming"
+const VERSION := 5
+const PUB := "pick opened tab row confirming"
 const SHOP := "opened selling row confirming message"
 const SLOT := "user://quicksave.bf"
 const WORLD := "ticks pending_seconds impact progress stop_remaining hero caret scroll_y target_y"
@@ -88,7 +88,7 @@ static func snapshot(w: Node) -> Dictionary:
 	var data := {
 		"version":VERSION, "pub":take(w.pub,PUB), "shop":take(w.shop,SHOP), "world":take(w,WORLD), "travel":take(w.model,"current cursor days remaining"),
 		"avatar":take(w.retainer,"distance facing"), "menu":take(w.roster,"opened tab index row"),
-		"house":take(h,"events ranks level experience points funds stock contract territories"), "members":[],
+		"house":take(h,"events ranks level experience points funds stock contract territories dispatch away_index completed report"), "members":[],
 		"candidate":take(h.candidate,MEMBER) if h.candidate else null,
 		"rng":h.rng.state, "patrol_rng":r.rng.state, "rival":take(r,"timer origin hero_side"),
 		"parties":[], "leaving":[], "opponent":r.parties.find(r.opponent),
@@ -117,7 +117,7 @@ static func snapshot(w: Node) -> Dictionary:
 static func restore(w: Node, data: Dictionary) -> void:
 	var h := House.new()
 	h.roster.clear()
-	apply(h,data.house,"events ranks level experience points funds stock contract territories")
+	apply(h,data.house,"events ranks level experience points funds stock contract territories dispatch away_index completed report")
 	for row in data.members:
 		var u := member(row,h)
 		h.roster.append(u)
@@ -225,6 +225,10 @@ static func load_slot(w: Node, path := SLOT) -> String:
 		data.version = 3
 	if data is Dictionary and data.get("version") == 3:
 		data.house.territories = []
+		data.version = 4
+	if data is Dictionary and data.get("version") == 4:
+		data.house.merge({"dispatch":"","away_index":-1,"completed":0,"report":""})
+		data.pub.pick = -1
 		data.version = VERSION
 	if not data is Dictionary or data.get("version") != VERSION:
 		return "Incompatible save"

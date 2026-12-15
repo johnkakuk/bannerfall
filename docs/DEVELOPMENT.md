@@ -259,3 +259,7 @@ Save version 3 adds board, assignment and mission battle state. Earlier slots st
 ### Territory
 
 Three one-time territory jobs begin with Harima watch. Held sites fly blue banners. Each road pays two coins plus Stewardship per site. The House tab shows treasury and daily income. After the first capture, every fifth travel day attempts to add a patrol two to four roads away, up to three. Neither natural spawns nor Shift challenges originate on held sites. Patrols can still enter held sites. Losing a patrol battle does not transfer ownership. Version 4 persists holdings. The pub and rival suites cover capture, reload, income, spawning and road reservations.
+
+### Dispatch
+
+The fourth pub tab allows one separate dispatch alongside a battle job. W/S selects a retainer, J reviews and confirms. Ren stays with the party. Recovering units cannot depart. The assignee cannot deploy or change loadout. Return is automatic after three traveled roads, four enemy units down at encounter ends, or two victories, depending on the assignment. A recall forfeits progress. A return report stays on the map until J, K or Shift. Version 5 persists progress, recipient, picker and report. The pub suite exercises the three counters, recall, availability, selection and restoration.
