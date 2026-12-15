@@ -139,6 +139,9 @@ func draw(w: Node2D) -> void:
 		else:
 			w.text_at(40,y,186,label,13,color)
 	w.draw_line(Vector2(238,68),Vector2(238,298),Color("ba9458"))
+	if tab == 1:
+		preload("res://job_guide.gd").draw(w,house,u,list[row])
+		return
 	var lines: Array = []
 	if tab == 4:
 		var key: String = list[row]
@@ -164,10 +167,7 @@ func draw(w: Node2D) -> void:
 		lines.append("%s   /   %s   %d AP" % [item,skill,u.progress.get(skill,0)])
 		var secondary := "None" if u.secondary == "" else u.secondary
 		lines.append("Secondary  %s     •     Passive  %s" % [secondary,"None" if u.passive == "" else u.passive])
-		if tab == 1:
-			var locks := u.missing(list[row],house.events)
-			lines.append("J   Change job" if locks == "" else locks)
-		elif tab == 2:
+		if tab == 2:
 			if wear:
 				lines[5] = "Wearing   /   "+("None" if u.accessory == "" else u.accessory)
 				if accessory == "None":

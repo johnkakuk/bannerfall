@@ -230,10 +230,13 @@ func lessons() -> Array:
 			skills.append(sword_skill(item))
 	return skills
 
+func mastery_gain(amount: int) -> int:
+	return roundi(amount * (1.0 + intelligence * 0.05))
+
 func gain_ap(amount: int) -> void:
 	if amount <= 0:
 		return
-	var earned := roundi(amount * (1.0 + intelligence * 0.05))
+	var earned := mastery_gain(amount)
 	for skill in lessons():
 		if skill in mastered:
 			continue

@@ -293,3 +293,7 @@ The last three outfitter rows sell Herb wrap, Salve and Smelling salts. They sha
 ### Rival companies
 
 Red Pine Guard, Outriders and Vanguard patrols retain their identity while traveling. Their roster depends on house level, company and cleared story gates. From level 4 they gradually field veteran jobs. At level 12 their captain can use a Tier III job only after the corresponding event. They use a single kit, leaving mastery combinations to the player. Espionage 2 reveals the company name and level, 3 previews a full deployment at the hovered site and the actual opposing lineup during selection, 4 adds remaining days. Version 9 stores the company on each active or departing patrol. Run `godot --headless --script tests/company_test.gd` to check patrol identity, unlocks and deployment across loads.
+
+### Job guide
+
+The Jobs tab previews all 13 jobs with a class sprite, tier, individual prerequisites, required commission, teaching items and mastery bars. Crow cloak shows its active and passive lessons separately. The patrol AP estimate uses current Intelligence and Training, before the cap for each individual lesson. The character and play suites cover the catalog, mission mapping and job changes.
