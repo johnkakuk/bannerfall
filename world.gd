@@ -38,6 +38,7 @@ var deployment: Deployment
 var rival := preload("res://rival.gd").new()
 var house := preload("res://house.gd").new()
 var opening := preload("res://opening.gd").new()
+var orders := preload("res://orders.gd").new()
 var pub := preload("res://pub.gd").new()
 var shop := preload("res://outfitter.gd").new()
 var roster := preload("res://roster.gd").new(house)
@@ -243,6 +244,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if rival.engaged:
 		return
+	if orders.opened:
+		orders.handle(self,event)
+		return
 	if pub.opened:
 		pub.handle(self,event)
 		return
@@ -250,12 +254,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		shop.handle(self,event)
 		return
 	if roster.opened:
+		if event.is_action_pressed("challenge") and not roster.dismissing:
+			roster.opened = false
+			orders.enter()
+			cue("confirm")
+			return
 		roster.handle(event)
 		return
 	if event.is_action_pressed("challenge") or event.is_action_pressed("back") or event.is_action_pressed("accept_trip"):
 		house.report = ""
 	if event.is_action_pressed("challenge"):
-		rival.challenge(model,house.territories)
+		if "Joined house" in house.events:
+			orders.enter()
+		else:
+			rival.challenge(model,house.territories)
 		cue("confirm")
 	elif event.is_action_pressed("ledger"):
 		roster.opened = true
@@ -443,7 +455,7 @@ func advance_tick(delta: float) -> void:
 				stop_remaining = STOP_SECONDS
 	if not model.remaining.is_empty():
 		center_on(hero.y)
-	elif departure == null and not roster.opened and not pub.opened and not shop.opened and not rival.engaged:
+	elif departure == null and not orders.opened and not roster.opened and not pub.opened and not shop.opened and not rival.engaged:
 		move_caret(delta)
 	scroll_y = move_toward(scroll_y, target_y, delta * 760.0)
 
@@ -482,7 +494,7 @@ func draw_tanto(tip: Vector2) -> void:
 
 func _draw() -> void:
 	draw_screen()
-	if house.report != "" and field == null and deployment == null and not rival.engaged and not pub.opened and not shop.opened and not roster.opened:
+	if house.report != "" and field == null and deployment == null and not rival.engaged and not pub.opened and not shop.opened and not orders.opened and not roster.opened:
 		draw_set_transform(Vector2.ZERO)
 		panel(Rect2(12,315,390,33))
 		text_at(12,337,390,house.report,13,GOLD)
@@ -596,7 +608,9 @@ func draw_screen() -> void:
 						var size := roundi(35.0*frame.get_width()/frame.get_height())
 						draw_texture_rect(frame,Rect2(roundf(x+(slot_width-size)/2),panel_y+29,size,35),false)
 						text_at(x,panel_y+79,slot_width,jobs[i],10)
-	if pub.opened:
+	if orders.opened:
+		orders.draw(self)
+	elif pub.opened:
 		pub.draw(self)
 	elif shop.opened:
 		shop.draw(self)
