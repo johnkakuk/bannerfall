@@ -37,8 +37,6 @@ static func samurai_pose(aim: Vector2, time: float, art: Art) -> Transform2D:
 
 static func samurai(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, art: Art) -> void:
 	var held := samurai_pose(aim,time,art)
-	var lead := held*art.grip
-	var support := held*art.second_grip
 	var lean := Vector2(-3,-1)*smoothstep(0,0.41,time)
 	lean = lean.lerp(Vector2(5,4),smoothstep(0.53,0.78,time)).lerp(Vector2.ZERO,smoothstep(0.97,1.29,time)).round()
 	if time >= 0.59 and time < 0.86:
@@ -51,13 +49,7 @@ static func samurai(w: Node2D, base: Transform2D, frame: Texture2D, stance: Text
 			w.draw_line(prev,point,Color(GOLD,width*0.65),maxf(1,width*9))
 			w.draw_line(prev,point,Color("fffce1",fade),maxf(1,width*3))
 			prev = point
-	Motion.arm(w,base,lean+Vector2(5,-2),support if rear else lead,cloth)
-	Motion.body(w,base,frame,stance,lean,Color.WHITE)
-	Motion.arm(w,base,lean+Vector2(-4,-1),lead if rear else support,cloth)
-	w.draw_set_transform_matrix(base*held)
-	w.draw_texture(art.sprite,Vector2.ZERO)
-	Motion.stamp(w,base,Motion.HAND,support)
-	Motion.stamp(w,base,Motion.HAND,lead)
+	Motion.two_handed(w,base,frame,stance,lean,held,cloth,rear,art)
 	w.draw_set_transform_matrix(base)
 	Reactions.glint(w,held*art.tip,5*sin(PI*clampf((time-0.40)/0.16,0,1)),GOLD)
 
@@ -128,8 +120,8 @@ static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textu
 			return
 		Hip.scabbard(w,sheath)
 	Motion.arm(w,base,lean+Vector2(-4,0),mouth,cloth)
-	Motion.body(w,base,frame,stance,lean,Color.WHITE)
 	if not behind:
+		Motion.body(w,base,frame,stance,lean,Color.WHITE)
 		Hip.scabbard(w,sheath)
 	Motion.stamp(w,base,Motion.HAND,mouth)
 	Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
@@ -146,7 +138,11 @@ static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textu
 		w.draw_rect(Rect2(mouth+Vector2(-2,-1),Vector2(2,2)),Color("ffdc9e"))
 	Reactions.glint(w,mouth,5*sin(PI*clampf((time-0.19)/0.17,0,1)),ICE)
 	Reactions.glint(w,mouth,4*sin(PI*clampf((time-CLOSED+0.04)/0.16,0,1)),GOLD)
-	var age := time-FLASH
+	flash_trail(w,aim,time-FLASH)
+	if behind:
+		Motion.body(w,base,frame,stance,lean,Color.WHITE)
+
+static func flash_trail(w: Node2D, aim: Vector2, age: float) -> void:
 	if age >= -0.035 and age < 0.21:
 		var center := aim*27
 		var line := Vector2(1,-0.54).normalized()

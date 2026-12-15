@@ -170,3 +170,5 @@ The play test checks all four facing transforms, job selection, scabbard alignme
 ### Hip sprites
 
 hip_art.gd attaches the sheathed sword to the left hip for Ashigaru, Samurai and Kensei. Use the eight-way facing index from retainer.gd independently of gait flips. Rear views draw the accessory behind the torso. Front views draw it over the belt. The straight-on map views shorten the projected sprite. The drawing follows the character through deployment, map travel, combat, stagger, KO and celebration. During sword actions the sheath stays visible and only the moving sword supplies the hilt. The Kensei pose owns both layers throughout the draw and return. The play test covers job selection, facing, guide alignment and recovery.
+
+For rear-facing sword poses, draw the torso and head after the moving hands, blade and Kensei flash. Front poses retain the near arm over the torso. Check both rear diagonals during the overhead hold, contact and Kensei return. The blade should disappear where it passes behind the back.
