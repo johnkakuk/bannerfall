@@ -148,10 +148,14 @@ func face_off(w: Node2D, center: Vector2) -> void:
 		var far := Vector2(8,6).lerp(Vector2(14,-6),brace).round()
 		var near := Vector2(-6,6).lerp(Vector2(1,-3),brace).round()
 		var art: Hip.Art = KATANA if enemy else w.house.roster[0].sword_art()
-		if art:
-			Hip.draw(w,base*Transform2D(Hip.ANGLE,Vector2(0,6)),art)
+		var facing := 1 if side < 0 else 3
+		var mount := Hip.mount(feet-Vector2.DOWN*hop,facing)
+		if art and Hip.behind(facing):
+			Hip.draw(w,mount,art,false,facing)
 		Motion.arm(w,base,Vector2(5,0),far,cloth)
-		Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,1,true)
+		Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,facing,true)
+		if art and not Hip.behind(facing):
+			Hip.draw(w,mount,art,false,facing)
 		Motion.arm(w,base,Vector2(-5,0),near,cloth)
 		for hand in [far,near]:
 			Motion.stamp(w,base,Motion.HAND,hand,0)

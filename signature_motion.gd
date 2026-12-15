@@ -111,7 +111,9 @@ static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textu
 	var lean := Vector2(-2,3)*smoothstep(0,0.26,time)
 	lean = lean.lerp(Vector2(4,1),smoothstep(0.39,0.52,time)).lerp(Vector2.ZERO,smoothstep(0.88,1.22,time)).round()
 	var sheath := base*Transform2D(Hip.ANGLE,mouth)
-	var behind := Hip.behind(facing)
+	# At full extension the moving arms follow the attack direction.
+	# At the hip the equipment follows the near/far side of the belt.
+	var behind := facing in [5,7] if time >= 0.45 and time < GUIDE else Hip.behind(facing)
 	if behind:
 		if time < 0.32 or time >= CLOSED:
 			Hip.draw(w,sheath,art,false,facing)
