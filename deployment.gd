@@ -67,14 +67,7 @@ func draw(w: Node2D) -> void:
 		if i == index:
 			w.draw_rect(Rect2(217,y-17,377,23),Color("395451"))
 			w.draw_rect(Rect2(217,y-17,3,23),w.GOLD)
-		var icon: Texture2D = w.retainer.frames[0] if u == house.roster[0] else w.portraits.pose(u.job)
-		var width := roundi(23.0*icon.get_width()/icon.get_height())
-		w.draw_texture_rect(icon,Rect2(237-width/2,y-18,width,23),false)
-		if u.dual():
-			preload("res://dual_motion.gd").rest(w,Vector2(236,y+4),1,0,false,u,false,0.43)
-		elif Hip.carries(u.job):
-			var miniature := Transform2D(0,Vector2(236,y+4)).scaled_local(Vector2(0.48,0.48))
-			Hip.draw(w,miniature*Hip.mount(Vector2.ZERO,2 if u == house.roster[0] else 3),u.sword_art())
+		draw_member(w,u,237,y)
 		w.text_at(249,y,79,u.title)
 		w.text_at(329,y,110,u.job,12)
 		w.text_at(439,y,54,"Lv %d" % u.level,12)
@@ -100,3 +93,13 @@ func draw(w: Node2D) -> void:
 		if setup != Battle.Setup.DUEL:
 			hint += "      C   Campaign"
 	w.text_at(28,322,584,"W S   Browse      J   Toggle      %s" % hint,12)
+
+static func draw_member(w: Node2D, u: House.Member, x: int, y: int) -> void:
+	var icon: Texture2D = w.retainer.frames[0] if u == w.house.roster[0] else w.portraits.pose(u.job)
+	var width := roundi(23.0*icon.get_width()/icon.get_height())
+	w.draw_texture_rect(icon,Rect2(x-width/2,y-18,width,23),false)
+	if u.dual():
+		preload("res://dual_motion.gd").rest(w,Vector2(x-1,y+4),1,0,false,u,false,0.43)
+	elif Hip.carries(u.job):
+		var miniature := Transform2D(0,Vector2(x-1,y+4)).scaled_local(Vector2(0.48,0.48))
+		Hip.draw(w,miniature*Hip.mount(Vector2.ZERO,2 if u == w.house.roster[0] else 3),u.sword_art())

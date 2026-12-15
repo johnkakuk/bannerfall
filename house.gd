@@ -209,6 +209,20 @@ func recruit(region: int) -> Member:
 	unit.equip(items[rng.randi_range(0, items.size() - 1)])
 	return unit
 
+func can_dismiss(index: int) -> bool:
+	return index > 0 and index < roster.size() and index != away_index
+
+func dismiss(index: int) -> bool:
+	if not can_dismiss(index):
+		return false
+	var member := roster[index]
+	injured.erase(member)
+	member.accessory = ""
+	roster.remove_at(index)
+	if away_index > index:
+		away_index -= 1
+	return true
+
 func decide(accept: bool) -> void:
 	if candidate != null and accept:
 		roster.append(candidate)

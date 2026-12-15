@@ -273,3 +273,7 @@ Provisional requirements for The first school are House level 2 and Training 3. 
 Press C at the initial Quick defeat or Quick win roster, or launch with `godot --path . -- --campaign`. J reveals or advances dialogue. Ren uses the unarmed Monk moveset for the introductory brawl and duel. The inn is an interior at region -1 with a flat board, original lanterns, screens and patterned floor. Losing the brawl offers a retry. The stronger stranger fights through the normal AI. The duel leads to the offer of service. These two tutorial battles do not grant lasting EXP, injuries, coins, recruits or AP. Ren joins as a level 1 Ashigaru. The map and pub are then available with the regular six retainers. Dialogue and balance are provisional.
 
 Version 6 includes the current scene, line and reveal time. Earlier slots resume in the existing sandbox. Run `godot --headless --script tests/opening_test.gd` to drive both battles through their menus with reloads and check the handoff to the pub.
+
+### Retainer dashboard
+
+Return opens the ledger. The Retainers tab shows the deployment miniatures, remaining injury days and dispatch status. X requests dismissal for an eligible retainer. J confirms, K keeps them. Ren and the current assignee cannot be dismissed. Accessories go back into spare stock. Version 7 preserves the confirmation screen. The pub suite verifies cancellation, reload, accessory return, assignment identity and the solo roster.

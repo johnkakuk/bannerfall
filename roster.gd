@@ -4,6 +4,7 @@ const House = preload("res://house.gd")
 const Member = preload("res://character.gd")
 const TABS := ["Retainers", "Jobs", "Equipment", "Abilities", "House"]
 var house: House
+var dismissing := false
 var opened := false
 var tab := 0
 var index := 0
@@ -38,6 +39,17 @@ func options() -> Array:
 
 func handle(event: InputEvent) -> void:
 	var unit := house.roster[index]
+	if dismissing:
+		if event.is_action_pressed("accept_trip"):
+			house.dismiss(index)
+			index = mini(index,house.roster.size()-1)
+			dismissing = false
+		elif event.is_action_pressed("back"):
+			dismissing = false
+		return
+	if tab == 0 and event.is_action_pressed("dismiss") and house.can_dismiss(index):
+		dismissing = true
+		return
 	if event.is_action_pressed("back") or event.is_action_pressed("ledger"):
 		opened = false
 	for action in ["pan_north", "pan_south"]:
@@ -91,7 +103,11 @@ func draw(w: Node2D) -> void:
 		var label: String = list[i].title if tab == 0 else list[i]
 		var color: Color = w.PAPER
 		match tab:
-			0: label += "   Lv %d" % list[i].level
+			0:
+				if house.away(list[i]):
+					color = Color("95a398")
+				elif house.remaining(list[i],w.model.days):
+					color = Color("ff9681")
 			1:
 				if u.missing(label,house.events) != "":
 					color = Color("95a398")
@@ -111,7 +127,17 @@ func draw(w: Node2D) -> void:
 		if i == active:
 			w.draw_rect(Rect2(40,y-17,186,23),Color("395451"))
 			color = w.GOLD
-		w.text_at(40,y,186,label,13,color)
+		if tab == 0:
+			preload("res://deployment.gd").draw_member(w,list[i],57,y)
+			w.text_at(73,y,82,label,13,color)
+			var state := "Lv %d" % list[i].level
+			if house.away(list[i]):
+				state = "Away"
+			elif house.remaining(list[i],w.model.days):
+				state = "%d days" % house.remaining(list[i],w.model.days)
+			w.text_at(156,y,65,state,12,color)
+		else:
+			w.text_at(40,y,186,label,13,color)
 	w.draw_line(Vector2(238,68),Vector2(238,298),Color("ba9458"))
 	var lines: Array = []
 	if tab == 4:
@@ -180,4 +206,15 @@ func draw(w: Node2D) -> void:
 	for i in lines.size():
 		var header := i < 3 and tab != 4
 		w.text_at(336 if header else 244,87+i*28,270 if header else 364,lines[i],14 if i == 0 else 12,w.GOLD if i in [0,7] else w.PAPER)
-	w.text_at(20,326,600,"Q E   Tab       A D   Retainer       W S   Select       J   Confirm       K   Close",12)
+	var hint := "Q E   Tab       A D   Retainer       W S   Select       J   Confirm       K   Close"
+	if tab == 0 and house.can_dismiss(index):
+		hint = "Q E   Tab      W S   Retainer      J   Jobs      X   Dismiss      K   Close"
+	w.text_at(20,326,600,hint,12)
+	if dismissing:
+		w.draw_rect(Rect2(0,0,640,360),Color("101622a0"))
+		w.panel(Rect2(105,110,430,140))
+		w.portraits.draw_face(w,u,Vector2(125,140),80)
+		w.text_at(214,148,305,"Dismiss %s   /   Lv %d %s?" % [u.title,u.level,u.job],15,w.GOLD)
+		w.text_at(214,174,305,"This retainer will leave permanently.",13)
+		w.text_at(214,193,305,"Accessories return to the house.",12)
+		w.text_at(214,225,305,"J   Dismiss          K   Keep",14,w.GOLD)
