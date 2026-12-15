@@ -139,6 +139,7 @@ func check_criticals() -> void:
 		assert(b.resolve("Attack",target))
 		assert(b.missed == miss and b.critical == crit)
 		assert(h.rng.state == rolls.state)
+		assert(b.impact_amount == target.hp-500 and b.impact_loot == 0)
 		assert(target.hp == 500-(0 if miss else (roundi(normal*1.5) if crit else normal)))
 		criticals += int(crit)
 		misses += int(miss)
@@ -148,4 +149,5 @@ func check_criticals() -> void:
 	healer.critical = true
 	var before := h.rng.state
 	assert(healer.resolve("Poultice",healer.active))
+	assert(healer.impact_amount == healer.active.hp-1)
 	assert(not healer.critical and h.rng.state == before)

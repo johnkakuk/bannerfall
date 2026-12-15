@@ -47,7 +47,8 @@ var units: Array[Fighter] = []
 var active: Fighter
 var origin: Vector2i
 var result := ""
-var message := ""
+var impact_amount := 0
+var impact_loot := 0
 var missed := false
 var critical := false
 var acted := false
@@ -261,22 +262,23 @@ func resolve(skill: String, target: Fighter) -> bool:
 	var u := active.member
 	missed = false
 	critical = false
+	impact_loot = 0
+	impact_amount = 0
 	var value := amount(skill,target)
 	if u.healing(skill) > 0:
 		target.hp += value
 		target.ready = maxf(target.ready,active.ready)
-		message = "+%d" % value
+		impact_amount = value
 	else:
 		missed = house.rng.randi_range(1,100) > accuracy(skill,target)
 		if missed:
 			target.facing = toward(active.pos-target.pos)
-			message = "Miss!"
 		else:
 			critical = house.rng.randi_range(1,100) <= CRITICAL_PERCENT
 			if critical:
 				value = roundi(value*CRITICAL_MULTIPLIER)
 			target.hp = maxi(0,target.hp-value)
-			message = "-%d" % value
+			impact_amount = -value
 			if skill == "Shove" and target.hp > 0:
 				var dest := target.pos + (target.pos-active.pos)
 				if at(dest) == null and passable(target.pos,dest):
@@ -286,7 +288,7 @@ func resolve(skill: String, target: Fighter) -> bool:
 				var loot := u.dexterity * (2 if skill == "Extort" else 1)
 				house.funds += loot
 				coins += loot
-				message += "   +%d coins" % loot
+				impact_loot = loot
 	if not active.enemy:
 		var xp := house.trained(20)
 		earned_exp[u] += xp

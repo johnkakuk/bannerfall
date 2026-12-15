@@ -93,29 +93,3 @@ static func critical_burst(w: Node2D, p: Vector2, age: float, axis: Vector2) -> 
 		w.draw_line(root,tip,Color("fff1a3",1-t),2)
 		if i%2 == 0:
 			glint(w,tip,5*sin(PI*t),GOLD)
-
-static func critical_bubble(w: Node2D, p: Vector2, age: float, axis: Vector2) -> void:
-	if age <= 0.05 or age >= 0.88:
-		return
-	# Pop out beside the damage digits, away from the attacker when space allows.
-	var side := 1 if axis.x >= 0 else -1
-	if p.x < 150 or p.x > 490:
-		side = 1 if p.x < 150 else -1
-	var scale := smoothstep(0.05,0.15,age)*(1.0-smoothstep(0.76,0.88,age))
-	scale *= 1.0+0.13*sin(PI*clampf((age-0.12)/0.15,0,1))
-	var pos := Vector2(p.x+side*82,clampf(p.y-27-age*10,64,327)).round()
-	w.draw_set_transform(pos,side*-0.08,Vector2.ONE*scale)
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color("a4281e")
-	box.border_color = GOLD
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(12)
-	box.shadow_color = w.INK
-	box.shadow_size = 2
-	box.shadow_offset = Vector2(0,2)
-	w.draw_style_box(box,Rect2(-49,-15,98,30))
-	var tip := Vector2(-side*57,22)
-	w.draw_colored_polygon([Vector2(-side*42,9),tip,Vector2(-side*19,13)],GOLD)
-	w.draw_colored_polygon([Vector2(-side*40,8),tip*0.89,Vector2(-side*20,11)],box.bg_color)
-	w.text_at(-49,6,98,"Critical!",17,Color("fff8d2"))
-	w.draw_set_transform(Vector2.ZERO)

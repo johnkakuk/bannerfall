@@ -168,7 +168,10 @@ func update(delta: float) -> void:
 				timer = 0.0
 				mode = "Impact"
 		"Impact":
-			if timer >= (0.9 if game.active.enemy else 1.35):
+			var hold := 0.9 if game.active.enemy else 1.35
+			if game.critical:
+				hold = 1.45
+			if timer >= hold:
 				if game.result in ["Victory","Defeat"]:
 					mode = "Outcome"
 					timer = 0.0

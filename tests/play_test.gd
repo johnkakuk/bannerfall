@@ -74,6 +74,11 @@ func run() -> void:
 	press(KEY_ENTER)
 	assert(world.field.game.units.size() == 6)
 	check_grips(world.field.view)
+	var lettering = world.field.view.combat_text
+	for letter in "0123456789+ CriticalMiss!coins":
+		var glyph: Texture2D = lettering.glyph(letter,lettering.GOLD)
+		assert(glyph.get_height() == 10)
+		assert(glyph.get_image().get_used_rect().has_area() == (letter != " "))
 	for viewport in [world.get_viewport_rect(), Rect2(0,0,960,540)]:
 		for won in [true,false]:
 			var bounds: Rect2 = world.field.view.outcome.emblem_rect(viewport,won)
