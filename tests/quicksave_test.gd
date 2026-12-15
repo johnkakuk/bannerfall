@@ -78,10 +78,11 @@ func run() -> void:
 	restore()
 	assert(w.field.mode == "Results" and w.house.candidate != null)
 	assert(w.field.game.lesson_gains.has(w.house.roster[0]))
+	check_remedy()
 	var file := FileAccess.open(PATH,FileAccess.WRITE)
 	file.store_string("truncated")
 	file.close()
-	assert(Quick.load_slot(w,PATH) == "Damaged save" and w.field.mode == "Results")
+	assert(Quick.load_slot(w,PATH) == "Damaged save" and w.field.mode == "Impact")
 	DirAccess.remove_absolute(PATH)
 	w.music.stop()
 	w.sound.stop()
@@ -89,3 +90,22 @@ func run() -> void:
 	w.free()
 	print("Quicksave tests passed")
 	quit()
+
+func check_remedy() -> void:
+	var medic: Quick.House.Member = w.house.roster[3]
+	medic.equip("Silk roll")
+	w.start_battle([medic,w.house.roster[1]])
+	w.field.target = w.field.game.units[1]
+	w.field.target.hp = 0
+	w.field.skill = "Revive"
+	w.field.windup()
+	w.field.update(0.60)
+	assert(w.field.reviving and w.field.target.hp == 0)
+	save()
+	w.field.update(0.21)
+	var healed: int = w.field.target.hp
+	assert(healed > 0)
+	restore()
+	assert(w.field.mode == "Strike" and w.field.target.hp == 0)
+	w.field.update(0.21)
+	assert(w.field.mode == "Impact" and w.field.target.hp == healed)

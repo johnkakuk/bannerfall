@@ -1,6 +1,7 @@
 extends RefCounted
 
-enum Style { OTHER, SWORD, BOW, UNARMED, SAMURAI, KENSEI, DUAL }
+enum Style { OTHER, SWORD, BOW, UNARMED, SAMURAI, KENSEI, DUAL, REMEDY }
+const REMEDY_HIT := 0.80
 const RELEASE := 0.60
 const SHOT := 0.88
 const CUT := 0.57
@@ -14,6 +15,8 @@ const SLEEVE = preload("res://art/battle/gear/sleeve.png")
 const BRACER = preload("res://art/battle/gear/bracer.png")
 
 static func style(job: String, skill: String, paired := false) -> Style:
+	if skill in ["Poultice","Treatment","Revive","Resuscitate","Mend","Renew"]:
+		return Style.REMEDY
 	if skill in ["Long shot","Sure shot","Far sight","Pierce"]:
 		return Style.BOW
 	if skill == "Attack" and job in ["Archer","Sniper"]:
@@ -38,6 +41,7 @@ static func style(job: String, skill: String, paired := false) -> Style:
 
 static func contact(kind: Style) -> float:
 	match kind:
+		Style.REMEDY: return REMEDY_HIT
 		Style.DUAL: return 0.38
 		Style.BOW: return SHOT
 		Style.SWORD: return CUT
@@ -50,6 +54,7 @@ static func is_sword(kind: Style) -> bool:
 
 static func recovery(kind: Style) -> float:
 	match kind:
+		Style.REMEDY: return 0.28
 		Style.DUAL: return 0.56
 		Style.SWORD: return CUT_RECOVERY
 		Style.SAMURAI: return 0.65
