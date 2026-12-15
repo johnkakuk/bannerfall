@@ -150,3 +150,5 @@ house_faces.png and pine_faces.png use the first 14 cells of a 4×4 atlas in cla
 ### Hit reactions
 
 The 4×4 house_kneel and pine_kneel sheets use ClassArt.ORDER like the portraits. Each pose is trimmed and scaled to 33 pixels tall. KO transitions through stagger, kneel and the existing fallen pose. Revive reverses the sequence. Reactions draws directional sparks, misses, restorative leaves and level-up glints. Battlefield snapshots HP at windup for the trailing bar. Battle.resolve still commits once at contact. The play test checks 28 distinct poses and both directions of the HP animation.
+
+Monk and Warrior Monk basic attacks, Palm strike and Mountain fist use the empty-hand pose in attack_motion.gd. Shove moves both hands together. The shared 0.4 second contact and existing combat rules are unchanged. The play test covers style selection including cross-job techniques.
