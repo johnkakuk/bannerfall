@@ -19,6 +19,7 @@ var cheers := {}
 func _init() -> void:
 	load_faces()
 	load_fallen()
+	load_kneeling()
 	var sheet_cheers := preload("res://art/battle/cheer.png").get_image()
 	var cell := sheet_cheers.get_size()/4
 	for i in ORDER.size():
@@ -42,7 +43,7 @@ func _init() -> void:
 				march[job].append(Retainer.Gait.contacts(frames[job][i].get_image(),
 					frames[job][4+i].get_image(),frames[job][12+i].get_image(),i%2 == 1))
 
-func prepare(frame: Image) -> Texture2D:
+func prepare(frame: Image, height := 46) -> Texture2D:
 	# Keep each contact registered to the same ground line as the idle pose.
 	frame.resize(96,96,Image.INTERPOLATE_LANCZOS)
 	for y in 96:
@@ -51,7 +52,7 @@ func prepare(frame: Image) -> Texture2D:
 			frame.set_pixel(x,y,Color.TRANSPARENT if pixel.a < 0.53 else Color(pixel,1.0))
 	frame = frame.get_region(frame.get_used_rect())
 	frame.fix_alpha_edges()
-	frame.resize(roundi(46.0*frame.get_width()/frame.get_height()),46,Image.INTERPOLATE_LANCZOS)
+	frame.resize(roundi(float(height)*frame.get_width()/frame.get_height()),height,Image.INTERPOLATE_LANCZOS)
 	return ImageTexture.create_from_image(frame)
 
 func pose(job: String, enemy := false, rear := false, step := 0) -> Texture2D:
@@ -121,3 +122,17 @@ func draw_face(w: Node2D, member: RefCounted, origin: Vector2, side: int, enemy 
 	w.draw_rect(box.grow(2),Color("4c2524") if enemy else Color("162e32"))
 	w.draw_rect(box.grow(1),Color("d66d4d") if enemy else Color("d6ae68"))
 	w.draw_texture(portrait,origin,Color("878383") if dim else Color.WHITE)
+
+const KNEEL := [preload("res://art/battle/house_kneel.png"),preload("res://art/battle/pine_kneel.png")]
+var kneeling := {}
+
+func load_kneeling() -> void:
+	for source in KNEEL:
+		var atlas: Image = source.get_image()
+		var size := atlas.get_size()/4
+		for i in ORDER.size():
+			var job: String = ORDER[i]
+			if not kneeling.has(job):
+				kneeling[job] = []
+			var frame := atlas.get_region(Rect2i(Vector2i(i%4,i/4)*size,size))
+			kneeling[job].append(prepare(frame,33))

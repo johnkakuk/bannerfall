@@ -146,3 +146,7 @@ The transparent art/battle/victory.png title is a 3:1 emblem. victory.gd samples
 ### Portraits
 
 house_faces.png and pine_faces.png use the first 14 cells of a 4×4 atlas in class_art.gd ORDER. Trim five pixels inside each cell and cache 56, 80 and 128 pixel portraits. Rivals face left. Ren keeps his own likeness across jobs. Other retainers currently share the portrait for their job and faction. The play test checks 28 distinct portraits and all three sizes. Inspect deployment, ledger, forecast and recruit offers after changing the art.
+
+### Hit reactions
+
+The 4×4 house_kneel and pine_kneel sheets use ClassArt.ORDER like the portraits. Each pose is trimmed and scaled to 33 pixels tall. KO transitions through stagger, kneel and the existing fallen pose. Revive reverses the sequence. Reactions draws directional sparks, misses, restorative leaves and level-up glints. Battlefield snapshots HP at windup for the trailing bar. Battle.resolve still commits once at contact. The play test checks 28 distinct poses and both directions of the HP animation.

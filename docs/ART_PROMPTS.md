@@ -88,3 +88,13 @@ Built-in imagegen, opaque square 4×4 atlases. Use the shared prompt and append 
 
 - **house_faces.png** All wear indigo or deep navy with ivory and gold details. Warm pale golden parchment background.
 - **pine_faces.png** Rival clan version. All wear scarlet red and charcoal with brass details. Stronger cheekbones, sharper brows, haughty expressions. Dusty rose parchment background.
+
+### Stagger and recovery
+
+Generated transparent atlases in art/battle/house_kneel.png and pine_kneel.png with the following shared prompt.
+
+Original tactical RPG character sprite atlas, 4 columns × 4 rows precisely. Sixteen full body chibi adult Sengoku Japanese characters. 16-bit premium hand pixel art, isometric three-quarter front angle facing RIGHT slightly toward viewer at 25 degree overhead perspective. All sixteen are in a low kneeling, exhausted, hurt pose, bowed head, eyes squeezed shut, one knee on ground and other knee raised, one hand braced against ground, other across chest. Both legs visible, no weapons, no blood. Expressive faces. Thick deep brown ink outline, warm detailed pixel highlights, 2.5-head-tall chibi proportions. Transparent background. Each figure fits entirely in its own cell with a margin on every side. No labels, letters, borders, ground, shadows, effects or fallen objects. Square output.
+Rows read left to right in exact order. First row: foot soldier in broad black conical jingasa with gold crest, female archer with high ponytail and quiver, herbalist woman with straw sun hat and satchel, bald monk with brown prayer beads. Second row: spiky-haired scout with cream scarf, samurai with golden crescent helmet, female hunter with feather headband and quiver, elderly physician with tall black cap and white beard. Third row: warrior monk in white hood with large brown beads, masked ninja dark hood and long scarf, old swordsman grey topknot and beard, black-haired female spy with white fox mask on side of head. Bottom row: gunner in dark brimmed hat with moustache, male protagonist with short black topknot and charcoal crossed robe, general with antler crest, messenger with red headband.
+
+House palette. Deep indigo, ivory and rich cobalt blue uniforms with gold trim.
+Pine palette. Crimson red, vermilion and charcoal uniforms with brass trim.

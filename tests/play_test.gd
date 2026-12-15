@@ -25,13 +25,22 @@ func run() -> void:
 					assert(pose.get_height() == 46 and pose.get_width() <= 52)
 					images[pose.get_image().get_data().hex_encode()] = true
 	assert(images.size() == 260)
+	const Reactions = preload("res://reactions.gd")
+	assert(Reactions.display_hp(40,0,0) == 40)
+	assert(Reactions.display_hp(40,0,0.2) > 0 and Reactions.display_hp(40,0,0.2) < 40)
+	assert(Reactions.display_hp(40,0,0.4) == 0)
+	assert(Reactions.display_hp(0,18,Reactions.RISE) == 18)
+	var knees := {}
 	var portraits := {}
 	for job in world.portraits.ORDER:
+		for pose in world.portraits.kneeling[job]:
+			assert(pose.get_height() == 33)
+			knees[pose.get_image().get_data().hex_encode()] = true
 		for faction in world.portraits.faces[job]:
 			for side in [56,80,128]:
 				assert(faction[side].get_size() == Vector2(side,side))
 			portraits[faction[56].get_image().get_data().hex_encode()] = true
-	assert(portraits.size() == 28)
+	assert(portraits.size() == 28 and knees.size() == 28)
 	# Compare the silhouettes, not just pose IDs. The crossing foot hides
 	# the far shoe while the open contact shows two separated feet.
 	for job in world.portraits.march:

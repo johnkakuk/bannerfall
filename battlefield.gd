@@ -15,6 +15,7 @@ var skill := ""
 var target: Battle.Fighter
 var target_facing: Vector2i
 var reviving := false
+var previous_hp := 0
 var timer := 0.0
 var announcement := 1.5
 var route: Array[Vector2i] = []
@@ -102,7 +103,8 @@ func windup() -> void:
 	timer = 0.0
 	cursor = target.pos
 	target_facing = target.facing
-	reviving = target.hp == 0
+	previous_hp = target.hp
+	reviving = previous_hp == 0
 	if cursor != game.active.pos:
 		game.active.facing = Battle.toward(cursor-game.active.pos)
 

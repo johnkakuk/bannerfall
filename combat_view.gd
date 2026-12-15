@@ -4,6 +4,7 @@ const Battle = preload("res://battle.gd")
 const Victory = preload("res://victory.gd")
 const VICTORY_DURATION := Victory.DURATION
 var victory := Victory.new()
+const Reactions = preload("res://reactions.gd")
 const Motion = preload("res://attack_motion.gd")
 var sword_art: Motion.WeaponArt = load("res://art/battle/gear/sword.tres")
 var bow_art: Motion.WeaponArt = load("res://art/battle/gear/bow.tres")
@@ -161,6 +162,15 @@ func fallen(w: Node2D, f: Battle.Fighter, feet: Vector2, age: float) -> void:
 		w.draw_circle(dot,2.6,w.INK)
 		w.draw_circle(dot,1.9,GOLD)
 
+func kneel(w: Node2D, f: Battle.Fighter, feet: Vector2, rising: bool) -> void:
+	var job: String = "Hero" if f.member == w.house.roster[0] else f.member.job
+	var frame: Texture2D = w.portraits.kneeling[job][int(f.enemy)]
+	w.draw_set_transform(feet.round(),0,Vector2(1,0.34))
+	w.draw_circle(Vector2.ZERO,15,Color("221e2070"))
+	w.draw_set_transform(feet.round(),0,Vector2(-1 if f.enemy else 1,1))
+	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),2-frame.get_height()),Color("deffdc") if rising else Color.WHITE)
+	w.draw_set_transform(Vector2.ZERO)
+
 func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var active: bool = f == b.game.active and b.mode not in ["Formation","Orient"]
 	var orienting: bool = b.mode == "Orient" and f == b.formation_pick
@@ -214,16 +224,21 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	w.draw_set_transform(Vector2.ZERO)
 	var reacting: bool = b.mode == "Impact" and f == b.target
 	if f.hp == 0:
-		if not reacting or b.timer >= 0.32:
-			fallen(w,f,p,b.timer-0.32 if reacting else 1.0)
+		if not reacting or b.timer >= Reactions.FALL:
+			fallen(w,f,p,b.timer-Reactions.FALL if reacting else 1.0)
+			return
+		if b.timer >= Reactions.STAGGER:
+			kneel(w,f,p,false)
 			return
 		dir = spin(f.facing,-f.facing,b.timer)
-		p.y += 8*smoothstep(0.16,0.32,b.timer)
 	elif reacting and b.reviving:
-		if b.timer < 0.17:
+		if b.timer < 0.12:
 			fallen(w,f,p,1.0)
 			return
-		jump = roundf(9*sin(PI*clampf((b.timer-0.17)/0.35,0,1)))
+		if b.timer < Reactions.RISE:
+			kneel(w,f,p,true)
+			return
+		jump = roundf(6*sin(PI*clampf((b.timer-Reactions.RISE)/0.32,0,1)))
 	if b.mode == "Celebration":
 		var job: String = "Hero" if f.member == w.house.roster[0] else f.member.job
 		var pose: Texture2D = w.portraits.cheers[job]
@@ -257,7 +272,12 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
-	w.draw_rect(Rect2(p.x-14,p.y+4,maxf(1.0,28.0*f.hp/f.member.max_hp()),3),RED if f.enemy else BLUE)
+	var hp := Reactions.display_hp(b.previous_hp,f.hp,b.timer) if reacting else float(f.hp)
+	var width := 28.0/f.member.max_hp()
+	if reacting and hp < b.previous_hp:
+		w.draw_rect(Rect2(p.x-14,p.y+4,width*b.previous_hp,3),GOLD)
+	if hp > 0:
+		w.draw_rect(Rect2(p.x-14,p.y+4,maxf(1.0,width*hp),3),RED if f.enemy else BLUE)
 	if b.mode not in ["Orient","Facing","Strike","Impact","Walking"] and (active or f == b.formation_pick):
 		var tip := p+Vector2(0,-47-jump)
 		w.draw_colored_polygon([tip,tip+Vector2(-7,-11),tip+Vector2(7,-11)],w.INK)
@@ -339,37 +359,28 @@ func effects(w: Node2D, b: RefCounted) -> void:
 			w.draw_polyline(trail.slice(0,13),Color.WHITE,1.5)
 		return
 	var t: float = b.timer
-	if t<0.4 and not b.game.missed:
-		if heal:
-			for i in 6:
-				var leaf := p+Vector2(17*cos(i*2.4+t*5),14-t*88+5*sin(i))
-				w.draw_line(leaf-Vector2.UP*4,leaf+Vector2.UP*4,Color("bbffc2"),2)
-				w.draw_line(leaf-Vector2.RIGHT*4,leaf+Vector2.RIGHT*4,Color("bbffc2"),2)
-		elif t < 0.16:
-			var burst := PackedVector2Array()
-			for i in 16:
-				var radius := (28 if i%2==0 else 9)*(1.0-t/0.16)
-				burst.append(p+Vector2.RIGHT.rotated(i*PI/8+0.2)*radius)
-			w.draw_colored_polygon(burst,Color("fff1af"))
-			w.draw_circle(p,9,Color.WHITE)
-		if b.skill in ["Shove","Heavy blow","Mountain fist","Palm strike"]:
-			w.draw_set_transform(p+Vector2(0,17),0,Vector2(1,0.5))
-			w.draw_arc(Vector2.ZERO,10+80*t,0,TAU,36,Color(GOLD,1-2.5*t),3)
-			w.draw_set_transform(Vector2.ZERO)
-		for i in 10:
-			var ray := Vector2.RIGHT.rotated(i*TAU/10)
-			w.draw_line(p+ray*t*90,p+ray*(10+t*90),Color(Color("91ffad") if heal else GOLD,1-t*2.5),3)
+	var source := project(b.game.active.pos)+offset
+	var axis := (source-Vector2(0,19)).direction_to(p)
+	if b.game.missed:
+		Reactions.evade(w,p,t,axis)
+	elif heal:
+		Reactions.leaves(w,p,t,b.reviving)
+	else:
+		Reactions.sparks(w,p,t,axis,b.skill in ["Shove","Heavy blow","Mountain fist","Palm strike"])
+	if b.leveled:
+		Reactions.level_up(w,source,t-0.46)
 	# Stagger the readout so the result settles after the reaction.
 	var label: String = b.game.message
 	var width := ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
-	var x := p.x-width/2
+	var x := clampf(p.x-width/2,5,635-width)
 	for i in label.length():
-		var tick := t-i*0.035
+		var tick := t-0.09-i*0.035
 		if tick < 0:
 			break
-		var y := p.y-34-11*sin(PI*minf(1,tick/0.32))
+		var y := maxf(66,p.y-34)-11*sin(PI*minf(1,tick/0.32))
 		var span := ThemeDB.fallback_font.get_string_size(label[i],HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
-		w.text_at(x,y+2,span,label[i],17,w.INK)
+		for delta in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN*2]:
+			w.text_at(x+delta.x,y+delta.y,span,label[i],17,w.INK)
 		w.text_at(x,y,span,label[i],17,Color("91ffad") if heal else Color.WHITE)
 		x += span
 
