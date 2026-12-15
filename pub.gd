@@ -4,6 +4,7 @@ const House = preload("res://house.gd")
 const Travel = preload("res://travel.gd")
 const TABS := ["Commissions","Journal","Rumors"]
 const RUMORS := {
+	"Flying blue":["A blue banner means the land is ours.","Every road brings in a day’s tax.","Stewardship increases the yield at each site."],
 	"Ferry tolls":["The ferrymen of Ōtsu pay twice these days.","Once to the steward. Once to men in red.","Cross by either bridge. Watch the far bank."],
 	"The empty road":["A rival patrol can interrupt a journey.","Defeating it leaves your commission open.","Look for the gold pennant, then press J there."],
 	"Old wounds":["A retainer on their feet at the final blow","can march the following morning.","Bring a healer and revive them before victory."],
@@ -95,7 +96,11 @@ func draw(w: Node2D) -> void:
 			w.text_at(240,204,364,"Bonus   •   %d coins   •   +1 %s" % [job.pay,job.bonus],14,w.GOLD)
 			w.text_at(240,227,364,"+25 House EXP     +10 AP   (base)",12)
 			var status := "Repeatable"
-			if tab == 1:
+			if job.get("claim",false):
+				status = "Territory   •   +%d coins per day" % (3+h.ranks.Stewardship)
+			if job.site in h.territories:
+				status = "Held by your house"
+			elif tab == 1:
 				status = "Press J at "+Travel.NAMES[job.site]+" to deploy."
 			elif h.contract != "":
 				status = "Finish or abandon your current job first."

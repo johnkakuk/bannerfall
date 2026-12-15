@@ -237,7 +237,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		roster.handle(event)
 		return
 	if event.is_action_pressed("challenge"):
-		rival.challenge(model)
+		rival.challenge(model,house.territories)
 		cue("confirm")
 	elif event.is_action_pressed("ledger"):
 		roster.opened = true
@@ -377,6 +377,9 @@ func advance_tick(delta: float) -> void:
 			progress = 0.0
 			retainer.distance = 0.0
 			model.arrive()
+			house.funds += house.daily_income()
+			if not house.territories.is_empty() and model.days % 5 == 0:
+				rival.reinforce(model,house.territories)
 			rival.arrive(model)
 			if model.remaining.is_empty():
 				caret = model.caret_anchor(model.current)
@@ -457,6 +460,14 @@ func draw_screen() -> void:
 			anchor = -(icon.get_size() / 2).floor()
 			draw_texture(icon, p + anchor + Vector2.DOWN, Color(0.35, 0.22, 0.12, opacity))
 		draw_texture(icon, p + anchor, Color(1, 1, 1, opacity))
+		if i in house.territories:
+			var pole: Vector2 = p+Vector2(-24,-39)
+			draw_rect(Rect2(pole,Vector2(2,31)),INK)
+			draw_rect(Rect2(pole+Vector2(-1,-1),Vector2(4,3)),GOLD)
+			draw_rect(Rect2(pole+Vector2(1,2),Vector2(13,20)),INK)
+			draw_rect(Rect2(pole+Vector2(2,3),Vector2(11,18)),Color("206094"))
+			for stripe in [7,11]:
+				draw_rect(Rect2(pole+Vector2(2,stripe),Vector2(11,2)),PAPER)
 		if i == house.objective():
 			var pin: Vector2 = p+Vector2(19,-41)
 			draw_rect(Rect2(pin,Vector2(2,27)),INK)

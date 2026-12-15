@@ -255,3 +255,7 @@ Provisional tuning gives a new house 100 coins and awards 25 plus five per house
 P in a town opens the Reed & Bell. A/D selects commissions, the journal or rumors. W/S browses, J reviews and confirms, K backs out. One battle commission can be held. A gold pennant marks the objective. Press J there to deploy, O for the outfitter if the site is a town. Abandon through the journal. Enemies have the posted level regardless of house level. The posted bonuses stack with ordinary victories. A loss or unrelated patrol leaves the job open. Names, payouts and requirements are provisional.
 
 Save version 3 adds board, assignment and mission battle state. Earlier slots start without a contract. Run `godot --headless --script tests/pub_test.gd` for travel, abandonment, gates, encounter isolation, fixed levels, payouts and quickloading.
+
+### Territory
+
+Three one-time territory jobs begin with Harima watch. Held sites fly blue banners. Each road pays two coins plus Stewardship per site. The House tab shows treasury and daily income. After the first capture, every fifth travel day attempts to add a patrol two to four roads away, up to three. Neither natural spawns nor Shift challenges originate on held sites. Patrols can still enter held sites. Losing a patrol battle does not transfer ownership. Version 4 persists holdings. The pub and rival suites cover capture, reload, income, spawning and road reservations.
