@@ -177,9 +177,11 @@ The sheathed sprite uses 88% scale around the hip anchor. hip_art.gd draws a wov
 
 On the map and battlefield, the sash, sheath and resting hand follow the torso frame. They stay level through both planted beats and rise one pixel only on the passing frame. There is no separate vertical oscillation. The sheath tip tilts about one pixel either side of neutral over the full 44-unit stride. Marching in place has half the swing of walking. Combat actions, KO poses and deployment thumbnails use a neutral angle. The play test checks the fixed pivot, loop seam, hand alignment and relative swing in all eight directions.
 
-### Double Sword
+### Class sprite test
 
-Run `godot --path . -- --double-sword` for an optional training formation. Return twice starts combat. S and J open Action. J selects Attack, J previews the adjacent rival, then J confirms. This session seeds three dual wielders and bypasses their job gates at startup only. Normal startup is unchanged.
+Run `godot --path . -- --class-test` for the optional training formation. The old `--double-sword` flag launches the same updated test. Return twice starts combat. S and J open Action. J selects Attack, J previews the adjacent rival, then J confirms. The training selection includes only Haru (Scout), Nao (Shinobi) and Aya (Spymaster), with their usual job abilities. Ren remains in the house and off the training field. Normal startup is unchanged.
+
+### Double Sword
 
 The current tuning uses the Shinobi Crow cloak for 500 AP alongside Ambush. In Abilities, choose Double Sword on a compatible job. Passive / None removes the off hand. Equipment offers independent Main and Off choices. Pine grants 1 DEF and teaches the first job technique. Ember adds 2 ATK to its own hit and teaches the second. Each distinct lesson gets the full AP award once, even when several items teach it. The recap lists gains in teaching item, main and off order, skipping duplicates. The existing katana artwork serves both slots.
 

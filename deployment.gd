@@ -3,6 +3,7 @@ extends RefCounted
 const Hip = preload("res://hip_art.gd")
 const House = preload("res://house.gd")
 var team: Array = []
+var candidates: Array[House.Member]
 var index := 0
 var limit: int
 var house: House
@@ -15,7 +16,8 @@ func _init(owner: House, today: int, cap: int, scenario := Battle.Setup.NORMAL) 
 	house = owner
 	day = today
 	limit = cap
-	for u in house.roster:
+	candidates = house.roster.slice(1,1+cap) if setup == Battle.Setup.DUEL else house.roster
+	for u in candidates:
 		if team.size() < limit and house.remaining(u,day) == 0:
 			team.append(u)
 
@@ -23,18 +25,18 @@ func handle(event: InputEvent) -> void:
 	if setup in [Battle.Setup.QUICK_WIN,Battle.Setup.QUICK_DEFEAT] and (event.is_action_pressed("pan_north") or event.is_action_pressed("pan_south")):
 		setup = Battle.Setup.QUICK_WIN if setup == Battle.Setup.QUICK_DEFEAT else Battle.Setup.QUICK_DEFEAT
 	if event.is_action_pressed("north"):
-		index = posmod(index-1,house.roster.size())
+		index = posmod(index-1,candidates.size())
 	if event.is_action_pressed("south"):
-		index = (index+1) % house.roster.size()
+		index = (index+1) % candidates.size()
 	if event.is_action_pressed("accept_trip"):
-		var unit := house.roster[index]
+		var unit := candidates[index]
 		if unit in team:
 			team.erase(unit)
 		elif team.size() < limit and house.remaining(unit,day) == 0:
 			team.append(unit)
 
 func draw(w: Node2D) -> void:
-	var selected := house.roster[index]
+	var selected := candidates[index]
 	w.panel(Rect2(28,18,584,324))
 	w.text_at(50,50,194,"Choose retainers",18,w.GOLD)
 	w.text_at(406,49,181,"%d / %d deployed" % [team.size(),limit],14,w.GOLD)
@@ -44,9 +46,9 @@ func draw(w: Node2D) -> void:
 	w.text_at(38,249,161,"HP %d    Speed %d" % [selected.max_hp(),selected.speed()],12)
 	w.text_at(38,269,161,selected.technique(),13)
 	w.draw_line(Vector2(204,73),Vector2(204,284),Color("876d49"))
-	var start := clampi(index-4,0,maxi(0,house.roster.size()-8))
-	for i in range(start,mini(start+8,house.roster.size())):
-		var u := house.roster[i]
+	var start := clampi(index-4,0,maxi(0,candidates.size()-8))
+	for i in range(start,mini(start+8,candidates.size())):
+		var u := candidates[i]
 		var y := 91 + (i-start)*25
 		if i == index:
 			w.draw_rect(Rect2(217,y-17,377,23),Color("395451"))
@@ -68,7 +70,7 @@ func draw(w: Node2D) -> void:
 			status = "Out %d days" % days
 		w.text_at(493,y,98,status,12,w.GOLD if u in team else w.PAPER)
 	if setup == Battle.Setup.DUEL:
-		w.text_at(217,272,377,"Double Sword   •   Training battle",13,w.GOLD)
+		w.text_at(217,272,377,"Scout   /   Shinobi   /   Spymaster",13,w.GOLD)
 	elif setup != Battle.Setup.NORMAL:
 		var mode := "Quick defeat   •   Allies at 1 HP" if setup == Battle.Setup.QUICK_DEFEAT else "Quick win   •   Rivals at 1 HP"
 		w.text_at(217,272,377,"Q / E     " + mode,13,w.GOLD)
