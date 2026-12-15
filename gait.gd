@@ -11,6 +11,10 @@ static func pose(travel: float, attacking: bool) -> int:
 		return [1,0,2,0][int(travel/11.0)%4]
 	return CONTACTS[int(travel*CONTACTS.size()/44.0)%CONTACTS.size()]
 
+# The torso rises only on the passing frame between planted steps.
+static func torso_lift(travel: float, attacking: bool) -> int:
+	return 1 if travel > 0 and not attacking and pose(travel,false) == 0 else 0
+
 # Register each painted layer by its centre and sandal line, in a 48px cel.
 static func layer(dst: Image, src: Image, top: int, bottom: int, shift: Vector2i, left := -24, right := 24) -> void:
 	var centre := src.get_width()/2

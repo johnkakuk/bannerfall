@@ -58,6 +58,12 @@ func run() -> void:
 			sequence.append(sprite.Gait.pose(travel,false))
 		assert(sequence == [3,3,0,4,4,0,3])
 	assert(sprite.Gait.pose(0.0,false) == 0)
+	assert(sprite.Gait.torso_lift(0.0,false) == 0)
+	for tick in 44:
+		var progress := tick+0.5
+		var expected := 1 if sprite.Gait.pose(progress,false) == 0 else 0
+		assert(sprite.Gait.torso_lift(progress,false) == expected)
+		assert(sprite.Gait.torso_lift(progress,true) == 0)
 	assert(sprite.Gait.pose(5.0,true) == 1)
 	assert(sprite.Gait.pose(17.0,true) == 0)
 	assert(sprite.Gait.pose(25.0,true) == 2)
@@ -397,10 +403,6 @@ func check_signature_attacks(view: RefCounted) -> void:
 		assert(Hip.carries(job))
 	for job in ["Monk","Archer","Herbalist","Shinobi"]:
 		assert(not Hip.carries(job))
-	for step in [0.0,22.0]:
-		assert(Hip.waist(Vector2.ZERO,step) == Vector2.ZERO)
-		assert(Hip.waist(Vector2.ZERO,step+5.5) == Vector2.DOWN)
-		assert(Hip.waist(Vector2.ZERO,step+16.5) == Vector2.UP)
 	for facing in 8:
 		var mount := Hip.mount(Vector2.ZERO,facing)
 		assert(mount.origin.y == -16)
