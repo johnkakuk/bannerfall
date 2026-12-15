@@ -38,9 +38,24 @@ var model := Travel.new()
 var portraits := preload("res://class_art.gd").new()
 var retainer := Retainer.new()
 var caret := model.caret_anchor(model.current)
-var departure: Tween
+# Simulation time is independent of rendering. Engine.time_scale already
+# scales the delta Godot supplies to _process, including fractional ticks.
+const TICKS_PER_SECOND := 60
+const STEP_SECONDS := 1.0 / TICKS_PER_SECOND
+const TURBO_SPEED := 4.0
+var ticks := 0
+var pending_seconds := 0.0
+
+class Departure:
+	var age := 0.0
+	var start: Vector2
+	var scroll: float
+	var pan_seconds := 0.0
+
+var departure: Departure
 var impact := 0.0
-var elapsed := 0.0
+var elapsed: float:
+	get: return ticks * STEP_SECONDS
 var progress := 0.0
 var stop_remaining := 0.0
 var hero: Vector2 = Travel.POINTS[0]
@@ -142,7 +157,7 @@ func return_from_battle() -> void:
 	scroll_y = target_y
 
 func _exit_tree() -> void:
-	Engine.time_scale = 1.0
+	set_speed(1.0)
 	Input.mouse_mode = previous_mouse_mode
 	music.stop()
 	sound.stop()
@@ -163,16 +178,20 @@ func cue(id: String) -> void:
 	sound.stream = load("res://audio/%s.wav" % id)
 	sound.play()
 
+func set_speed(multiplier: float) -> void:
+	Engine.time_scale = multiplier
+	AudioServer.playback_speed_scale = multiplier
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		Engine.time_scale = 1.0
+		set_speed(1.0)
 
 func _input(event: InputEvent) -> void:
 	# Turbo remains available during departure and travel, when navigation is locked.
 	if event.is_action_pressed("turbo"):
-		Engine.time_scale = 4.0
+		set_speed(TURBO_SPEED)
 	elif event.is_action_released("turbo"):
-		Engine.time_scale = 1.0
+		set_speed(1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
@@ -215,20 +234,34 @@ func _unhandled_input(event: InputEvent) -> void:
 		start_departure()
 
 func start_departure() -> void:
-	var anchor := model.caret_anchor(model.cursor)
-	var strike := anchor + Vector2.DOWN * 8
-	departure = create_tween()
-	departure.tween_property(self, "caret", anchor + Vector2.UP * 21, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	departure.tween_property(self, "caret", strike, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	departure.tween_callback(cue.bind("confirm"))
-	departure.tween_property(self, "impact", 1.0, 0.12)
-	# Keep both travelers still until the camera finds the starting point.
+	departure = Departure.new()
+	departure.start = caret
+	departure.scroll = scroll_y
 	center_on(hero.y)
 	var distance := absf(target_y - scroll_y)
 	if distance > 0.0:
-		var duration := clampf(distance / RETURN_SPEED, 0.12, 1.2)
-		departure.tween_property(self, "scroll_y", target_y, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	departure.tween_callback(begin_trip)
+		departure.pan_seconds = clampf(distance / RETURN_SPEED, 0.12, 1.2)
+
+func advance_departure(delta: float) -> void:
+	var previous := departure.age
+	departure.age += delta
+	var age := departure.age
+	var anchor := model.caret_anchor(model.cursor)
+	var raised := anchor + Vector2.UP * 21
+	if age < 0.16:
+		caret = departure.start.lerp(raised,1.0-pow(1.0-age/0.16,2))
+		return
+	caret = raised.lerp(anchor+Vector2.DOWN*8,pow(minf(1.0,(age-0.16)/0.08),2))
+	if previous < 0.24 and age >= 0.24:
+		cue("confirm")
+	impact = clampf((age-0.24)/0.12,0,1)
+	# Keep both travelers still until the camera finds the starting point.
+	if age >= 0.36+departure.pan_seconds:
+		scroll_y = target_y
+		begin_trip()
+	elif age > 0.36:
+		var phase := (age-0.36)/departure.pan_seconds
+		scroll_y = lerpf(departure.scroll,target_y,0.5-0.5*cos(PI*phase))
 
 func begin_trip() -> void:
 	impact = 0.0
@@ -263,16 +296,24 @@ func move_caret(delta: float) -> void:
 	target_y = clampf(target_y, 0.0, MAP_SIZE.y - VIEW_HEIGHT)
 
 func _process(delta: float) -> void:
-	elapsed += delta
+	pending_seconds += delta
+	var count := floori(pending_seconds*TICKS_PER_SECOND+1e-8)
+	pending_seconds -= count*STEP_SECONDS
+	for i in count:
+		ticks += 1
+		advance_tick(STEP_SECONDS)
+	queue_redraw()
+
+func advance_tick(delta: float) -> void:
 	if field == null and deployment == null:
 		rival.update(delta)
 	if field != null:
 		field.update(delta)
-		queue_redraw()
 		return
-	# The departure tween owns the camera through the strike and return pan.
-	if deployment != null or departure != null:
-		queue_redraw()
+	if deployment != null:
+		return
+	if departure != null:
+		advance_departure(delta)
 		return
 	if rival.engaged:
 		var previous := rival.timer
@@ -289,7 +330,6 @@ func _process(delta: float) -> void:
 			rival.expire(model.days)
 			deployment = Deployment.new(house,model.days,cap)
 			score(true)
-		queue_redraw()
 		return
 	if stop_remaining > 0.0:
 		stop_remaining = maxf(0.0, stop_remaining - delta)
@@ -319,7 +359,6 @@ func _process(delta: float) -> void:
 	elif departure == null and not roster.opened and not rival.engaged:
 		move_caret(delta)
 	scroll_y = move_toward(scroll_y, target_y, delta * 760.0)
-	queue_redraw()
 
 func panel(rect: Rect2) -> void:
 	draw_rect(rect, INK)
