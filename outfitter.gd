@@ -17,7 +17,7 @@ func enter() -> void:
 
 func handle(w: Node, event: InputEvent) -> void:
 	var h: House = w.house
-	var item: String = Goods.ITEMS.keys()[row]
+	var item: String = Goods.catalog()[row]
 	if event.is_action_pressed("back"):
 		if confirming:
 			confirming = false
@@ -44,9 +44,9 @@ func handle(w: Node, event: InputEvent) -> void:
 		if event.is_action_pressed("west") or event.is_action_pressed("east"):
 			selling = not selling
 		elif event.is_action_pressed("north"):
-			row = posmod(row-1,Goods.ITEMS.size())
+			row = posmod(row-1,Goods.catalog().size())
 		elif event.is_action_pressed("south"):
-			row = (row+1)%Goods.ITEMS.size()
+			row = (row+1)%Goods.catalog().size()
 		else:
 			return
 		message = ""
@@ -54,7 +54,7 @@ func handle(w: Node, event: InputEvent) -> void:
 
 func draw(w: Node2D) -> void:
 	var h: House = w.house
-	var item: String = Goods.ITEMS.keys()[row]
+	var item: String = Goods.catalog()[row]
 	var price := h.price(item,selling)
 	w.draw_rect(Rect2(0,0,640,360),Color("10162699"))
 	w.panel(Rect2(30,20,580,320))
@@ -65,9 +65,10 @@ func draw(w: Node2D) -> void:
 		var current := selling == (i == 1)
 		w.draw_rect(Rect2(48+123*i,76,120,25),Color("924430") if current else Color("294247"))
 		w.text_at(48+123*i,94,120,["Buy","Sell"][i],14,w.GOLD if current else w.PAPER)
-	for i in Goods.ITEMS.size():
-		var name: String = Goods.ITEMS.keys()[i]
-		var y := 119+i*21
+	var first := clampi(row-4,0,Goods.catalog().size()-8)
+	for i in range(first,first+8):
+		var name: String = Goods.catalog()[i]
+		var y := 119+(i-first)*21
 		var color: Color = Color("95a398") if not h.can_trade(name,selling) else w.PAPER
 		if row == i:
 			w.draw_rect(Rect2(48,y-15,243,20),Color("395451"))
@@ -83,9 +84,11 @@ func draw(w: Node2D) -> void:
 	Goods.icon(w,item,Vector2(453,148),3)
 	w.text_at(315,211,276,Goods.benefit(item),14,w.GOLD)
 	w.text_at(315,234,276,"Owned %d     •     Spare %d" % [h.stock.get(item,0),h.spare(item)],13)
-	w.text_at(315,257,276,"Commerce   %d" % h.ranks.Commerce,12)
+	w.text_at(315,257,276,"%d / %d    •    Commerce   %d" % [row+1,Goods.catalog().size(),h.ranks.Commerce],12)
 	w.draw_line(Vector2(48,273),Vector2(592,273),Color("876d49"))
 	var status := message if message != "" else "Equip accessories in the house ledger"
+	if item in Goods.SUPPLIES and message == "":
+		status = "Single use   •   Action / Items   •   Self or adjacent ally"
 	if not selling and h.ranks.Craftsmanship < Goods.RANK.get(item,1):
 		status = "Requires Craftsmanship   %d / %d" % [h.ranks.Craftsmanship,Goods.RANK[item]]
 	if confirming:

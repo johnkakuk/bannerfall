@@ -5,7 +5,7 @@ const Motion = preload("res://attack_motion.gd")
 var attack_style := Motion.Style.OTHER
 const View = preload("res://combat_view.gd")
 const DIRECTIONS := {"north":Vector2i.UP,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"east":Vector2i.RIGHT}
-const MENUS := ["Command","Action","Techniques"]
+const MENUS := ["Command","Action","Techniques","Items"]
 var can_withdraw := true
 var game: Battle
 var view: View
@@ -90,7 +90,8 @@ func face() -> void:
 func options() -> Array:
 	match mode:
 		"Command": return ["Move","Action","Wait","Status"]
-		"Action": return ["Attack","Techniques"]
+		"Action": return ["Attack","Techniques","Items"] if not game.supplies().is_empty() else ["Attack","Techniques"]
+		"Items": return game.supplies()
 		"Techniques": return game.actions().slice(1,-1)
 	return []
 
@@ -237,11 +238,14 @@ func cancel() -> void:
 				formation_pick = null
 			else:
 				menu()
+		"Items":
+			mode = "Action"
+			choice = 2
 		"Techniques":
 			mode = "Action"
 			choice = 1
 		"Target":
-			mode = "Action" if skill == "Attack" else "Techniques"
+			mode = "Action" if skill == "Attack" else ("Items" if skill in Battle.Member.Goods.SUPPLIES else "Techniques")
 			choice = options().find(skill)
 			cursor = game.active.pos
 		"Forecast": mode = "Target"
@@ -290,9 +294,9 @@ func confirm() -> void:
 			if choice == 0:
 				aim("Attack")
 			else:
-				mode = "Techniques"
+				mode = options()[choice]
 				choice = 0
-		"Techniques": aim(options()[choice])
+		"Techniques","Items": aim(options()[choice])
 		"Move": walk(cursor)
 		"Target":
 			target = game.at(cursor)

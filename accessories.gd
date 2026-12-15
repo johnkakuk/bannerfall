@@ -12,12 +12,30 @@ const ITEMS := {
 	"Daybreak": [260,"ATK",8,"8d222d","ffef86"]
 }
 
+# Price, restored HP and whether the recipient must be KO.
+const SUPPLIES := {
+	"Herb wrap":[18,25,false],
+	"Salve":[38,60,false],
+	"Smelling salts":[65,18,true]
+}
+
+static func catalog() -> Array:
+	return ITEMS.keys()+SUPPLIES.keys()
+
+static func price(item: String) -> int:
+	return SUPPLIES[item][0] if item in SUPPLIES else ITEMS[item][0]
+
 const RANK := {"Jade turtle":2,"Daybreak":4}
 
 static func benefit(item: String) -> String:
+	if item in SUPPLIES:
+		return ("Revive   •   %d HP" if SUPPLIES[item][2] else "Restore %d HP") % SUPPLIES[item][1]
 	return "+%d %s" % [ITEMS[item][2],ITEMS[item][1]]
 
 static func icon(w: Node2D, item: String, at: Vector2, scale: int) -> void:
+	if item in SUPPLIES:
+		packet(w,item,at,scale)
+		return
 	var cloth := Color(ITEMS[item][3])
 	var trim := Color(ITEMS[item][4])
 	var ink := Color("191421")
@@ -38,4 +56,24 @@ static func icon(w: Node2D, item: String, at: Vector2, scale: int) -> void:
 		for x in 5:
 			if rows[y][x] == "1":
 				w.draw_rect(Rect2(x-2,y,1,1),trim)
+	w.draw_set_transform(Vector2.ZERO)
+
+static func packet(w: Node2D, item: String, at: Vector2, scale: int) -> void:
+	w.draw_set_transform(at,0,Vector2.ONE*scale)
+	var ink := Color("211927")
+	var trim := Color("b83a2c") if SUPPLIES[item][2] else Color("156959")
+	if item == "Salve":
+		w.draw_rect(Rect2(-5,-8,10,5),ink)
+		w.draw_rect(Rect2(-4,-7,8,3),Color("c77039"))
+		w.draw_rect(Rect2(-6,-4,12,12),ink)
+		w.draw_rect(Rect2(-5,-3,10,10),Color("87bbbe"))
+		w.draw_rect(Rect2(-4,-2,2,7),Color("d5f2de"))
+	else:
+		w.draw_rect(Rect2(-7,-5,14,11),ink)
+		w.draw_rect(Rect2(-6,-4,12,9),Color("db9655"))
+		w.draw_rect(Rect2(-6,-4,12,6),Color("ffedc0"))
+		w.draw_rect(Rect2(-6,0,12,2),trim)
+	w.draw_rect(Rect2(-1,-4,2,9),trim)
+	w.draw_rect(Rect2(-3,-1,6,3),trim)
+	w.draw_rect(Rect2(-1,-1,2,2),Color("fff19a"))
 	w.draw_set_transform(Vector2.ZERO)

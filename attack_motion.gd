@@ -15,7 +15,7 @@ const SLEEVE = preload("res://art/battle/gear/sleeve.png")
 const BRACER = preload("res://art/battle/gear/bracer.png")
 
 static func style(job: String, skill: String, paired := false) -> Style:
-	if skill in ["Poultice","Treatment","Revive","Resuscitate","Mend","Renew"]:
+	if skill in preload("res://accessories.gd").SUPPLIES or skill in ["Poultice","Treatment","Revive","Resuscitate","Mend","Renew"]:
 		return Style.REMEDY
 	if skill in ["Long shot","Sure shot","Far sight","Pierce"]:
 		return Style.BOW
