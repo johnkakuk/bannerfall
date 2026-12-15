@@ -174,3 +174,5 @@ hip_art.gd attaches the sheathed sword to the left hip for Ashigaru, Samurai and
 For rear-facing sword poses, draw the torso and head after the moving hands, blade and Kensei flash. Front poses retain the near arm over the torso. Check both rear diagonals during the overhead hold, contact and Kensei return. The blade should disappear where it passes behind the back.
 
 The sheathed sprite uses 88% scale around the hip anchor. hip_art.gd draws a woven sash with a tied cord and places the resting hand relative to that anchor. The rear-view hand sits beneath the torso layer. Idle walking-in-place keeps the hand on the sheath. Actual movement and action frames release it. The drawn sword retains its original size. Kensei blends between the two scales during the draw and return. The play test checks the hand position in all eight directions.
+
+The sheath pivots at the sash using the same 44-unit cycle as the feet. Marching in place has half the swing of walking. Combat actions, KO poses and deployment thumbnails use a neutral angle. The play test checks the fixed pivot, loop seam, hand alignment and relative swing in all eight directions.
