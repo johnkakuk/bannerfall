@@ -301,3 +301,7 @@ The Jobs tab previews all 13 jobs with a class sprite, tier, individual prerequi
 ### House orders
 
 In the campaign, Shift opens orders. In the test sandbox Shift still toggles patrols directly. Shift inside the ledger opens orders in either mode. Check the current objective, travel estimate, available retainers, income and dispatch progress. J on Objective or Nearest town centers the caret and scrolls the map without starting travel. J again follows the usual travel or local action. Rivals can be called out or dispersed from the final row. Version 10 stores the orders cursor and open state. The opening suite checks the camera handoff after quickload.
+
+### Battle records
+
+After results appear, Q/E browses individual combat records. Animated bars separate prior progress from earned AP. Newly mastered skills also appear on the summary. Q from the summary inspects a prospective recruit when present. J or K inside details returns to the summary without deciding. On the summary J accepts and K refuses. New recruits choose a secondary distinct from their current technique when possible. Save version 11 persists the inspected page and animation phase. Quickload and house tests cover these transitions and high-level recruits.

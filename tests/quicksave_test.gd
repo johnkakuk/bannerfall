@@ -119,6 +119,21 @@ func run() -> void:
 	restore()
 	assert(w.field.mode == "Results" and w.house.candidate != null)
 	assert(w.field.game.lesson_gains.has(w.house.roster[0]))
+	w.field.timer = 2
+	event.action = "pan_north"
+	w._unhandled_input(event)
+	assert(w.field.recap == w.field.game.team.size())
+	save()
+	restore()
+	event.action = "back"
+	w._unhandled_input(event)
+	assert(w.field.recap == -1 and w.house.candidate != null)
+	event.action = "pan_south"
+	w._unhandled_input(event)
+	w.field.update(0.25)
+	save()
+	restore()
+	assert(w.field.recap == 0 and w.field.recap_age == 0.25)
 	check_remedy()
 	var file := FileAccess.open(PATH,FileAccess.WRITE)
 	file.store_string("truncated")

@@ -734,6 +734,9 @@ func hud(w: Node2D,b: RefCounted) -> void:
 
 func results(w: Node2D,b: RefCounted) -> void:
 	var game: Battle = b.game
+	if b.recap >= 0:
+		preload("res://recap.gd").draw(w,game,b.recap,b.recap_age)
+		return
 	var won := game.result == "Victory"
 	var t: float = b.timer if game.result != "Withdrawn" else 2.0
 	w.draw_rect(Rect2(0,0,640,360),Color(0,0,0,1-smoothstep(0,0.48,t)))
@@ -788,6 +791,13 @@ func results(w: Node2D,b: RefCounted) -> void:
 			for gain in game.lesson_gains[unit].values():
 				gains.append("+%d" % gain)
 			ap = "  /  ".join(gains)+" AP"
+		var learned := PackedStringArray()
+		for skill in game.lesson_gains[unit]:
+			if game.lesson_gains[unit][skill] > 0 and skill in unit.mastered:
+				learned.append(skill)
+		if not learned.is_empty():
+			ap = "Mastered  "+learned[0] if learned.size() == 1 else "%d skills mastered!" % learned.size()
+			w.draw_rect(Rect2(319,row-13,138,17),Color("7e4530"))
 		w.text_at(318,row,140,ap,11,GOLD)
 		w.text_at(458,row,102,status,12,RED if days else w.PAPER)
 	w.draw_line(Vector2(80,y+172),Vector2(560,y+172),Color("ba9458"))
@@ -796,9 +806,9 @@ func results(w: Node2D,b: RefCounted) -> void:
 		w.portraits.draw_face(w,recruit,Vector2(86,y+183),56)
 		w.text_at(146,y+193,414,"%s   /   Lv %d %s wants to join" % [recruit.title,recruit.level,recruit.job],14,GOLD)
 		w.text_at(146,y+213,414,"STR %d    AGI %d    DEX %d    INT %d" % [recruit.strength,recruit.agility,recruit.dexterity,recruit.intelligence],12)
-		w.text_at(146,y+236,414,"J   Accept      K   Refuse")
+		w.text_at(146,y+236,414,"Q   Inspect recruit    E   Team    J   Accept    K   Refuse",12)
 	else:
-		w.text_at(64,y+215,512,"J   Continue",14,GOLD)
+		w.text_at(64,y+215,512,"Q / E   Retainer details        J   Continue",14,GOLD)
 
 func chapter_card(w: Node2D, game: Battle, ending: bool) -> void:
 	var chapter: Dictionary = Battle.House.CHAPTERS[game.commission]
