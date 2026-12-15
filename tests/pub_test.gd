@@ -59,6 +59,24 @@ func run() -> void:
 	b.finish("Victory")
 	assert(b.coins == 135 and w.house.objective() == -1)
 	assert(w.house.ranks.Diplomacy == 2 and w.house.offered("Salt and silk"))
+	w.house.contract = "Harima watch"
+	b = Quick.Battle.new(w.house,w.house.roster.slice(0,4),1,17,Quick.Battle.Setup.NORMAL,w.house.contract)
+	b.finish("Victory")
+	cycle()
+	assert(w.house.territories == [17] and not w.house.offered("Harima watch"))
+	assert(w.house.daily_income() == 4 and w.house.offered("Aki stockade"))
+	w.field = null
+	w.deployment = null
+	var funds: int = w.house.funds
+	w.model.days = 4
+	w.model.cursor = 0
+	key("accept_trip")
+	for i in 600:
+		w.advance_tick(1.0/60.0)
+		if w.model.current == 0:
+			break
+	assert(w.house.funds == funds+4 and w.rival.parties.size() == 1)
+	assert(w.rival.parties[0].site not in [0,17])
 	DirAccess.remove_absolute(PATH)
 	print("Pub checks passed")
 	w.queue_free()

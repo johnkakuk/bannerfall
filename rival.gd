@@ -59,7 +59,21 @@ func update(delta: float) -> void:
 		if party.presence <= 0:
 			leaving.remove_at(i)
 
-func challenge(map: Travel) -> void:
+func reinforce(map: Travel, held: Array) -> void:
+	if parties.size() >= 3:
+		return
+	var occupied := [map.current]
+	for party in parties + leaving:
+		occupied.append(party.site)
+		occupied.append(party.goal)
+	var sites := []
+	for site in Travel.POINTS.size():
+		if site not in held and site not in occupied and map.route(map.current,site).size() in [2,3,4]:
+			sites.append(site)
+	if not sites.is_empty():
+		spawn(sites[rng.randi_range(0,sites.size()-1)],map.days)
+
+func challenge(map: Travel, held: Array = []) -> void:
 	if not parties.is_empty():
 		expire(map.days,true)
 		return
@@ -69,14 +83,18 @@ func challenge(map: Travel) -> void:
 	if map.cursor >= 0 and map.cursor != map.current:
 		target = map.route(map.current,map.cursor)[0]
 	for neighbor in map.adjacent(target):
-		if neighbor != map.current:
+		if neighbor != map.current and neighbor not in held:
 			spawn(neighbor,map.days)
 			break
+	if parties.is_empty():
+		reinforce(map,held)
+		if parties.is_empty():
+			return
 	# Keep the other patrols outside the first encounter, on separate roads.
 	for site in [5,27,14,18,10]:
 		if parties.size() == 3:
 			break
-		if site != parties[0].site and map.route(map.current,site).size() >= 3:
+		if site not in held and site != parties[0].site and map.route(map.current,site).size() >= 3:
 			spawn(site,map.days)
 
 func plan(map: Travel) -> void:
