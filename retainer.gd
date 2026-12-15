@@ -96,7 +96,7 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	var pinned_facing := Hip.BOTH_ARMS if dual else (facing if held else -1)
 	var waist_y := -16.0-jump-lift
 	if not dual and Hip.carries(job) and Hip.behind(facing):
-		Hip.draw(canvas,belt,member.sword_art())
+		Hip.draw(canvas,belt,member.sword_art(),false,facing)
 		if held:
 			Hip.resting_hand(canvas,belt,facing,false,true)
 	canvas.draw_set_transform(feet, 0, Vector2(-1 if flip else 1, 1))
@@ -112,6 +112,6 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	if dual and not combat:
 		preload("res://dual_motion.gd").rest(canvas,waist,facing,stride,false,member)
 	elif Hip.carries(job) and not Hip.behind(facing):
-		Hip.draw(canvas,belt,member.sword_art())
+		Hip.draw(canvas,belt,member.sword_art(),false,facing)
 		if held:
 			Hip.resting_hand(canvas,belt,facing,false,true)
