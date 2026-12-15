@@ -149,7 +149,8 @@ func update(delta: float) -> void:
 			else:
 				menu()
 		"Strike":
-			if attack_style == Motion.Style.SWORD and previous < Motion.WINDUP_END and timer >= Motion.WINDUP_END:
+			var swing := Motion.swing_cue(attack_style)
+			if Motion.is_sword(attack_style) and previous < swing and timer >= swing:
 				sound.emit("swing")
 			if attack_style == Motion.Style.BOW and previous < Motion.RELEASE and timer >= Motion.RELEASE:
 				sound.emit("release")
@@ -161,7 +162,7 @@ func update(delta: float) -> void:
 					sound.emit("move")
 				elif game.active.member.healing(skill) > 0:
 					sound.emit("remedy")
-				elif attack_style == Motion.Style.SWORD:
+				elif Motion.is_sword(attack_style):
 					sound.emit("clash")
 				else:
 					sound.emit("body")
@@ -171,7 +172,7 @@ func update(delta: float) -> void:
 			var hold := 0.9 if game.active.enemy else 1.35
 			if game.critical:
 				hold = 1.45
-			if timer >= hold:
+			if timer >= maxf(hold,Motion.recovery(attack_style)):
 				if game.result in ["Victory","Defeat"]:
 					mode = "Outcome"
 					timer = 0.0

@@ -74,6 +74,7 @@ func run() -> void:
 	press(KEY_ENTER)
 	assert(world.field.game.units.size() == 6)
 	check_grips(world.field.view)
+	check_signature_attacks(world.field.view)
 	var lettering = world.field.view.combat_text
 	for letter in "0123456789+ CriticalMiss!coins":
 		var glyph: Texture2D = lettering.glyph(letter,lettering.GOLD)
@@ -387,3 +388,50 @@ func check_camera_return(destination: int) -> void:
 	world.retainer.distance = 0.0
 	world.scroll_y = home
 	world.target_y = home
+
+func check_signature_attacks(view: RefCounted) -> void:
+	const Motion = preload("res://attack_motion.gd")
+	const Signature = preload("res://signature_motion.gd")
+	const Field = preload("res://battlefield.gd")
+	const Battle = preload("res://battle.gd")
+	const House = preload("res://house.gd")
+	for job in ["Samurai","Kensei"]:
+		var kind := Motion.Style.SAMURAI if job == "Samurai" else Motion.Style.KENSEI
+		assert(Motion.style(job,"Attack") == kind)
+		assert(Motion.style(job,"Long shot") == Motion.Style.BOW)
+		for item in Battle.Member.KITS[job].values():
+			assert(Motion.style(job,item) == kind)
+		for facing in Battle.DIRECTIONS:
+			var base: Transform2D = view.attack_transform(Vector2(300,150),facing)
+			var aim := Vector2(2,signi(facing.x+facing.y)).normalized()
+			for i in 110:
+				var t := i/60.0
+				var pose := Signature.samurai_pose(aim,t,view.sword_art) if job == "Samurai" else Signature.kensei_pose(aim,t,view.sword_art)
+				assert((base*pose).is_finite())
+				if kind == Motion.Style.KENSEI and i == 77:
+					assert((pose*view.sword_art.tip).distance_to(Signature.sheath_anchor(t)) < 1)
+		for rival in [true,false]:
+			var h := House.new()
+			var g := Battle.new(h,h.roster.slice(0,2),0,0)
+			g.active = g.units[2 if rival else 1]
+			g.active.member = Battle.Member.new("Test",job,h.rng)
+			g.active.member.dexterity = 30
+			g.earned_exp[g.active.member] = 0
+			var field := Field.new(g)
+			field.target = g.units[0 if rival else 2]
+			field.target.pos = g.active.pos+Vector2i.RIGHT
+			field.target.hp = 500
+			field.skill = "Attack"
+			var cues: Array[String] = []
+			field.sound.connect(func(id: String) -> void: cues.append(id))
+			field.windup()
+			field.update(Motion.contact(kind)-0.01)
+			assert(field.target.hp == 500 and cues == ["swing"])
+			field.update(0.02)
+			var hp := field.target.hp
+			assert(hp < 500 and cues == ["swing","clash"])
+			field.update(Motion.recovery(kind)-0.01)
+			assert(field.mode == "Impact" and field.target.hp == hp)
+	assert(Motion.style("Ashigaru","Attack") == Motion.Style.SWORD)
+	assert(Signature.exposure(0.0) == 0 and Signature.exposure(0.55) == 1)
+	assert(Signature.exposure(1.68) == 0)
