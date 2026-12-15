@@ -180,7 +180,6 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	elif b.mode == "Orient" and f.pos == b.cursor:
 		p = project(b.formation_pick.pos)+offset
 	var dir := f.facing
-	var tint := RED if f.enemy else BLUE
 	var jump := 0.0
 	var marching: bool = f.hp > 0 and b.mode not in ["Strike","Impact","Results"]
 	sprite.distance = sprite.cycle(w.elapsed + f.pos.x*0.19 + f.pos.y*0.07,false) if marching else 0.0
@@ -219,8 +218,6 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 				# Travel from the original tile if the technique pushed the target.
 				p = (project(b.cursor)+offset).lerp(p,smoothstep(0.0,0.23,b.timer))
 				p += axis*8*sin(PI*minf(1.0,b.timer/0.24))
-				if b.timer < 0.1:
-					tint = Color.WHITE
 	w.draw_set_transform(Vector2.ZERO)
 	var reacting: bool = b.mode == "Impact" and f == b.target
 	if f.hp == 0:
@@ -265,9 +262,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var posed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
 	var recovery := 0.28 if b.attack_style == Motion.Style.SWORD else 0.18
 	if posed and (b.mode == "Strike" or b.timer < recovery):
-		attack_pose(w,b,f,p.round(),dir,tint)
+		attack_pose(w,b,f,p.round(),dir)
 	elif f.member == w.house.roster[0]:
-		sprite.draw(w,p.round(),w.elapsed,tint.lightened(0.28),jump,true,attacking)
+		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking)
 	else:
 		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking)
 	w.draw_set_transform(Vector2.ZERO)
@@ -287,7 +284,7 @@ func attack_transform(feet: Vector2, dir: Vector2i) -> Transform2D:
 	var x := Vector2.LEFT if dir.x-dir.y < 0 else Vector2.RIGHT
 	return Transform2D(x,Vector2.DOWN,feet.round()-Vector2(0,21))
 
-func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir: Vector2i, tint: Color) -> void:
+func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir: Vector2i) -> void:
 	var hero: bool = f.member == w.house.roster[0]
 	var rear := dir.x+dir.y < 0
 	var frame: Texture2D
@@ -306,13 +303,12 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	var aim := (base.affine_inverse()*target).normalized()
 	var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
 	var cloth := Color("ff7461") if f.enemy else Color.WHITE
-	var dye := tint.lightened(0.28) if hero else Color.WHITE
 	if b.attack_style == Motion.Style.SWORD:
-		Motion.sword(w,base,frame,stance,aim,time,cloth,dye,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art)
+		Motion.sword(w,base,frame,stance,aim,time,cloth,Color.WHITE,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art)
 	elif b.attack_style == Motion.Style.UNARMED:
-		Motion.unarmed(w,base,frame,stance,aim,time,cloth,dye,rear,b.skill == "Shove")
+		Motion.unarmed(w,base,frame,stance,aim,time,cloth,Color.WHITE,rear,b.skill == "Shove")
 	else:
-		Motion.bow(w,base,frame,aim,time,cloth,dye,rear,bow_art)
+		Motion.bow(w,base,frame,aim,time,cloth,Color.WHITE,rear,bow_art)
 
 func facing_dots(w: Node2D,b: RefCounted) -> void:
 	var center := project(b.cursor)+offset-Vector2(0,55)
