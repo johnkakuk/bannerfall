@@ -32,26 +32,34 @@ func _init(member_name: String, profession: String, random: RandomNumberGenerato
 	dexterity = base.z + rng.randi_range(-1, 1)
 	intelligence = base.w + rng.randi_range(-1, 1)
 
+const Goods = preload("res://accessories.gd")
+var accessory := ""
+
+func bonus_for(stat: String) -> int:
+	if accessory == "" or Goods.ITEMS[accessory][1] != stat:
+		return 0
+	return Goods.ITEMS[accessory][2]
+
 func max_hp() -> int:
-	return 16 + strength * 4
+	return 16 + strength * 4 + bonus_for("HP")
 
 func attack(off := false) -> int:
-	return strength * 2 + agility + dexterity + sword_bonus(off)
+	return strength * 2 + agility + dexterity + sword_bonus(off) + bonus_for("ATK")
 
 func defense() -> int:
 	var bonus := sword().defense_bonus if main_sword != "" else 0
 	if dual():
 		bonus += sword(true).defense_bonus
-	return strength + agility + bonus
+	return strength + agility + bonus + bonus_for("DEF")
 
 func speed() -> int:
-	return 8 + agility
+	return 8 + agility + bonus_for("Speed")
 
 func accuracy() -> int:
-	return 85 + dexterity * 2
+	return 85 + dexterity * 2 + bonus_for("Accuracy")
 
 func evasion() -> int:
-	return agility * 2
+	return agility * 2 + bonus_for("Evasion")
 
 func movement() -> int:
 	return 3 + mini(2, floori(agility / 10.0))

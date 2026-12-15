@@ -24,6 +24,10 @@ func options() -> Array:
 						continue
 					for sword in unit.available_swords():
 						items.append(slot+" / "+sword)
+			items.append("Wear / None")
+			for accessory in Member.Goods.ITEMS:
+				if house.stock.get(accessory,0) > 0:
+					items.append("Wear / "+accessory)
 			return items
 		3:
 			var skills := unit.mastered.keys()
@@ -57,7 +61,9 @@ func handle(event: InputEvent) -> void:
 			1: unit.change_job(options()[row], house.events)
 			2:
 				var item: String = options()[row]
-				if item.contains(" / "):
+				if item.begins_with("Wear / "):
+					house.equip_accessory(unit,"" if item == "Wear / None" else item.get_slice(" / ",1))
+				elif item.contains(" / "):
 					unit.equip_sword(item.get_slice(" / ",1),item.begins_with("Off"))
 				else:
 					unit.equip(item)
@@ -90,7 +96,7 @@ func draw(w: Node2D) -> void:
 				if label == u.job:
 					label += "  •"
 			2:
-				if label in [u.equipment,"Main / "+u.main_sword,"Off / "+u.off_sword]:
+				if label in [u.equipment,"Main / "+u.main_sword,"Off / "+u.off_sword,"Wear / "+("None" if u.accessory == "" else u.accessory)]:
 					label += "  •"
 			3:
 				if i == 0:
@@ -119,6 +125,10 @@ func draw(w: Node2D) -> void:
 			"ATK %d    DEF %d    Speed %d" % [u.attack(),u.defense(),u.speed()],
 			"Accuracy %d    Evasion %d    Move %d" % [u.accuracy(),u.evasion(),u.movement()]]
 		var item: String = list[row] if tab == 2 else u.equipment
+		var wear := item.begins_with("Wear / ")
+		var accessory := item.get_slice(" / ",1) if wear else ""
+		if wear:
+			item = u.equipment
 		var sword := item.get_slice(" / ",1) if item.contains(" / ") else ""
 		var skill: String = u.sword_skill(sword) if sword != "" else Member.KITS[u.job][item]
 		lines.append("%s   /   %s   %d AP" % [item,skill,u.progress.get(skill,0)])
@@ -128,7 +138,16 @@ func draw(w: Node2D) -> void:
 			var locks := u.missing(list[row],house.events)
 			lines.append("J   Change job" if locks == "" else locks)
 		elif tab == 2:
-			if sword != "":
+			if wear:
+				lines[5] = "Wearing   /   "+("None" if u.accessory == "" else u.accessory)
+				if accessory == "None":
+					lines[6] = "Visit a town outfitter to buy accessories"
+					lines.append("J   Remove accessory")
+				else:
+					Member.Goods.icon(w,accessory,Vector2(272,245),2)
+					lines[6] = "%s     •     %s     •     Spare %d" % [accessory,Member.Goods.benefit(accessory),house.spare(accessory)]
+					lines.append("Equipped" if u.accessory == accessory else ("J   Equip" if house.spare(accessory) > 0 else "All copies in use"))
+			elif sword != "":
 				var weapon: Member.Weapon = Member.SWORDS[sword]
 				lines[4] = ""
 				var art := weapon.art

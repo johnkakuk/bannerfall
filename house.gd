@@ -18,7 +18,38 @@ var level := 1
 var experience := 0
 var points := 0
 var candidate: Member
-var funds := 0
+var funds := 100
+var stock := {}
+
+func spare(item: String) -> int:
+	var count: int = stock.get(item,0)
+	for u in roster:
+		if u.accessory == item:
+			count -= 1
+	return count
+
+func equip_accessory(u: Member, item: String) -> bool:
+	if u not in roster or (item != "" and item != u.accessory and spare(item) < 1):
+		return false
+	u.accessory = item
+	return true
+
+func price(item: String, selling: bool) -> int:
+	var adjustment: float = (ranks.Commerce-1)*0.0025
+	return roundi(Member.Goods.ITEMS[item][0]*((0.4+adjustment) if selling else (1.0-adjustment)))
+
+func can_trade(item: String, selling: bool) -> bool:
+	if not Member.Goods.ITEMS.has(item):
+		return false
+	return spare(item) > 0 if selling else funds >= price(item,false)
+
+func trade(item: String, selling: bool) -> bool:
+	if not can_trade(item,selling):
+		return false
+	var count := -1 if selling else 1
+	funds -= count*price(item,selling)
+	stock[item] = stock.get(item,0)+count
+	return true
 
 func _init() -> void:
 	for key in SKILLS:

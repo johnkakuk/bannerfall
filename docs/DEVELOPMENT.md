@@ -84,7 +84,7 @@ Run `godot --headless --script tests/character_test.gd`. Starting attributes var
 Job gates count distinct mastered techniques by teaching job. Tier III also checks campaign events supplied by the caller.
 Each job offers two reusable teaching items. Equip one and optionally pair its technique with any one mastered technique. Partial progress persists. Intelligence adds 5% AP per point and scales healing.
 
-Run `godot --headless --script tests/house_test.gd` for roster, mission checks, rewards, recruitment and recovery. House ranks persist in memory. Warfare, Training, Diplomacy and Medicine have active effects. Economy, intelligence reports, schools and mission content are pending.
+Run `godot --headless --script tests/house_test.gd` for roster, mission checks, rewards, recruitment and recovery. House ranks persist in memory. Warfare, Training, Commerce, Diplomacy and Medicine have active effects. Intelligence reports, schools and mission content are pending.
 Return opens the roster while idle. Q/E change tabs, A/D switch retainers, W/S select, J applies, K closes. Run `godot --headless --script tests/play_test.gd` for scene integration.
 Shift toggles three enemy Ashigaru patrols while idle. Aim at your destination first. One starts a road away from your first stop, with two more elsewhere on the map. This manual trigger stands in for the story unlock. Each patrol independently rolls a 33% wait chance once per road. Each patrol draws an inclusive 10–15 day lifetime at spawn. On arrival, a shared stop takes priority on the final day. Other expired patrols immediately release their roads and reverse the 0.56 second entrance animation. Shift removal uses the same effect. The others aim for the nearest legal neighbor to your next stop. All starting locations and claimed patrol destinations are reserved for the day. A patrol with no legal road waits.
 
@@ -230,9 +230,9 @@ Scout shares Ashigaru motion, Shinobi shares Samurai motion and Spymaster shares
 
 ### Quicksave
 
-F5 replaces one local slot at `user://quicksave.bf`. F9 restores it from any screen, including startup. Both bypass gameplay input locks. Version 1 stores Godot binary variants with object decoding disabled, a SHA-256 checksum and temporary-file replacement. Member and fighter references use roster and unit indices. Reconnect field signals and restore RNG states after rebuilding members. Presentation assets are regenerated, music seeks to the saved position and transient sounds stop. Held keys follow the physical keyboard. No migration support yet.
+F5 replaces one local slot at `user://quicksave.bf`. F9 restores it from any screen, including startup. Both bypass gameplay input locks. Version 2 stores Godot binary variants with object decoding disabled, a SHA-256 checksum and temporary-file replacement. Member and fighter references use roster and unit indices. Reconnect field signals and restore RNG states after rebuilding members. Presentation assets are regenerated, music seeks to the saved position and transient sounds stop. Held keys follow the physical keyboard. Version 1 slots load with their previous funds, no accessories and a closed shop.
 
-Run `godot --headless --script tests/quicksave_test.gd` for deployment, travel, a pending second hit, recruitment, results and corrupt-file rejection. Tests use a separate slot.
+Run `godot --headless --script tests/quicksave_test.gd` for deployment, version migration, shop transactions, travel, a pending second hit, recruitment, results and corrupt-file rejection. Tests use a separate slot.
 
 ### Regional battlefields
 
@@ -243,3 +243,9 @@ Run `godot --headless --script tests/terrain_test.gd` for all 28 sites, includin
 ### Remedy actions
 
 Herbalist, Physician and both Monk jobs share a packet animation for their recovery skills. A borrowed healing technique uses the same action. The packet leaves the palm at 0.43 seconds and lands at 0.80 seconds, when HP and the remedy cue resolve. Revivals use a red tie and land near the fallen sprite. Self-treatment keeps the packet in hand. The quicksave test reloads mid-flight and checks the resulting HP.
+
+### Town outfitter
+
+K returns the cursor to the party. At a town press J there to shop. A/D switches Buy and Sell, W/S selects, J reviews and confirms, K cancels or leaves. In the ledger (Return), Q/E to Equipment, then use Wear to equip one accessory or remove it with None. Teaching kits and sword choices remain freely available for testing.
+
+Provisional tuning gives a new house 100 coins and awards 25 plus five per house level on victory, in addition to theft. Commerce reduces purchase prices and raises resale prices by 0.25 percentage points of base price per rank above one. Base resale is 40%. House stock includes equipped copies. Only spare copies can be sold or assigned. Run `godot --headless --script tests/shop_test.gd` for payouts, affordability, equipment effects and trading.

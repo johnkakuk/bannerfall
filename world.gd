@@ -37,6 +37,7 @@ const Deployment = preload("res://deployment.gd")
 var deployment: Deployment
 var rival := preload("res://rival.gd").new()
 var house := preload("res://house.gd").new()
+var shop := preload("res://outfitter.gd").new()
 var roster := preload("res://roster.gd").new(house)
 var model := Travel.new()
 var portraits := preload("res://class_art.gd").new()
@@ -225,6 +226,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if rival.engaged:
 		return
+	if shop.opened:
+		shop.handle(self,event)
+		return
 	if roster.opened:
 		roster.handle(event)
 		return
@@ -239,6 +243,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		caret = model.caret_anchor(model.current)
 		center_on(hero.y)
 		cue("cancel")
+	elif event.is_action_pressed("accept_trip") and model.cursor == model.current and Travel.TYPES[model.current] == "town":
+		shop.enter()
+		cue("confirm")
 	elif event.is_action_pressed("accept_trip") and model.cursor >= 0 and model.cursor != model.current:
 		start_departure()
 
@@ -366,7 +373,7 @@ func advance_tick(delta: float) -> void:
 				stop_remaining = STOP_SECONDS
 	if not model.remaining.is_empty():
 		center_on(hero.y)
-	elif departure == null and not roster.opened and not rival.engaged:
+	elif departure == null and not roster.opened and not shop.opened and not rival.engaged:
 		move_caret(delta)
 	scroll_y = move_toward(scroll_y, target_y, delta * 760.0)
 
@@ -467,5 +474,10 @@ func draw_screen() -> void:
 	panel(Rect2(10,10,width,32))
 	text_at(10,31,width,date_label,13,GOLD)
 	rival.draw(self,scroll)
-	if roster.opened:
+	if shop.opened:
+		shop.draw(self)
+	elif roster.opened:
 		roster.draw(self)
+	elif not traveling and departure == null and model.cursor == model.current and Travel.TYPES[model.current] == "town":
+		panel(Rect2(494,320,132,28))
+		text_at(494,339,132,"J   Outfitter",13,GOLD)
