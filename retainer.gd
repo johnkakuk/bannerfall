@@ -108,7 +108,7 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 		var origin := Vector2(-18,(3 if combat else 4)-foot_y-lift-jump)
 		Hip.body_frame(canvas,frame,origin,tint,pinned_facing,flip,waist_y,pose == 0)
 	if Hip.carries(job):
-		Hip.sash(canvas,waist,facing)
+		Hip.sash(canvas,waist,facing,"Hero",-1 if dual else pose)
 	if dual and not combat:
 		preload("res://dual_motion.gd").rest(canvas,waist,facing,stride,false,member)
 	elif Hip.carries(job) and not Hip.behind(facing):

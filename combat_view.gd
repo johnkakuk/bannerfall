@@ -332,7 +332,8 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		Hip.sash(w,belt,sprite.facing,f.member.job)
 		Dual.rest(w,belt,sprite.facing,stride,f.enemy,f.member)
 	if hip and not animating:
-		Hip.sash(w,belt,sprite.facing,f.member.job)
+		var pose := sprite.Gait.pose(sprite.distance,attacking)
+		Hip.sash(w,belt,sprite.facing,"Hero" if hero else f.member.job,pose)
 	if hip and not Hip.behind(sprite.facing) and not drawn:
 		Hip.draw(w,mount_at,f.member.sword_art())
 		if pinned:

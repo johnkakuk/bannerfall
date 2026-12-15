@@ -122,7 +122,7 @@ func draw(w: Node2D, scroll: Vector2) -> void:
 			Hip.draw(w,mount,KATANA,false,facing)
 			Hip.resting_hand(w,mount,facing,true)
 		w.portraits.draw(w,"Ashigaru",true,p,party.heading,stride,0,false,facing)
-		Hip.sash(w,waist,facing)
+		Hip.sash(w,waist,facing,"Ashigaru",Retainer.Gait.pose(stride,false))
 		if not Hip.behind(facing):
 			Hip.draw(w,mount,KATANA,false,facing)
 			Hip.resting_hand(w,mount,facing,true)

@@ -76,31 +76,49 @@ static func draw(w: Node2D, mount_at: Transform2D, art: Art, drawn := false, fac
 		w.draw_texture_rect_region(art.sprite,hilt,hilt)
 	w.draw_set_transform(Vector2.ZERO)
 
-# Paint the back of the sash after the torso even when the sword is hidden.
-static func sash(w: Node2D, feet: Vector2, facing: int, job := "") -> void:
+# The right sleeve and fist are part of the source frame. Clip the band
+# at their inner edge, in local coordinates measured toward the left hip.
+# Action poses and paired weapons draw their own arms separately.
+static func sash_start(facing: int, pose: int, job: String) -> int:
+	if pose < 0:
+		return -7
+	match facing:
+		1:
+			# Ren swings farther across his chest than the class sheets.
+			if job != "Hero":
+				return -3
+			if pose == 3:
+				return -4
+			return 1 if pose == 4 else -2
+		2,6: return -3
+		3,5: return -4
+		7: return -2
+		_: return -5
+
+static func sash(w: Node2D, feet: Vector2, facing: int, job := "", pose := -1) -> void:
 	# The recon sheets already include a utility belt, colored sash or black wrap.
 	if painted_belt(job):
 		return
 	var side := -1 if HIP_X[facing] < 0 else 1
-	if facing == 7:
-		# Only the back panel is visible between the sleeves. The knot
-		# belongs on the far hip, beneath the resting hand.
-		w.draw_set_transform(feet.round()+Vector2(0,-16),0)
-		w.draw_rect(Rect2(-5,-2,9,4),INK)
-		w.draw_rect(Rect2(-5,-1,9,2),Color("873e28"))
-		w.draw_rect(Rect2(-4,-1,7,1),Color("ca8a48"))
-		for x in [-4,-1,2]:
-			w.draw_rect(Rect2(x,0,1,1),Color("a96536"))
-		w.draw_set_transform(Vector2.ZERO)
+	# In direct profile the near sleeve covers the painted waist.
+	if pose >= 0 and facing == 0:
 		return
-	var half := 5 if facing in [0,4] else 7
+	var half := 5 if facing in [0,4,7] else 7
+	var start := maxi(-half,sash_start(facing,pose,job))
+	if facing == 7:
+		start = maxi(start,-4)
 	w.draw_set_transform(feet.round()+Vector2(0,-16),0,Vector2(side,1))
-	w.draw_rect(Rect2(-half,-2,half*2,4),INK)
-	w.draw_rect(Rect2(-half,-1,half*2,2),Color("873e28"))
-	w.draw_rect(Rect2(1-half,-1,half*2-2,1),Color("e6ac58"))
+	w.draw_rect(Rect2(start,-2,half-start,4),INK)
+	w.draw_rect(Rect2(start,-1,half-start,2),Color("873e28"))
+	w.draw_rect(Rect2(start+1,-1,half-start-2,1),Color("e6ac58"))
 	for x in range(2-half,half-4,3):
+		if x < start:
+			continue
 		w.draw_rect(Rect2(x,-1,1,1),Color("975337"))
 		w.draw_rect(Rect2(x+1,0,1,1),Color("c1864d"))
+	if facing == 7:
+		w.draw_set_transform(Vector2.ZERO)
+		return
 	# Knot and two short, uneven cord ends.
 	w.draw_rect(Rect2(half-4,-2,4,5),INK)
 	w.draw_rect(Rect2(half-3,-1,2,3),GOLD)
