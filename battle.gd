@@ -93,20 +93,28 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 		level = House.JOBS[commission].level
 	var count := 3 if setup != Setup.NORMAL else maxi(1,team.size()-1)
 	if commission != "":
-		count = House.JOBS[commission].cap-1
+		var job_spec: Dictionary = House.JOBS[commission]
+		if commission in House.CHAPTERS:
+			count = House.CHAPTERS[commission].team.size()
+		elif job_spec.has("team"):
+			count = job_spec.team.size()
+		else:
+			count = job_spec.cap-1
 	var patrol := house.company_jobs(company,count) if company >= 0 and commission == "" and setup == Setup.NORMAL else []
 	for i in count:
-		var job: String = "Monk" if setup in [Setup.QUICK_WIN,Setup.DUEL] and i == 2 else House.START[i]
+		var job: String = "Monk" if setup in [Setup.QUICK_WIN,Setup.DUEL] and i == 2 else House.START[i%House.START.size()]
 		if not patrol.is_empty():
 			job = patrol[i]
 		if ambush:
 			job = "Archer"
-		var title: String = ["Toru","Isao","Chiyo","Riku","Mei"][i]
+		var title: String = ["Toru","Isao","Chiyo","Riku","Mei","Ken"][i]
 		if commission in House.CHAPTERS:
 			var chapter: Dictionary = House.CHAPTERS[commission]
 			job = chapter.team[i]
 			if i == 0:
 				title = chapter.leader
+		elif commission != "" and House.JOBS[commission].has("team"):
+			job = House.JOBS[commission].team[i]
 		var rival := Member.new(title,job,house.rng)
 		rival.gain_exp((level-1)*100)
 		if not patrol.is_empty():
@@ -190,6 +198,7 @@ func finish(outcome: String) -> void:
 			house.events.append(job.event)
 		if job.get("claim",false) and region not in house.territories:
 			house.territories.append(region)
+		house.points += job.get("points",0)
 		house.funds += job.pay
 		coins += job.pay
 		house.contract = ""

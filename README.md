@@ -1,6 +1,6 @@
 # Bannerfall
 
-A keyboard-driven tactical RPG in Godot 4.3. The playable campaign covers Ren’s recruitment and the first set of house commissions. Succession and unification are future chapters.
+A keyboard-driven tactical RPG in Godot 4.3. The playable campaign covers Ren’s recruitment and the first set of house commissions and promotion to Captain. Succession and unification are future chapters.
 
 ## Play
 

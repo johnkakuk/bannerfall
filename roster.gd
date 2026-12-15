@@ -150,7 +150,7 @@ func draw(w: Node2D) -> void:
 			"Maximum rank" if house.ranks[key] == 99 else "J   Invest %d %s" % [house.cost(key),"point" if house.cost(key) == 1 else "points"],
 			house.next_goal(key),
 			"%d territories   •   %d schools   •   +%d coins per day" % [house.territories.size(),house.schools(),house.daily_income()],
-			"Treasury    %d coins" % house.funds]
+			"Ren   /   %s     •     Treasury    %d coins" % [house.rank_title(),house.funds]]
 	else:
 		lines = ["%s   /   %s   •   Lv %d" % [u.title,u.job,u.level],
 			"HP %d     EXP %d / 100" % [u.max_hp(),u.experience],

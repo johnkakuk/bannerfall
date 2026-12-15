@@ -139,7 +139,8 @@ func draw(w: Node2D) -> void:
 			w.text_at(240,143,364,"%s   /   Lv %d   /   Deploy %d" % [Travel.NAMES[job.site],job.level,job.cap],14)
 			w.text_at(240,171,364,job.note,13)
 			w.text_at(240,204,364,"Bonus   •   %d coins   •   +1 %s" % [job.pay,job.bonus],14,w.GOLD)
-			w.text_at(240,227,364,"+25 House EXP     +10 AP   (base)",12)
+			var extra := "     +%d House Points" % job.points if job.has("points") else ""
+			w.text_at(240,227,364,"+25 House EXP     +10 AP   (base)"+extra,12)
 			var status := "Repeatable"
 			if job.get("claim",false):
 				status = "Territory   •   +%d coins per day" % (3+h.ranks.Stewardship)
