@@ -144,7 +144,7 @@ func select_secondary(skill: String) -> bool:
 
 const DOUBLE := "Double Sword"
 const DOUBLE_COST := 500
-const SWORD_JOBS := ["Ashigaru","Samurai","Kensei"]
+const SWORD_JOBS := ["Ashigaru","Samurai","Kensei","Scout","Shinobi","Spymaster"]
 # Each sword teaches one of the current job's techniques.
 const SWORDS := {"Pine":0,"Ember":1}
 var passive := ""

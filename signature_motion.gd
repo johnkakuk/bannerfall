@@ -35,7 +35,7 @@ static func samurai_pose(aim: Vector2, time: float, art: Art) -> Transform2D:
 	angle = lerpf(lerpf(angle,0.52,low),-0.26,recover)
 	return Motion.socket(hand,angle,art)
 
-static func samurai(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, art: Art, facing: int) -> void:
+static func samurai(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Hip.Outfit, rear: bool, art: Art, facing: int) -> void:
 	var held := samurai_pose(aim,time,art)
 	var lean := Vector2(-3,-1)*smoothstep(0,0.41,time)
 	lean = lean.lerp(Vector2(5,4),smoothstep(0.53,0.78,time)).lerp(Vector2.ZERO,smoothstep(0.97,1.29,time)).round()
@@ -102,7 +102,7 @@ static func kensei_pose(aim: Vector2, time: float, art: Art, rest := REST) -> Tr
 	held.origin = hand.round()-held.basis_xform(art.grip)
 	return held
 
-static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, art: Art, facing: int) -> void:
+static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Hip.Outfit, art: Art, facing: int, belt_facing: int) -> void:
 	var mount_at := Hip.mount(base.origin+Vector2(0,21),facing)
 	var rest := base.affine_inverse()*mount_at.origin
 	var held := kensei_pose(aim,time,art,rest)
@@ -116,32 +116,32 @@ static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textu
 		if time < 0.32 or time >= CLOSED:
 			Hip.draw(w,sheath)
 			Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
-			Motion.stamp(w,base,Motion.HAND,hand)
-			Motion.body(w,base,frame,stance,lean,Color.WHITE,facing)
+			Motion.stamp(w,base,Motion.HAND,hand,0,cloth.glove)
+			Motion.body(w,base,frame,stance,lean,Color.WHITE,belt_facing)
 			return
 		Hip.scabbard(w,sheath)
 	Motion.arm(w,base,lean+Vector2(-4,0),mouth,cloth)
 	if not behind:
-		Motion.body(w,base,frame,stance,lean,Color.WHITE,facing)
+		Motion.body(w,base,frame,stance,lean,Color.WHITE,belt_facing)
 		Hip.scabbard(w,sheath)
-	Motion.stamp(w,base,Motion.HAND,mouth)
+	Motion.stamp(w,base,Motion.HAND,mouth,0,cloth.glove)
 	Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
 	w.draw_set_transform_matrix(base*held)
 	var visible := ceilf(lerpf(art.grip.x+7,art.sprite.get_width(),exposure(time)))
 	var crop := Rect2(0,0,visible,art.sprite.get_height())
 	w.draw_texture_rect_region(art.sprite,crop,crop)
-	Motion.stamp(w,base,Motion.HAND,hand)
+	Motion.stamp(w,base,Motion.HAND,hand,0,cloth.glove)
 	w.draw_set_transform_matrix(base)
 	if time >= GUIDE and time <= CLOSED:
 		# A foreground thumb overlaps the moving silver pixels at the guide.
 		w.draw_rect(Rect2(mouth+Vector2(-3,0),Vector2(5,4)),Color("271524"))
-		w.draw_rect(Rect2(mouth+Vector2(-2,0),Vector2(3,3)),Color("e28f5c"))
-		w.draw_rect(Rect2(mouth+Vector2(-2,-1),Vector2(2,2)),Color("ffdc9e"))
+		w.draw_rect(Rect2(mouth+Vector2(-2,0),Vector2(3,3)),Color("e28f5c")*cloth.glove)
+		w.draw_rect(Rect2(mouth+Vector2(-2,-1),Vector2(2,2)),Color("ffdc9e")*cloth.glove)
 	Reactions.glint(w,mouth,5*sin(PI*clampf((time-0.19)/0.17,0,1)),ICE)
 	Reactions.glint(w,mouth,4*sin(PI*clampf((time-CLOSED+0.04)/0.16,0,1)),GOLD)
 	flash_trail(w,aim,time-FLASH)
 	if behind:
-		Motion.body(w,base,frame,stance,lean,Color.WHITE,facing)
+		Motion.body(w,base,frame,stance,lean,Color.WHITE,belt_facing)
 
 static func flash_trail(w: Node2D, aim: Vector2, age: float) -> void:
 	if age >= -0.035 and age < 0.21:

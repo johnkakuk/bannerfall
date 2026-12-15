@@ -4,28 +4,29 @@ const Motion = preload("res://attack_motion.gd")
 const ART = preload("res://art/battle/gear/sword.tres")
 
 static func interval(job: String) -> float:
-	match job:
+	match Motion.Hip.profile(job):
 		"Kensei": return 0.18
 		"Samurai": return 0.34
 		_: return 0.29
 
-static func blade(w: Node2D, base: Transform2D, pose: Transform2D, cloth: Color, side: int, art: Motion.WeaponArt, lean := Vector2.ZERO) -> void:
+static func blade(w: Node2D, base: Transform2D, pose: Transform2D, cloth: Motion.Hip.Outfit, side: int, art: Motion.WeaponArt, lean := Vector2.ZERO) -> void:
 	var hand := pose*art.grip
 	Motion.arm(w,base,lean+Vector2(5*side,-1),hand,cloth)
 	w.draw_set_transform_matrix(base*pose)
 	w.draw_texture(art.sprite,Vector2.ZERO)
-	Motion.stamp(w,base,Motion.HAND,hand)
+	Motion.stamp(w,base,Motion.HAND,hand,0,cloth.glove)
 	w.draw_set_transform(Vector2.ZERO)
 
 static func carried(hand: Vector2, angle: float, art: Motion.WeaponArt, size: float) -> Transform2D:
 	return Transform2D(angle,hand.round()).scaled_local(Vector2(size,1)).translated_local(-art.grip)
 
 # Hold both silhouettes clear of the walking feet, including mirrored steps.
-static func rest(w: Node2D, feet: Vector2, facing: int, stride: float, enemy: bool, raised := false, scale := 1.0) -> void:
+static func rest(w: Node2D, feet: Vector2, facing: int, stride: float, enemy: bool, raised := false, scale := 1.0, job := "") -> void:
 	var flip := facing in [3,4,5]
 	var base := Transform2D(Vector2.LEFT if flip else Vector2.RIGHT,Vector2.DOWN,feet.round())
 	base = base.scaled_local(Vector2.ONE*scale).translated_local(Vector2(0,-21))
 	var swing := sin(TAU*stride/44.0)
+	var cloth := Motion.Hip.Outfit.new(job,enemy)
 	for side in [-1,1]:
 		var angle: float = 0.63+side*swing*0.045
 		var hand := Vector2(9*side,5+roundf(side*swing))
@@ -37,7 +38,7 @@ static func rest(w: Node2D, feet: Vector2, facing: int, stride: float, enemy: bo
 		if side < 0:
 			angle = PI-angle
 		var held := carried(hand,angle,ART,1.0 if raised else 0.68)
-		blade(w,base,held,Color("ff7461") if enemy else Color.WHITE,side,ART)
+		blade(w,base,held,cloth,side,ART)
 
 # Relative to first contact. A short compression leads into a ballistic
 # jump, with a full turn before the first overhead arc begins.
@@ -88,7 +89,7 @@ static func landing(w: Node2D, feet: Vector2, t: float) -> void:
 		w.draw_rect(Rect2(p.round(),Vector2(3,2)),Color(1,0.85,0.58,1-u))
 
 static func half_sweep(job: String) -> float:
-	return 0.077 if job == "Kensei" else 0.128
+	return 0.077 if Motion.Hip.profile(job) == "Kensei" else 0.128
 
 # Sample a single timeline for the hands, blade edges and trailing light.
 static func pose(side: int, t: float, aim: Vector2, job: String, art: Motion.WeaponArt) -> Transform2D:
@@ -102,7 +103,7 @@ static func pose(side: int, t: float, aim: Vector2, job: String, art: Motion.Wea
 	var peak := Vector2(4*side,-13)
 	var overhead := -1.85 if side > 0 else -2.12
 	var contact := clampf(aim.angle(),-0.7,0.7)+0.15
-	var finish := 1.65 if job == "Samurai" else 1.32
+	var finish := 1.65 if Motion.Hip.profile(job) == "Samurai" else 1.32
 	var sweep := smoothstep(-span,span,t)
 	var hand := home.lerp(peak,rise).lerp(Vector2(6+side*3,9),sweep)
 	hand.x += (12-side*2)*sin(PI*sweep)
@@ -113,16 +114,16 @@ static func pose(side: int, t: float, aim: Vector2, job: String, art: Motion.Wea
 	var size := lerpf(0.68,1.0,rise)-0.58*smoothstep(0,span,t)
 	return carried(hand.lerp(home,settle),lerp_angle(turn,angle,settle),art,lerpf(size,0.68,settle))
 
-static func attack(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, art: Motion.WeaponArt, facing: int, job: String, delay: float) -> void:
+static func attack(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Motion.Hip.Outfit, rear: bool, art: Motion.WeaponArt, facing: int, job: String, delay: float) -> void:
 	var t := time-Motion.contact(Motion.Style.DUAL)
-	var fast := job == "Kensei"
+	var fast := Motion.Hip.profile(job) == "Kensei"
 	var lean := Vector2(3,1)*(smoothstep(-0.13,0,t)-smoothstep(delay+0.09,delay+0.48,t))
 	if fast and t > -0.09 and t < delay+0.14:
 		Motion.body(w,base.translated_local(Vector2(-10,0)),frame,stance,lean.round(),Color(0.66,0.9,1,0.32),-1,true)
 	for side in [1,-1]:
 		var local: float = t if side == 1 else (t-delay if delay > 0 else -1.0)
 		if not rear and side == -1:
-			Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,facing,true)
+			Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,-1 if Motion.Hip.painted_belt(job) else facing,true)
 		w.draw_set_transform_matrix(base)
 		if local > -0.10 and local < 0.20:
 			for i in 9:
@@ -136,7 +137,7 @@ static func attack(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textu
 				w.draw_line(prev,edge,Color(1,1,1,alpha),1.5)
 		blade(w,base,pose(side,local,aim,job,art),cloth,side,art,lean)
 	if rear:
-		Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,facing,true)
+		Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,-1 if Motion.Hip.painted_belt(job) else facing,true)
 	w.draw_set_transform(Vector2.ZERO)
 
 static func flash(w: Node2D, center: Vector2, age: float, side: int) -> void:
