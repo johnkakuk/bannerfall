@@ -18,6 +18,10 @@ func _init() -> void:
 		var method: String = {"HP":"max_hp","ATK":"attack","DEF":"defense","Speed":"speed","Evasion":"evasion","Accuracy":"accuracy"}[details[1]]
 		var base: int = u.call(method)
 		h.funds = 500
+		h.ranks.Craftsmanship = 1
+		if item in House.Member.Goods.RANK:
+			assert(not h.trade(item,false))
+			h.ranks.Craftsmanship = House.Member.Goods.RANK[item]
 		h.ranks.Commerce = 1
 		var cost := h.price(item,false)
 		h.ranks.Commerce = 99

@@ -510,6 +510,14 @@ func draw_screen() -> void:
 	panel(Rect2(10,10,width,32))
 	text_at(10,31,width,date_label,13,GOLD)
 	rival.draw(self,scroll)
+	if not traveling and model.cursor >= 0 and house.ranks.Espionage >= 2:
+		for party in rival.parties:
+			if party.site == model.cursor:
+				var intel := "Red Pine    /    Lv %d" % house.level
+				if house.ranks.Espionage >= 4:
+					intel += "    •    %d days left" % (party.expires_on-model.days)
+				panel(Rect2(325,10,300,32))
+				text_at(325,31,300,intel,13,GOLD)
 	if pub.opened:
 		pub.draw(self)
 	elif shop.opened:

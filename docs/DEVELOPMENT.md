@@ -57,7 +57,7 @@ godot --path .
 
 Inspect output for script or import errors. The model test should print “Travel tests passed”. The test compares routes to independently computed shortest distances. Update both tests when the map expands.
 
-1. Press K at the opening roster to go directly to the map. Check Kyoto, June 1, and the idle avatar. J on the current town should leave the date unchanged.
+1. Press K at the opening roster to go directly to the map. Check Kyoto, June 1, and the idle avatar. J opens the outfitter without advancing time. Press K to leave.
 2. Hold D toward Ōtsu. Check the caret passes fully through it if held and settles if released nearby. Press K and move southeast to Iga. Expect two days. K returns the caret to Kyoto without moving.
 3. Move the caret through Osaka and Nara to Iga. Check J has no effect between locations. The route should still cost two days. Press J once. Check the rise, strike and impact cue, then automatic departure. For a distant destination the camera eases vertically back to the stationary avatar before walking starts. The scroll takes 0.12–1.2 seconds depending on distance and is skipped when already centered. Space speeds up the sequence. The play test samples the return from both ends of the map. Extra J and K presses during the animation must have no effect. Check the brief idle stop at Nara on June 2. Confirm the two daily increments and arrival in Iga on June 3.
 4. Move northwest to Kyoto and press J once. Check June 5. Repeat trips across the month boundary. Check that keys during travel do not divert the avatar.
@@ -84,7 +84,7 @@ Run `godot --headless --script tests/character_test.gd`. Starting attributes var
 Job gates count distinct mastered techniques by teaching job. Tier III also checks campaign events supplied by the caller.
 Each job offers two reusable teaching items. Equip one and optionally pair its technique with any one mastered technique. Partial progress persists. Intelligence adds 5% AP per point and scales healing.
 
-Run `godot --headless --script tests/house_test.gd` for roster, mission checks, rewards, recruitment and recovery. House ranks persist in memory. Warfare, Training, Commerce, Diplomacy and Medicine have active effects. Intelligence reports, schools and mission content are pending.
+Run `godot --headless --script tests/house_test.gd` for roster, mission checks, rewards, recruitment and recovery. House ranks persist in memory. All eight skills have initial effects. The House tab shows current benefits and upcoming thresholds.
 Return opens the roster while idle. Q/E change tabs, A/D switch retainers, W/S select, J applies, K closes. Run `godot --headless --script tests/play_test.gd` for scene integration.
 Shift toggles three enemy Ashigaru patrols while idle. Aim at your destination first. One starts a road away from your first stop, with two more elsewhere on the map. This manual trigger stands in for the story unlock. Each patrol independently rolls a 33% wait chance once per road. Each patrol draws an inclusive 10–15 day lifetime at spawn. On arrival, a shared stop takes priority on the final day. Other expired patrols immediately release their roads and reverse the 0.56 second entrance animation. Shift removal uses the same effect. The others aim for the nearest legal neighbor to your next stop. All starting locations and claimed patrol destinations are reserved for the day. A patrol with no legal road waits.
 
@@ -263,3 +263,7 @@ Three one-time territory jobs begin with Harima watch. Held sites fly blue banne
 ### Dispatch
 
 The fourth pub tab allows one separate dispatch alongside a battle job. W/S selects a retainer, J reviews and confirms. Ren stays with the party. Recovering units cannot depart. The assignee cannot deploy or change loadout. Return is automatic after three traveled roads, four enemy units down at encounter ends, or two victories, depending on the assignment. A recall forfeits progress. A return report stays on the map until J, K or Shift. Version 5 persists progress, recipient, picker and report. The pub suite exercises the three counters, recall, availability, selection and restoration.
+
+### House milestones
+
+Provisional requirements for The first school are House level 2 and Training 3. Win in Kyoto to satisfy the Kensei story requirement. Individual mastery is still required. A Sendai school follows at House level 4 and Training 6. Each pays five plus Training coins per road. School milestones use the existing saved events. Craftsmanship 2 and 4 unlock Jade turtle and Daybreak. Espionage 2 reveals rival levels when hovering and 4 adds days remaining. Run the pub and shop suites to verify.

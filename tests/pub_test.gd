@@ -106,6 +106,19 @@ func run() -> void:
 	for i in 2:
 		Quick.Battle.new(h,[h.roster[0]],5,0).finish("Victory")
 	assert(h.ranks.Training == 2 and h.dispatch == "")
+	assert(not h.offered("The first school"))
+	h.ranks.Training = 3
+	assert(h.offered("The first school"))
+	h.contract = "The first school"
+	Quick.Battle.new(h,[h.roster[0]],5,0,Quick.Battle.Setup.NORMAL,h.contract).finish("Victory")
+	cycle()
+	h = w.house
+	assert(h.schools() == 1 and h.daily_income() == 13 and not h.offered("The first school"))
+	assert(not h.roster[0].missing("Kensei",h.events).is_empty())
+	h.roster[0].mastered = {"A":"Samurai","B":"Warrior Monk"}
+	assert(h.roster[0].missing("Kensei",h.events) == "")
+	for skill in h.SKILLS:
+		assert(h.benefit(skill) != "" and h.next_goal(skill) != "")
 	DirAccess.remove_absolute(PATH)
 	print("Pub checks passed")
 	w.queue_free()

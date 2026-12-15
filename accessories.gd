@@ -7,8 +7,12 @@ const ITEMS := {
 	"Fox knot": [75,"Evasion",5,"aa5331","fff3ce"],
 	"Falcon eye": [80,"Accuracy",6,"2e5575","b0ebf1"],
 	"Tiger crest": [95,"ATK",4,"935622","ffdc67"],
-	"Wind bell": [125,"Speed",2,"534876","f3cafe"]
+	"Wind bell": [125,"Speed",2,"534876","f3cafe"],
+	"Jade turtle": [190,"DEF",6,"146456","afffd5"],
+	"Daybreak": [260,"ATK",8,"8d222d","ffef86"]
 }
+
+const RANK := {"Jade turtle":2,"Daybreak":4}
 
 static func benefit(item: String) -> String:
 	return "+%d %s" % [ITEMS[item][2],ITEMS[item][1]]
@@ -27,7 +31,8 @@ static func icon(w: Node2D, item: String, at: Vector2, scale: int) -> void:
 	w.draw_rect(Rect2(-1,-5,2,3),trim)
 	var patterns := ["10001/01010/00100/01110/00100","00100/01110/00100/11111/00100",
 		"10001/11011/10101/01110/00100","00100/01110/11011/01110/00100",
-		"10101/11111/00100/01110/10001","00100/01110/01110/11111/00100"]
+		"10101/11111/00100/01110/10001","00100/01110/01110/11111/00100",
+		"10101/01110/11111/01110/10001","00100/10101/01110/11111/00000"]
 	var rows: PackedStringArray = patterns[ITEMS.keys().find(item)].split("/")
 	for y in 5:
 		for x in 5:

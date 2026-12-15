@@ -67,11 +67,11 @@ func draw(w: Node2D) -> void:
 		w.text_at(48+123*i,94,120,["Buy","Sell"][i],14,w.GOLD if current else w.PAPER)
 	for i in Goods.ITEMS.size():
 		var name: String = Goods.ITEMS.keys()[i]
-		var y := 127+i*27
+		var y := 119+i*21
 		var color: Color = Color("95a398") if not h.can_trade(name,selling) else w.PAPER
 		if row == i:
-			w.draw_rect(Rect2(48,y-18,243,24),Color("395451"))
-			w.draw_rect(Rect2(48,y-18,3,24),w.GOLD)
+			w.draw_rect(Rect2(48,y-15,243,20),Color("395451"))
+			w.draw_rect(Rect2(48,y-15,3,20),w.GOLD)
 			color = w.GOLD
 		Goods.icon(w,name,Vector2(68,y-7),1)
 		w.text_at(85,y,139,name,13,color)
@@ -86,6 +86,8 @@ func draw(w: Node2D) -> void:
 	w.text_at(315,257,276,"Commerce   %d" % h.ranks.Commerce,12)
 	w.draw_line(Vector2(48,273),Vector2(592,273),Color("876d49"))
 	var status := message if message != "" else "Equip accessories in the house ledger"
+	if not selling and h.ranks.Craftsmanship < Goods.RANK.get(item,1):
+		status = "Requires Craftsmanship   %d / %d" % [h.ranks.Craftsmanship,Goods.RANK[item]]
 	if confirming:
 		status = "%s %s for %d coins?" % ["Sell" if selling else "Buy",item,price]
 	w.text_at(40,295,560,status,14,w.GOLD)
