@@ -105,7 +105,7 @@ Startup opens roster selection for the Red Pine House encounter. The default Qui
 
 Run `godot --headless --script tests/battle_test.gd` for battle rules, `godot --headless --script tests/engagement_test.gd` for a seeded level-one battle through results and `godot --headless --script tests/play_test.gd` for startup, menus, map integration and redeployment.
 
-Outside the Quick defeat ambush the first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. Both sides can cross allies and any KO tile at normal step cost. Standing opponents block movement. Only vacant tiles or the starting square are legal destinations. Shove cannot stack units. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. Five 9×8 battlefield layouts share three regional panoramas. Inventory items, permanent death and automated rival spawning remain future work.
+Outside the Quick defeat ambush the first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. Both sides can cross allies and any KO tile at normal step cost. Standing opponents block movement. Only vacant tiles or the starting square are legal destinations. Shove cannot stack units. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. Five 9×8 battlefield layouts share three regional panoramas. Permanent death and consumable items remain future work.
 
 ### Deployment update
 
@@ -252,21 +252,21 @@ Provisional tuning gives a new house 100 coins and awards 25 plus five per house
 
 ### Pub commissions
 
-P in a town opens the Reed & Bell. A/D selects commissions, the journal or rumors. W/S browses, J reviews and confirms, K backs out. One battle commission can be held. A gold pennant marks the objective. Press J there to deploy, O for the outfitter if the site is a town. Abandon through the journal. Enemies have the posted level regardless of house level. The posted bonuses stack with ordinary victories. A loss or unrelated patrol leaves the job open. Names, payouts and requirements are provisional.
+P in a town opens the Reed & Bell. A/D selects commissions, the journal, rumors, the inn or dispatch. W/S browses, J reviews and confirms, K backs out. One battle commission can be held. A gold pennant marks the objective. Press J there to deploy, O for the outfitter if the site is a town. Abandon through the journal. Enemies have the posted level regardless of house level. The posted bonuses stack with ordinary victories. A loss or unrelated patrol leaves the job open. Names, payouts and requirements are provisional.
 
 Save version 3 adds board, assignment and mission battle state. Earlier slots start without a contract. Run `godot --headless --script tests/pub_test.gd` for travel, abandonment, gates, encounter isolation, fixed levels, payouts and quickloading.
 
 ### Territory
 
-Three one-time territory jobs begin with Harima watch. Held sites fly blue banners. Each road pays two coins plus Stewardship per site. The House tab shows treasury and daily income. After the first capture, every fifth travel day attempts to add a patrol two to four roads away, up to three. Neither natural spawns nor Shift challenges originate on held sites. Patrols can still enter held sites. Losing a patrol battle does not transfer ownership. Version 4 persists holdings. The pub and rival suites cover capture, reload, income, spawning and road reservations.
+Three one-time territory jobs begin with Harima watch. Held sites fly blue banners. Each road or inn night pays two coins plus Stewardship per site. The House tab shows treasury and daily income. After the first capture, every fifth travel day attempts to add a patrol two to four roads away, up to three. Neither natural spawns nor Shift challenges originate on held sites. Patrols can still enter held sites. Losing a patrol battle does not transfer ownership. Version 4 persists holdings. The pub and rival suites cover capture, reload, income, spawning and road reservations.
 
 ### Dispatch
 
-The fourth pub tab allows one separate dispatch alongside a battle job. W/S selects a retainer, J reviews and confirms. Ren stays with the party. Recovering units cannot depart. The assignee cannot deploy or change loadout. Return is automatic after three traveled roads, four enemy units down at encounter ends, or two victories, depending on the assignment. A recall forfeits progress. A return report stays on the map until J, K or Shift. Version 5 persists progress, recipient, picker and report. The pub suite exercises the three counters, recall, availability, selection and restoration.
+The Dispatch tab allows one separate dispatch alongside a battle job. W/S selects a retainer, J reviews and confirms. Ren stays with the party. Recovering units cannot depart. The assignee cannot deploy or change loadout. Return is automatic after three roads or inn nights, four enemy units down at encounter ends, or two victories, depending on the assignment. A recall forfeits progress. A return report stays on the map until J, K or Shift. Version 5 persists progress, recipient, picker and report. The pub suite exercises the three counters, recall, availability, selection and restoration.
 
 ### House milestones
 
-Provisional requirements for The first school are House level 2 and Training 3. Win in Kyoto to satisfy the Kensei story requirement. Individual mastery is still required. A Sendai school follows at House level 4 and Training 6. Each pays five plus Training coins per road. School milestones use the existing saved events. Craftsmanship 2 and 4 unlock Jade turtle and Daybreak. Espionage 2 reveals rival levels when hovering and 4 adds days remaining. Run the pub and shop suites to verify.
+Provisional requirements for The first school are House level 2 and Training 3. Win in Kyoto to satisfy the Kensei story requirement. Individual mastery is still required. A Sendai school follows at House level 4 and Training 6. Each pays five plus Training coins per day. School milestones use the existing saved events. Craftsmanship 2 and 4 unlock Jade turtle and Daybreak. Espionage 2 reveals rival levels when hovering and 4 adds days remaining. Run the pub and shop suites to verify.
 
 ### Campaign opening
 
@@ -281,3 +281,7 @@ Return opens the ledger. The Retainers tab shows the deployment miniatures, rema
 ### Story commissions
 
 The provisional Borrowed crest, Paper shadows and Ships at dawn sequence follows the false collectors from the opening. Take the first job from any town. Fixed enemy rosters use the posted level. J advances the briefing. Defeat the leader with the gold diamond to win without clearing the entire field. Review the usual rewards, then J returns from the ending card. The latter jobs add the Shinobi mission and Portuguese arrival events for Spymaster and Gunner respectively. Mastery remains mandatory. Existing save fields store encounter mode and completed events. Run `godot --headless --script tests/story_test.gd` to check objective resolution with surviving enemies, chapter order, reloads and both unlocks.
+
+### Inn
+
+Select the Inn tab in the pub. Review the projected recovery count and choose one, three or seven nights. The current rate is five coins per night. J reviews and confirms. Nightfall runs on the common clock. Each night advances the calendar, recovery, dispatch time, income and rival patrols. An attack interrupts sleep and leaves unspent nights uncharged. Version 8 stores night progress and migrates the Dispatch tab selection. Run `godot --headless --script tests/rest_test.gd` for mid-stay persistence and interruption.

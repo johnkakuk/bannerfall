@@ -2,7 +2,7 @@ extends RefCounted
 
 const House = preload("res://house.gd")
 const Travel = preload("res://travel.gd")
-const TABS := ["Commissions","Journal","Rumors","Dispatch"]
+const TABS := ["Commissions","Journal","Rumors","Inn","Dispatch"]
 const RUMORS := {
 	"Flying blue":["A blue banner means the land is ours.","Every road brings in a day’s tax.","Stewardship increases the yield at each site."],
 	"Ferry tolls":["The ferrymen of Ōtsu pay twice these days.","Once to the steward. Once to men in red.","Cross by either bridge. Watch the far bank."],
@@ -11,6 +11,8 @@ const RUMORS := {
 	"School bells":["Win two battles with a drill instructor away.","Training opens the school commission.","The best pupils still need individual mastery."],
 	"An open hand":["The shrine keepers at Nara need help.","Earn their trust to raise Diplomacy.","The merchants in Osaka will take notice."]
 }
+const NIGHTS := [1,3,7]
+const RATE := 5
 var pick := -1
 var opened := false
 var tab := 0
@@ -26,6 +28,8 @@ func enter(h: House) -> void:
 
 func entries(h: House) -> Array:
 	if tab == 3:
+		return ["One night","Three nights","Seven nights"]
+	if tab == 4:
 		return [h.dispatch] if h.dispatch != "" else House.ERRANDS.keys()
 	if tab == 2:
 		return RUMORS.keys()
@@ -36,7 +40,7 @@ func entries(h: House) -> Array:
 func handle(w: Node, event: InputEvent) -> void:
 	var h: House = w.house
 	var list := entries(h)
-	if tab == 3 and dispatch_input(w,event,list[row]):
+	if tab == 4 and dispatch_input(w,event,list[row]):
 		return
 	if event.is_action_pressed("back"):
 		if confirming:
@@ -45,6 +49,18 @@ func handle(w: Node, event: InputEvent) -> void:
 			opened = false
 		w.cue("cancel")
 	elif event.is_action_pressed("accept_trip"):
+		if tab == 3:
+			if h.funds < RATE*NIGHTS[row]:
+				w.cue("cancel")
+				return
+			if confirming:
+				opened = false
+				confirming = false
+				w.rest(NIGHTS[row])
+			else:
+				confirming = true
+			w.cue("confirm")
+			return
 		if list.is_empty() or tab == 2 or (tab == 0 and not h.offered(list[row])):
 			w.cue("cancel")
 			return
@@ -76,8 +92,8 @@ func draw(w: Node2D) -> void:
 	w.text_at(330,42,260,"House Lv %d     •     %d coins" % [h.level,h.funds],14)
 	for i in TABS.size():
 		if i == tab:
-			w.draw_rect(Rect2(42+i*139,56,136,26),Color("904332"))
-		w.text_at(42+i*139,74,136,TABS[i],14,w.GOLD if i == tab else w.PAPER)
+			w.draw_rect(Rect2(42+i*111,56,108,26),Color("904332"))
+		w.text_at(42+i*111,74,108,TABS[i],14,w.GOLD if i == tab else w.PAPER)
 	w.draw_line(Vector2(236,95),Vector2(236,289),Color("ba9458"))
 	var start := clampi(row-4,0,maxi(0,list.size()-8))
 	for i in range(start,mini(start+8,list.size())):
@@ -94,6 +110,26 @@ func draw(w: Node2D) -> void:
 		var title: String = list[row]
 		w.text_at(240,115,364,title,18,w.GOLD)
 		if tab == 3:
+			var days: int = NIGHTS[row]
+			var ready := 0
+			var recovering := 0
+			for u in h.roster:
+				var left := h.remaining(u,w.model.days)
+				if left > 0:
+					recovering += 1
+					if left <= days:
+						ready += 1
+			w.text_at(240,149,364,"%s    →    %s" % [w.model.calendar(),w.model.calendar(days)],15)
+			w.text_at(240,177,364,"%d of %d injured retainers return" % [ready,recovering],13)
+			w.text_at(240,204,364,"%d coins    •    %d per night" % [RATE*days,RATE],14,w.GOLD)
+			w.text_at(240,237,364,"Patrols keep moving. Combat ends your stay.",13)
+			w.text_at(240,260,364,"Only nights spent are charged.",12)
+			hint = "A D   Tab     W S   Duration     J   Rest     K   Leave"
+			if confirming:
+				hint = "Stay until "+w.model.calendar(days)+"?      J   Confirm      K   Cancel"
+			elif h.funds < RATE*days:
+				hint = "Not enough coins     •     W S   Duration       K   Leave"
+		elif tab == 4:
 			hint = draw_dispatch(w,title)
 		elif tab == 2:
 			for i in RUMORS[title].size():

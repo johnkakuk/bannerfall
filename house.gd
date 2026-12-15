@@ -256,7 +256,7 @@ func benefit(key: String, step := 0) -> String:
 		"Diplomacy": return "Recruitment    %.1f%%" % (20+0.5*(rank-1))
 		"Commerce": return "Buy less, sell higher    %.2f%%" % (0.25*(rank-1))
 		"Training": return "EXP and AP   +%d%%    •    Tuition   %d per school" % [2*(rank-1),5+rank]
-		"Stewardship": return "Territory income    %d per road, per site" % (2+rank)
+		"Stewardship": return "Territory income    %d per day, per site" % (2+rank)
 		"Medicine": return "Recovery    %d days" % duration()
 		"Espionage": return "Rival level and departure" if rank >= 4 else ("Rival level" if rank >= 2 else "Rival positions")
 		"Craftsmanship": return "Outfitter    %d items" % (6+int(rank>=2)+int(rank>=4))

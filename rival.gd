@@ -100,11 +100,16 @@ func challenge(map: Travel, held: Array = []) -> void:
 func plan(map: Travel) -> void:
 	if map.remaining.is_empty():
 		return
+	plan_day(map,map.remaining.front())
+
+func plan_day(map: Travel, destination: int) -> void:
 	origin = map.current
-	var destination: int = map.remaining.front()
 	# Reserve origins for the entire day, then claim each goal once. No
 	# party can take the reverse edge or end on another patrol's tile.
-	var reserved := {map.current:true}
+	var reserved := {}
+	# A resting party has no outbound road to reserve.
+	if destination != map.current:
+		reserved[map.current] = true
 	for party in parties:
 		reserved[party.site] = true
 	for party in parties:
@@ -186,7 +191,7 @@ func draw(w: Node2D, scroll: Vector2) -> void:
 			continue
 		var ground := p
 		p.y -= roundf(11*sin(PI*smoothstep(0.28,0.92,t)))
-		var stride := Retainer.cycle(w.elapsed,party.site != party.goal and w.progress > 0)
+		var stride := Retainer.cycle(w.elapsed,party.site != party.goal and (w.progress > 0 or w.nights > 0))
 		var facing: int = Party.FACINGS[party.heading]
 		var waist := p-Vector2.DOWN*Retainer.Gait.torso_lift(stride,false)
 		var mount := Hip.mount(waist,facing,stride,party.site != party.goal)
