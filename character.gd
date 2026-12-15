@@ -243,6 +243,8 @@ func gain_ap(amount: int) -> void:
 			mastered[skill] = job
 
 func healing(skill: String) -> int:
+	if skill in Goods.SUPPLIES:
+		return Goods.SUPPLIES[skill][1]
 	match skill:
 		"Treatment", "Resuscitate": return 12 + intelligence * 4
 		"Poultice", "Revive": return 8 + intelligence * 3

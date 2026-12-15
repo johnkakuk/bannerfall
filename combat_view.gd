@@ -674,12 +674,17 @@ func hud(w: Node2D,b: RefCounted) -> void:
 				w.draw_rect(Rect2(473,y,150,26),Color("38595b"))
 				w.text_at(475,y+18,25,"›",17,GOLD)
 			var color: Color = GOLD if i == b.choice else w.PAPER
-			w.text_at(472,y+18,152,list[i],14,color if b.enabled(list[i]) else Color("839492"))
+			var label: String = list[i]
+			if b.mode == "Items":
+				label += "  ×%d" % game.house.stock[label]
+			w.text_at(472,y+18,152,label,12 if b.mode == "Items" else 14,color if b.enabled(list[i]) else Color("839492"))
 		if b.mode == "Command":
 			if game.moved:
 				hint = "W S   Select      J   Confirm      K   Undo move"
 			else:
 				hint = "W S   Select      J   Confirm" + ("      K   Withdraw" if b.can_withdraw else "")
+		elif b.mode == "Items":
+			banner(w,Battle.Member.Goods.benefit(list[b.choice])+"   •   Range 1")
 		elif b.mode == "Techniques":
 			var name: String = list[b.choice]
 			banner(w,"%s    •    Range %d" % [name,game.reach(name)])

@@ -122,17 +122,17 @@ func spare(item: String) -> int:
 	return count
 
 func equip_accessory(u: Member, item: String) -> bool:
-	if u not in roster or (item != "" and item != u.accessory and spare(item) < 1):
+	if (item != "" and item not in Member.Goods.ITEMS) or u not in roster or (item != "" and item != u.accessory and spare(item) < 1):
 		return false
 	u.accessory = item
 	return true
 
 func price(item: String, selling: bool) -> int:
 	var adjustment: float = (ranks.Commerce-1)*0.0025
-	return roundi(Member.Goods.ITEMS[item][0]*((0.4+adjustment) if selling else (1.0-adjustment)))
+	return roundi(Member.Goods.price(item)*((0.4+adjustment) if selling else (1.0-adjustment)))
 
 func can_trade(item: String, selling: bool) -> bool:
-	if not Member.Goods.ITEMS.has(item):
+	if item not in Member.Goods.catalog():
 		return false
 	if selling:
 		return spare(item) > 0
@@ -259,7 +259,7 @@ func benefit(key: String, step := 0) -> String:
 		"Stewardship": return "Territory income    %d per day, per site" % (2+rank)
 		"Medicine": return "Recovery    %d days" % duration()
 		"Espionage": return "Rival level and departure" if rank >= 4 else ("Rival level" if rank >= 2 else "Rival positions")
-		"Craftsmanship": return "Outfitter    %d items" % (6+int(rank>=2)+int(rank>=4))
+		"Craftsmanship": return "Outfitter    %d accessories" % (6+int(rank>=2)+int(rank>=4))
 	return ""
 
 func next_goal(key: String) -> String:

@@ -268,13 +268,22 @@ func actions() -> Array:
 	list.append("Wait")
 	return list
 
+func supplies() -> Array:
+	var available := []
+	if active.enemy or region == -1:
+		return available
+	for item in Member.Goods.SUPPLIES:
+		if house.stock.get(item,0) > 0:
+			available.append(item)
+	return available
+
 func reach(skill: String) -> int:
 	if skill == "Attack" and active.member.job in ["Archer","Sniper","Gunner"]:
 		return 4
 	return REACH.get(skill,1)
 
 func valid(skill: String, target: Fighter) -> bool:
-	if target == null or target not in units or skill not in actions() or result != "":
+	if target == null or target not in units or (skill not in actions() and skill not in supplies()) or result != "":
 		return false
 	if skill == "Wait":
 		return target == active
@@ -283,7 +292,7 @@ func valid(skill: String, target: Fighter) -> bool:
 	if active.member.healing(skill) > 0:
 		if target.enemy != active.enemy:
 			return false
-		if skill in ["Revive","Resuscitate"]:
+		if skill in ["Revive","Resuscitate","Smelling salts"]:
 			return target.hp == 0
 		return target.hp > 0 and target.hp < target.member.max_hp()
 	return target.enemy != active.enemy and target.hp > 0
@@ -337,6 +346,8 @@ func begin_action(skill: String, target: Fighter) -> bool:
 		return false
 	acted = true
 	move_committed = moved
+	if skill in Member.Goods.SUPPLIES:
+		house.stock[skill] -= 1
 	hit(skill,target,false)
 	if paired(skill) and target.hp > 0:
 		follow_up = target
