@@ -144,6 +144,9 @@ func dispatch_input(w: Node, event: InputEvent, title: String) -> bool:
 			pick = -1
 		elif h.dispatch != "":
 			confirming = true
+		elif h.roster.size() < 2:
+			w.cue("cancel")
+			return true
 		elif pick < 0:
 			pick = 1
 		elif h.can_send(pick,w.model.days):
@@ -171,6 +174,8 @@ func draw_dispatch(w: Node2D, title: String) -> String:
 	w.text_at(240,163,364,"%d / %d %s" % [h.completed,task[1],task[0]],14,w.GOLD)
 	w.text_at(240,186,364,"%d coins    +1 %s    20 EXP    25 AP" % [task[3],task[2]],13)
 	var index := h.away_index if h.dispatch != "" else pick
+	if h.roster.size() < 2:
+		return "Recruit a retainer to send on dispatch.       K   Leave"
 	if index < 0:
 		w.text_at(240,238,364,"One retainer will leave the company.",13)
 		w.text_at(240,260,364,"They return automatically on completion.",13)
