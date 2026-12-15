@@ -73,7 +73,7 @@ func walk(tangent: Vector2, pixels: float) -> void:
 		facing = posmod(roundi(tangent.angle() / (PI / 4)), 8)
 	distance += pixels
 
-func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, attacking := false, job := "") -> void:
+func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, attacking := false, job := "", dual := false) -> void:
 	var travel := distance if combat else cycle(elapsed,distance>0)
 	var row: int = ROWS[facing]
 	var pose := Gait.pose(travel,attacking)
@@ -88,7 +88,7 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	var stride := 0.0 if attacking else travel
 	var waist := feet-Vector2.DOWN*(jump+lift)
 	var belt := Hip.mount(waist,facing,stride,distance > 0)
-	if Hip.carries(job) and Hip.behind(facing):
+	if not dual and Hip.carries(job) and Hip.behind(facing):
 		Hip.draw(canvas,belt)
 		if distance == 0:
 			Hip.resting_hand(canvas,belt)
@@ -102,7 +102,9 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 		canvas.draw_texture(frame,origin,tint)
 	if Hip.carries(job):
 		Hip.sash(canvas,waist,facing)
-	if Hip.carries(job) and not Hip.behind(facing):
+	if dual:
+		preload("res://dual_motion.gd").rest(canvas,waist,facing,stride,false)
+	elif Hip.carries(job) and not Hip.behind(facing):
 		Hip.draw(canvas,belt)
 		if distance == 0:
 			Hip.resting_hand(canvas,belt)

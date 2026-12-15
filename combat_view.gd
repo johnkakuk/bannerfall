@@ -7,6 +7,7 @@ var outcome := Outcome.new()
 var combat_text := preload("res://combat_text.gd").new()
 const Reactions = preload("res://reactions.gd")
 const Hip = preload("res://hip_art.gd")
+const Dual = preload("res://dual_motion.gd")
 const Signature = preload("res://signature_motion.gd")
 const Motion = preload("res://attack_motion.gd")
 var sword_art: Motion.WeaponArt = load("res://art/battle/gear/sword.tres")
@@ -151,7 +152,9 @@ func fallen(w: Node2D, f: Battle.Fighter, feet: Vector2, age: float) -> void:
 	w.draw_circle(Vector2.ZERO,18,Color("221e2070"))
 	w.draw_set_transform(feet,0,Vector2(-1 if f.enemy else 1,1))
 	w.draw_texture(pose,Vector2(-21,6-pose.get_height()-roundi(bounce)))
-	if Hip.carries(f.member.job):
+	if f.member.dual():
+		Dual.fallen(w,feet-Vector2.DOWN*roundf(bounce))
+	elif Hip.carries(f.member.job):
 		Hip.draw(w,Transform2D(-0.10,feet.round()+Vector2(5,-5-roundi(bounce))))
 	w.draw_set_transform(Vector2.ZERO)
 	if age < 0.35:
@@ -174,7 +177,9 @@ func kneel(w: Node2D, f: Battle.Fighter, feet: Vector2, rising: bool) -> void:
 	w.draw_circle(Vector2.ZERO,15,Color("221e2070"))
 	w.draw_set_transform(feet.round(),0,Vector2(-1 if f.enemy else 1,1))
 	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),2-frame.get_height()),Color("deffdc") if rising else Color.WHITE)
-	if Hip.carries(f.member.job):
+	if f.member.dual():
+		Dual.rest(w,feet+Vector2.DOWN*5,3 if f.enemy else 1,0,f.enemy)
+	elif Hip.carries(f.member.job):
 		Hip.draw(w,Hip.mount(feet+Vector2.DOWN*5,3 if f.enemy else 1))
 	w.draw_set_transform(Vector2.ZERO)
 
@@ -208,7 +213,10 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		if active and not heal and b.attack_style != Motion.Style.BOW:
 			var melee: bool = b.game.distance(f.pos,b.cursor) == 1
 			var reach := 17.0 if melee else 5.0
-			if b.attack_style in [Motion.Style.SAMURAI,Motion.Style.KENSEI]:
+			if b.attack_style == Motion.Style.DUAL:
+				var phase: float = b.pose_time()-Motion.contact(b.attack_style)
+				p += axis * reach*(smoothstep(-0.16,0.0,phase)-smoothstep(b.second_delay+0.08,b.second_delay+0.48,phase))
+			elif b.attack_style in [Motion.Style.SAMURAI,Motion.Style.KENSEI]:
 				var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
 				p += axis * Signature.step(b.attack_style,time,reach)
 			elif b.mode == "Strike":
@@ -262,7 +270,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
 		w.draw_set_transform(Vector2.ZERO)
 		w.draw_texture(pose,p+Vector2(-floorf(pose.get_width()/2.0),-44-roundf(leap)))
-		if Hip.carries(f.member.job):
+		if f.member.dual():
+			Dual.rest(w,p-Vector2.DOWN*roundf(leap),1,0,false,true)
+		elif Hip.carries(f.member.job):
 			Hip.draw(w,Hip.mount(p-Vector2.DOWN*roundf(leap),1))
 		return
 	sprite.facing = 1+2*Battle.DIRECTIONS.find(dir)
@@ -280,7 +290,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var posed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
 	var recovery := Motion.recovery(b.attack_style)
 	var animating: bool = posed and (b.mode == "Strike" or b.timer < recovery)
-	var hip: bool = Hip.carries(f.member.job) and not (animating and b.attack_style == Motion.Style.KENSEI)
+	var hip: bool = not f.member.dual() and Hip.carries(f.member.job) and not (animating and b.attack_style == Motion.Style.KENSEI)
 	var drawn: bool = animating and Motion.is_sword(b.attack_style)
 	var stride: float = sprite.distance if marching else 0.0
 	var belt := p-Vector2.DOWN*(jump+sprite.Gait.torso_lift(stride,attacking))
@@ -296,6 +306,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking)
 	else:
 		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking)
+	if f.member.dual() and not animating:
+		Hip.sash(w,belt,sprite.facing)
+		Dual.rest(w,belt,sprite.facing,stride,f.enemy)
 	if hip and not animating:
 		Hip.sash(w,belt,sprite.facing)
 	if hip and not Hip.behind(sprite.facing) and not drawn:
@@ -338,7 +351,10 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	var aim := (base.affine_inverse()*target).normalized()
 	var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
 	var cloth := Color("ff7461") if f.enemy else Color.WHITE
-	if b.attack_style == Motion.Style.SWORD:
+	if b.attack_style == Motion.Style.DUAL:
+		var delay: float = Dual.interval(f.member.job) if b.mode == "Strike" and b.game.paired(b.skill) else b.second_delay
+		Dual.attack(w,base,frame,stance,aim,b.pose_time(),cloth,rear,sword_art,sprite.facing,f.member.job,delay)
+	elif b.attack_style == Motion.Style.SWORD:
 		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art,sprite.facing if Hip.carries(f.member.job) else -1)
 	elif b.attack_style == Motion.Style.SAMURAI:
 		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,sword_art,sprite.facing)
@@ -408,6 +424,16 @@ func effects(w: Node2D, b: RefCounted) -> void:
 		Reactions.sparks(w,p,t,axis,b.game.critical or b.skill in ["Shove","Heavy blow","Mountain fist","Palm strike"])
 	if b.leveled:
 		Reactions.level_up(w,source,t-0.46)
+	if b.attack_style == Motion.Style.DUAL and b.game.active.member.job == "Kensei":
+		if not b.first_result.is_empty() and not b.first_result.miss:
+			Dual.flash(w,p,t+b.second_delay,1)
+		if not b.game.missed:
+			Dual.flash(w,p,t,1 if b.first_result.is_empty() else -1)
+	if b.second_delay > 0:
+		var old: Dictionary = b.first_result
+		if not old.is_empty():
+			combat_text.result(w,p-Vector2(49,0),t+b.second_delay,old.amount,old.miss,old.crit)
+		p.x += -49 if old.is_empty() else 49
 	combat_text.draw(w,p,t,b.game)
 
 func foot_depth(b: RefCounted, f: Battle.Fighter) -> float:
@@ -502,7 +528,7 @@ func hud(w: Node2D,b: RefCounted) -> void:
 	if b.mode in ["Rival","Strike","Impact"]:
 		var caption := a.member.title + "   /   " + ("Red Pine" if a.enemy else "Your house")
 		if b.mode in ["Strike","Impact"]:
-			caption = a.member.title + "    •    " + b.skill
+			caption = a.member.title + "    •    " + ("Double Sword" if game.paired(b.skill) else b.skill)
 			if b.mode == "Impact" and not a.enemy and b.timer >= 0.5:
 				caption = "+%d EXP" % game.house.trained(20)
 				if b.leveled:
@@ -562,13 +588,15 @@ func hud(w: Node2D,b: RefCounted) -> void:
 		elif b.mode == "Forecast":
 			var value := game.amount(b.skill,hovered)
 			var label := "+%d HP" % value if a.member.healing(b.skill)>0 else "%d damage" % value
+			if game.paired(b.skill):
+				label = "%d + %d" % [game.hit_amount(b.skill,hovered),game.hit_amount(b.skill,hovered,true)]
 			confirmation(w,b.choice)
 			w.panel(Rect2(236,257,168,68))
-			w.text_at(236,282,168,b.skill,14,GOLD)
+			w.text_at(236,282,168,"Double Sword" if game.paired(b.skill) else b.skill,14,GOLD)
 			var forecast := label
 			if a.member.healing(b.skill) == 0:
 				forecast = "%s   •   %d%% hit" % [label,game.accuracy(b.skill,hovered)]
-				w.text_at(236,319,168,"%d%% critical" % Battle.CRITICAL_PERCENT,11,GOLD)
+				w.text_at(236,319,168,("%d%% critical each" if game.paired(b.skill) else "%d%% critical") % Battle.CRITICAL_PERCENT,11,GOLD)
 			w.text_at(236,300,168,forecast,12)
 			hint = "W S   Choose      J   Confirm      K   Back"
 	if b.announcement > 0:
@@ -627,7 +655,13 @@ func results(w: Node2D,b: RefCounted) -> void:
 		w.text_at(76,row,90,unit.title,13)
 		w.text_at(166,row,72,"Lv %d" % unit.level,12)
 		w.text_at(238,row,80,"+%d EXP" % game.earned_exp[unit],12,BLUE)
-		w.text_at(318,row,140,"%s +%d AP" % [unit.technique(),game.earned_ap[unit]],11,GOLD)
+		var ap := "%s +%d AP" % [unit.technique(),game.earned_ap[unit]]
+		if game.lesson_gains[unit].size() > 1:
+			var gains := PackedStringArray()
+			for gain in game.lesson_gains[unit].values():
+				gains.append("+%d" % gain)
+			ap = "  /  ".join(gains)+" AP"
+		w.text_at(318,row,140,ap,11,GOLD)
 		w.text_at(458,row,102,status,12,RED if days else w.PAPER)
 	w.draw_line(Vector2(80,y+172),Vector2(560,y+172),Color("ba9458"))
 	var recruit := game.house.candidate

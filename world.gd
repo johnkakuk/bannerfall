@@ -98,7 +98,15 @@ func _ready() -> void:
 	add_child(music)
 	music.volume_db = -8
 	music.finished.connect(music.play.bind(0.0))
-	deployment = Deployment.new(house,model.days,3,Battlefield.Battle.Setup.QUICK_DEFEAT)
+	var setup := Battlefield.Battle.Setup.QUICK_DEFEAT
+	if "--double-sword" in OS.get_cmdline_user_args():
+		for i in 3:
+			var member := Battlefield.Battle.Member.new(house.roster[i].title,["Kensei","Samurai","Ashigaru"][i],house.rng)
+			house.roster[i] = member
+			member.mastered[member.DOUBLE] = "Shinobi"
+			member.select_passive(member.DOUBLE)
+		setup = Battlefield.Battle.Setup.DUEL
+	deployment = Deployment.new(house,model.days,3,setup)
 	score(true)
 
 func score(combat: bool) -> void:
@@ -366,7 +374,7 @@ func _draw() -> void:
 			text_at(p.x-34,p.y+22,68,Travel.NAMES[i],12,GOLD if model.cursor==i else PAPER)
 	var traveling := not model.remaining.is_empty()
 	var scroll := Vector2(0, roundf(scroll_y))
-	retainer.draw(self, hero - scroll, elapsed, Color.WHITE, 0.0, false, false, house.roster[0].job)
+	retainer.draw(self, hero - scroll, elapsed, Color.WHITE, 0.0, false, false, house.roster[0].job,house.roster[0].dual())
 	if field != null:
 		draw_set_transform(Vector2.ZERO)
 		field.view.results(self,field)

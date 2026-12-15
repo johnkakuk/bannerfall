@@ -2,10 +2,11 @@ extends RefCounted
 
 const Member = preload("res://character.gd")
 const House = preload("res://house.gd")
-enum Setup { NORMAL, QUICK_WIN, QUICK_DEFEAT }
+enum Setup { NORMAL, QUICK_WIN, QUICK_DEFEAT, DUEL }
 const BOARD := Rect2i(0,0,9,8)
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 const ROWS := [3,4,2,5,1,6]
+const DUEL_ROWS := [3,5,1]
 const REACH := {
 	"Long shot":5, "Sure shot":4, "Far sight":6, "Pierce":5, "Volley":4,
 	"Deadeye":5, "Rush":3, "Shadow":3, "Ambush":2, "Extort":2,
@@ -48,6 +49,8 @@ var active: Fighter
 var origin: Vector2i
 var result := ""
 var impact_amount := 0
+var follow_up: Fighter
+var lesson_gains := {}
 var impact_loot := 0
 var missed := false
 var critical := false
@@ -70,6 +73,8 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 	region = site
 	for i in team.size():
 		var ally := Fighter.new(team[i],false,ROWS[i])
+		if setup == Setup.DUEL:
+			ally.pos.y = DUEL_ROWS[i]
 		if ambush:
 			ally.hp = 1
 		units.append(ally)
@@ -77,7 +82,7 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 	# Keep the playtest skirmish short by leaving the healer out.
 	var count := 3 if setup != Setup.NORMAL else maxi(1,team.size()-1)
 	for i in count:
-		var job: String = "Monk" if setup == Setup.QUICK_WIN and i == 2 else House.START[i]
+		var job: String = "Monk" if setup in [Setup.QUICK_WIN,Setup.DUEL] and i == 2 else House.START[i]
 		if ambush:
 			job = "Archer"
 		var rival := Member.new(["Toru","Isao","Chiyo","Riku","Mei"][i],job,house.rng)
@@ -86,6 +91,10 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 		if ambush:
 			rival.equipment = "Hawk crest"
 			fighter.ready = 0.0
+		elif setup == Setup.DUEL:
+			fighter.pos = Vector2i(2,DUEL_ROWS[i])
+			rival.strength += 6
+			fighter.hp = rival.max_hp()
 		elif setup == Setup.QUICK_WIN:
 			fighter.hp = 1
 		elif i in [1,2]:
@@ -129,12 +138,16 @@ func finish(outcome: String) -> void:
 	var old_exp := house.level*100 + house.experience
 	var old_points := house.points
 	for u in team:
-		earned_ap[u] = u.progress.get(u.technique(),0)
+		lesson_gains[u] = {}
+		for lesson in u.lessons():
+			lesson_gains[u][lesson] = u.progress.get(lesson,0)
 	house.finish(team,down,day,outcome == "Victory",region)
 	house_xp = house.level*100 + house.experience - old_exp
 	house_points = house.points - old_points
 	for u in team:
-		earned_ap[u] = u.progress.get(u.technique(),0) - earned_ap[u]
+		for lesson in lesson_gains[u]:
+			lesson_gains[u][lesson] = u.progress.get(lesson,0) - lesson_gains[u][lesson]
+		earned_ap[u] = lesson_gains[u][u.technique()]
 
 func at(cell: Vector2i) -> Fighter:
 	for f in units:
@@ -237,12 +250,21 @@ func accuracy(skill: String, target: Fighter) -> int:
 	var bonus := 15 if side < 0 else (7 if side == 0 else 0)
 	return clampi(active.member.accuracy()-target.member.evasion()+bonus,55,100)
 
+func paired(skill: String) -> bool:
+	return skill == "Attack" and active.member.dual()
+
 func amount(skill: String, target: Fighter) -> int:
+	var total := hit_amount(skill,target)
+	if paired(skill):
+		total += hit_amount(skill,target,true)
+	return total
+
+func hit_amount(skill: String, target: Fighter, off := false) -> int:
 	var heal := active.member.healing(skill)
 	if heal > 0:
 		return mini(target.member.max_hp()-target.hp,heal)
 	var height := elevation(active.pos)-elevation(target.pos)
-	var base := active.member.attack()-target.member.defense()*0.75
+	var base := active.member.attack(off)-target.member.defense()*0.75
 	return maxi(1,roundi(base*POWER.get(skill,1.0)*(1.0+height*0.1)))
 
 func projected_hp(skill: String, target: Fighter) -> int:
@@ -257,14 +279,39 @@ static func toward(delta: Vector2i) -> Vector2i:
 	return Vector2i(0,signi(delta.y))
 
 func resolve(skill: String, target: Fighter) -> bool:
+	if not begin_action(skill,target):
+		return false
+	if follow_up != null:
+		complete_pair()
+	return true
+
+# The view advances one contact at a time. Simulations resolve both immediately.
+func begin_action(skill: String, target: Fighter) -> bool:
 	if skill == "Wait" or not valid(skill,target):
 		return false
+	acted = true
+	move_committed = moved
+	hit(skill,target,false)
+	if paired(skill) and target.hp > 0:
+		follow_up = target
+	else:
+		finish_action()
+	return true
+
+func complete_pair() -> void:
+	if follow_up == null:
+		return
+	hit("Attack",follow_up,true)
+	follow_up = null
+	finish_action()
+
+func hit(skill: String, target: Fighter, off: bool) -> void:
 	var u := active.member
 	missed = false
 	critical = false
 	impact_loot = 0
 	impact_amount = 0
-	var value := amount(skill,target)
+	var value := hit_amount(skill,target,off)
 	if u.healing(skill) > 0:
 		target.hp += value
 		target.ready = maxf(target.ready,active.ready)
@@ -289,17 +336,17 @@ func resolve(skill: String, target: Fighter) -> bool:
 				house.funds += loot
 				coins += loot
 				impact_loot = loot
+
+func finish_action() -> void:
+	var u := active.member
 	if not active.enemy:
 		var xp := house.trained(20)
 		earned_exp[u] += xp
 		u.gain_exp(xp)
-	acted = true
-	move_committed = moved
 	for f in units:
 		if f.enemy != active.enemy and f.hp > 0:
-			return true
+			return
 	finish("Defeat" if active.enemy else "Victory")
-	return true
 
 func end_turn() -> void:
 	if result == "":

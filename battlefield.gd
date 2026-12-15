@@ -26,6 +26,24 @@ var repeat_key := ""
 var repeat_delay := 0.0
 var feedback := ""
 var leveled := false
+var first_result := {}
+var second_delay := 0.0
+
+func pose_time() -> float:
+	if mode == "Strike":
+		return timer
+	return Motion.contact(attack_style)+timer+(0.0 if first_result.is_empty() else second_delay)
+
+func contact_sound() -> void:
+	if game.missed:
+		sound.emit("move")
+	elif game.active.member.healing(skill) > 0:
+		sound.emit("remedy")
+	elif Motion.is_sword(attack_style):
+		sound.emit("clash")
+	else:
+		sound.emit("body")
+
 var cells: Array[Vector2i] = []
 signal sound(id: String)
 signal map_return
@@ -98,7 +116,10 @@ func walk(dest: Vector2i) -> void:
 	cursor = dest
 
 func windup() -> void:
-	attack_style = Motion.style(game.active.member.job,skill)
+	var u := game.active.member
+	first_result.clear()
+	second_delay = 0.0
+	attack_style = Motion.style(u.job,skill,u.dual())
 	mode = "Strike"
 	timer = 0.0
 	cursor = target.pos
@@ -156,19 +177,27 @@ func update(delta: float) -> void:
 				sound.emit("release")
 			if timer >= Motion.contact(attack_style):
 				var level := game.active.member.level
-				game.resolve(skill,target)
+				game.begin_action(skill,target)
+				if game.follow_up != null:
+					second_delay = View.Dual.interval(game.active.member.job)
 				leveled = level < game.active.member.level
-				if game.missed:
-					sound.emit("move")
-				elif game.active.member.healing(skill) > 0:
-					sound.emit("remedy")
-				elif Motion.is_sword(attack_style):
-					sound.emit("clash")
-				else:
-					sound.emit("body")
+				contact_sound()
 				timer = 0.0
 				mode = "Impact"
 		"Impact":
+			if game.follow_up != null:
+				if previous < second_delay-0.09 and timer >= second_delay-0.09:
+					sound.emit("swing")
+				if timer >= second_delay:
+					first_result = {"amount":game.impact_amount,"miss":game.missed,"crit":game.critical}
+					target_facing = target.facing
+					previous_hp = target.hp
+					var level := game.active.member.level
+					game.complete_pair()
+					leveled = level < game.active.member.level
+					contact_sound()
+					timer -= second_delay
+				return
 			var hold := 0.9 if game.active.enemy else 1.35
 			if game.critical:
 				hold = 1.45

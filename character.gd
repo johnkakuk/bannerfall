@@ -34,11 +34,11 @@ func _init(member_name: String, profession: String, random: RandomNumberGenerato
 func max_hp() -> int:
 	return 16 + strength * 4
 
-func attack() -> int:
-	return strength * 2 + agility + dexterity
+func attack(off := false) -> int:
+	return strength * 2 + agility + dexterity + sword_bonus(off)
 
 func defense() -> int:
-	return strength + agility
+	return strength + agility + int(main_sword == "Pine") + int(dual() and off_sword == "Pine")
 
 func speed() -> int:
 	return 8 + agility
@@ -100,6 +100,10 @@ func change_job(target: String, events: Array) -> bool:
 	if job != target:
 		equipment = KITS[target].keys()[0]
 	job = target
+	if job not in SWORD_JOBS:
+		passive = ""
+		main_sword = ""
+		off_sword = ""
 	return true
 
 # Each job supplies a choice of teaching items. Each item teaches one technique.
@@ -133,19 +137,72 @@ func technique() -> String:
 	return KITS[job][equipment]
 
 func select_secondary(skill: String) -> bool:
-	if skill != "" and skill not in mastered:
+	if skill == DOUBLE or (skill != "" and skill not in mastered):
 		return false
 	secondary = skill
 	return true
 
+const DOUBLE := "Double Sword"
+const DOUBLE_COST := 500
+const SWORD_JOBS := ["Ashigaru","Samurai","Kensei"]
+# Each sword teaches one of the current job's techniques.
+const SWORDS := {"Pine":0,"Ember":1}
+var passive := ""
+var main_sword := ""
+var off_sword := ""
+
+func dual() -> bool:
+	return passive == DOUBLE and job in SWORD_JOBS and main_sword != "" and off_sword != ""
+
+func select_passive(skill: String) -> bool:
+	if skill == "":
+		passive = ""
+		off_sword = ""
+		return true
+	if skill != DOUBLE or skill not in mastered or job not in SWORD_JOBS:
+		return false
+	passive = skill
+	if main_sword == "":
+		main_sword = "Pine"
+	if off_sword == "":
+		off_sword = "Ember"
+	return true
+
+func equip_sword(item: String, off: bool) -> bool:
+	if job not in SWORD_JOBS or item not in SWORDS or (off and passive != DOUBLE):
+		return false
+	if off:
+		off_sword = item
+	else:
+		main_sword = item
+	return true
+
+func sword_bonus(off: bool) -> int:
+	return 2 if (off_sword if off else main_sword) == "Ember" else 0
+
+func sword_skill(item: String) -> String:
+	return KITS[job].values()[SWORDS[item]]
+
+func lessons() -> Array:
+	var skills := [technique()]
+	if job == "Shinobi" and equipment == "Crow cloak":
+		skills.append(DOUBLE)
+	for item in [main_sword,off_sword]:
+		if item != "" and sword_skill(item) not in skills:
+			skills.append(sword_skill(item))
+	return skills
+
 func gain_ap(amount: int) -> void:
-	var skill := technique()
-	if skill in mastered or amount <= 0:
+	if amount <= 0:
 		return
 	var earned := roundi(amount * (1.0 + intelligence * 0.05))
-	progress[skill] = mini(AP_COST, progress.get(skill, 0) + earned)
-	if progress[skill] == AP_COST:
-		mastered[skill] = job
+	for skill in lessons():
+		if skill in mastered:
+			continue
+		var cost := DOUBLE_COST if skill == DOUBLE else AP_COST
+		progress[skill] = mini(cost, progress.get(skill, 0) + earned)
+		if progress[skill] == cost:
+			mastered[skill] = job
 
 func healing(skill: String) -> int:
 	match skill:

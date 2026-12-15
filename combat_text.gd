@@ -77,14 +77,17 @@ func line(w: Node2D, label: String, center: Vector2, ink: Color, age: float, wor
 		left += 2*(texture.get_width()-1)
 
 func draw(w: Node2D, target: Vector2, age: float, game: Battle) -> void:
+	result(w,target,age,game.impact_amount,game.missed,game.critical,game.impact_loot)
+
+func result(w: Node2D, target: Vector2, age: float, amount: int, missed: bool, critical: bool, loot := 0) -> void:
 	var center := Vector2(target.x,clampf(target.y-36,74,284))
-	if game.missed:
+	if missed:
 		line(w,"Miss!",center,MISS,age-0.06,true)
 		return
-	var healing := game.impact_amount > 0
-	var value := ("+" if healing else "")+str(absi(game.impact_amount))
+	var healing := amount > 0
+	var value := ("+" if healing else "")+str(absi(amount))
 	line(w,value,center,RESTORE if healing else DAMAGE,age-0.04)
-	if game.critical:
+	if critical:
 		line(w,"Critical",Vector2(target.x,clampf(target.y+11,101,313)),GOLD,age-0.31,true)
-	if game.impact_loot > 0:
-		line(w,"+%d coins" % game.impact_loot,Vector2(target.x,clampf(target.y+35,126,341)),GOLD,age-0.22,true)
+	if loot > 0:
+		line(w,"+%d coins" % loot,Vector2(target.x,clampf(target.y+35,126,341)),GOLD,age-0.22,true)
