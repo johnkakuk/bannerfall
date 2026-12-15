@@ -19,6 +19,7 @@ const ICON_REGIONS = {
 }
 const VIEW_HEIGHT := 360
 const PAN_SPEED := 390.0
+const RETURN_SPEED := 900.0
 const BINDINGS = {"challenge":KEY_SHIFT, "ledger":KEY_ENTER, "north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
 const CARET_SPEED := 222.5
 const INK = Color("162e32")
@@ -214,6 +215,12 @@ func start_departure() -> void:
 	departure.tween_property(self, "caret", strike, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	departure.tween_callback(cue.bind("confirm"))
 	departure.tween_property(self, "impact", 1.0, 0.12)
+	# Keep both travelers still until the camera finds the starting point.
+	center_on(hero.y)
+	var distance := absf(target_y - scroll_y)
+	if distance > 0.0:
+		var duration := clampf(distance / RETURN_SPEED, 0.12, 1.2)
+		departure.tween_property(self, "scroll_y", target_y, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	departure.tween_callback(begin_trip)
 
 func begin_trip() -> void:
@@ -221,8 +228,6 @@ func begin_trip() -> void:
 	departure = null
 	model.depart()
 	rival.plan(model)
-	center_on(hero.y)
-	scroll_y = target_y
 
 func move_caret(delta: float) -> void:
 	var direction := Input.get_vector("west", "east", "north", "south")
@@ -256,7 +261,8 @@ func _process(delta: float) -> void:
 		field.update(delta)
 		queue_redraw()
 		return
-	if deployment != null:
+	# The departure tween owns the camera through the strike and return pan.
+	if deployment != null or departure != null:
 		queue_redraw()
 		return
 	if rival.engaged:

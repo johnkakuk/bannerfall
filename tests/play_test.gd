@@ -171,6 +171,8 @@ func run() -> void:
 	assert(world.house.roster[0].equipment == "Hawk crest")
 	press(KEY_K)
 	assert(not world.roster.opened)
+	check_camera_return(5)
+	check_camera_return(27)
 	world.model.cursor = 4
 	press(KEY_SHIFT)
 	assert(world.rival.site >= 0)
@@ -313,3 +315,39 @@ func check_grips(view: RefCounted) -> void:
 			var axis := nock.direction_to(Motion.bow_hand(aim))
 			var tip := base*(nock+axis*Motion.ARROW.get_width())
 			assert(tip.is_equal_approx(base*Motion.arrow_start(aim)))
+
+func check_camera_return(destination: int) -> void:
+	var start: Vector2 = world.hero
+	var home: float = world.scroll_y
+	var day: int = world.model.days
+	world.model.cursor = destination
+	world.caret = world.model.caret_anchor(destination)
+	world.center_on(world.caret.y)
+	world.scroll_y = world.target_y
+	var away: float = world.scroll_y
+	press(KEY_J)
+	var sequence: Tween = world.departure
+	sequence.pause()
+	sequence.custom_step(0.36)
+	assert(is_equal_approx(world.scroll_y,away))
+	var last := away
+	for i in 4:
+		sequence.custom_step(0.08)
+		world._process(0.08)
+		assert(absf(world.scroll_y-home) < absf(last-home))
+		assert(world.scroll_y != home and world.hero == start)
+		assert(world.model.remaining.is_empty() and world.model.days == day)
+		last = world.scroll_y
+	press(KEY_K)
+	assert(world.model.cursor == destination)
+	sequence.custom_step(1.3)
+	assert(world.departure == null and is_equal_approx(world.scroll_y,home))
+	assert(world.hero == start and world.model.remaining.back() == destination)
+	world._process(0.05)
+	assert(world.hero != start and world.model.days == day)
+	world.model.remaining.clear()
+	world.hero = start
+	world.progress = 0.0
+	world.retainer.distance = 0.0
+	world.scroll_y = home
+	world.target_y = home
