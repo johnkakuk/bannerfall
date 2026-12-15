@@ -10,6 +10,7 @@ func _init() -> void:
 	for action in preload("res://world.gd").BINDINGS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
+	check_turn()
 	check_training()
 	check_rolls()
 	for job in Member.SWORD_JOBS:
@@ -145,3 +146,17 @@ func check_arcs(job: String) -> void:
 			assert((high*Dual.ART.tip).y < (contact*Dual.ART.tip).y)
 			assert((low*Dual.ART.tip).y < 24)
 			assert(high.x.cross(contact.x) > 0 and contact.x.cross(low.x) > 0)
+
+func check_turn() -> void:
+	const Dual = preload("res://dual_motion.gd")
+	assert(Dual.altitude(-0.38) == 0 and Dual.altitude(-0.15) == 31)
+	assert(Dual.altitude(0.0) == 0 and Dual.altitude(0.12) == 0)
+	for dir: Vector2i in Battle.DIRECTIONS:
+		var seen := {}
+		for tick in 24:
+			var heading := Dual.turn(dir,-0.30+tick/100.0)
+			assert(heading in Battle.DIRECTIONS)
+			seen[heading] = true
+		assert(seen.size() == 4)
+		assert(Dual.turn(dir,-Dual.half_sweep("Kensei")) == dir)
+		assert(Dual.turn(dir,0.0) == dir)

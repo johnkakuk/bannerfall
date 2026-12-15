@@ -183,6 +183,18 @@ func kneel(w: Node2D, f: Battle.Fighter, feet: Vector2, rising: bool) -> void:
 		Hip.draw(w,Hip.mount(feet+Vector2.DOWN*5,3 if f.enemy else 1))
 	w.draw_set_transform(Vector2.ZERO)
 
+func standard(w: Node2D, p: Vector2, jump: float, enemy: bool) -> void:
+	# A compact house standard keeps the two lines legible in a crowd.
+	var flag := p.round() + Vector2(14 if enemy else -14,-42-jump)
+	w.draw_rect(Rect2(flag.x-1,flag.y,2,33),w.INK)
+	w.draw_rect(Rect2(flag.x-5,flag.y,11,19),w.INK)
+	w.draw_rect(Rect2(flag.x-4,flag.y+1,9,17),Color("ae3428") if enemy else Color("245e93"))
+	if enemy:
+		w.draw_circle(flag+Vector2(0,6),3,w.PAPER)
+	else:
+		w.draw_line(flag+Vector2(-4,5),flag+Vector2(5,5),w.PAPER,2)
+		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
+
 func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var active: bool = f == b.game.active and b.mode not in ["Formation","Orient","Outcome"]
 	var orienting: bool = b.mode == "Orient" and f == b.formation_pick
@@ -215,7 +227,8 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 			var reach := 17.0 if melee else 5.0
 			if b.attack_style == Motion.Style.DUAL:
 				var phase: float = b.pose_time()-Motion.contact(b.attack_style)
-				p += axis * reach*(smoothstep(-0.16,0.0,phase)-smoothstep(b.second_delay+0.08,b.second_delay+0.48,phase))
+				var launch := -0.30 if f.member.job == "Kensei" else -0.16
+				p += axis * reach*(smoothstep(launch,0.0,phase)-smoothstep(b.second_delay+0.08,b.second_delay+0.48,phase))
 			elif b.attack_style in [Motion.Style.SAMURAI,Motion.Style.KENSEI]:
 				var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
 				p += axis * Signature.step(b.attack_style,time,reach)
@@ -276,16 +289,9 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 			Hip.draw(w,Hip.mount(p-Vector2.DOWN*roundf(leap),1))
 		return
 	sprite.facing = 1+2*Battle.DIRECTIONS.find(dir)
-	# A compact house standard keeps the two lines legible in a crowd.
-	var flag := p.round() + Vector2(14 if f.enemy else -14,-42-jump)
-	w.draw_rect(Rect2(flag.x-1,flag.y,2,33),w.INK)
-	w.draw_rect(Rect2(flag.x-5,flag.y,11,19),w.INK)
-	w.draw_rect(Rect2(flag.x-4,flag.y+1,9,17),Color("ae3428") if f.enemy else Color("245e93"))
-	if f.enemy:
-		w.draw_circle(flag+Vector2(0,6),3,w.PAPER)
-	else:
-		w.draw_line(flag+Vector2(-4,5),flag+Vector2(5,5),w.PAPER,2)
-		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
+	# Keep the standard from intersecting the turning silhouette.
+	if not (active and b.mode == "Strike" and b.attack_style == Motion.Style.DUAL and f.member.job == "Kensei"):
+		standard(w,p,jump,f.enemy)
 	var attacking: bool = b.mode in ["Strike","Impact"]
 	var posed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
 	var recovery := Motion.recovery(b.attack_style)
@@ -336,26 +342,37 @@ func attack_transform(feet: Vector2, dir: Vector2i) -> Transform2D:
 
 func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir: Vector2i) -> void:
 	var hero: bool = f.member == w.house.roster[0]
-	var rear := dir.x+dir.y < 0
+	var sky: bool = b.attack_style == Motion.Style.DUAL and f.member.job == "Kensei"
+	var phase: float = b.pose_time()-Motion.contact(Motion.Style.DUAL) if sky else 0.0
+	var lift := Dual.altitude(phase) if sky else 0.0
+	var heading := Dual.turn(dir,phase) if sky else dir
+	var rear := heading.x+heading.y < 0
+	var step := 0 if lift > 10 else 1
 	var frame: Texture2D
 	var stance: Texture2D
 	if hero:
 		var row := 3 if rear else 1
 		frame = sprite.frames[row*sprite.COLUMN_X.size()]
-		stance = sprite.march[row][1]
+		stance = sprite.march[row][step]
 	else:
 		frame = w.portraits.pose(f.member.job,f.enemy,rear)
-		stance = w.portraits.march[f.member.job][int(f.enemy)*2+int(rear)][1]
+		stance = w.portraits.march[f.member.job][int(f.enemy)*2+int(rear)][step]
 	w.draw_set_transform(feet,0,Vector2(1,0.34))
-	w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
-	var base := attack_transform(feet,dir)
+	w.draw_circle(Vector2.ZERO,14-maxf(0,lift)*0.14,Color("211c2a77"))
+	var base := attack_transform(feet-Vector2.DOWN*lift,heading)
 	var target := project(b.cursor)+offset-Vector2(0,19)
 	var aim := (base.affine_inverse()*target).normalized()
 	var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
 	var cloth := Color("ff7461") if f.enemy else Color.WHITE
 	if b.attack_style == Motion.Style.DUAL:
 		var delay: float = Dual.interval(f.member.job) if b.mode == "Strike" and b.game.paired(b.skill) else b.second_delay
-		Dual.attack(w,base,frame,stance,aim,b.pose_time(),cloth,rear,sword_art,sprite.facing,f.member.job,delay)
+		if sky:
+			Dual.landing(w,feet,phase)
+			Dual.orbit(w,base.origin,phase,false)
+		var facing := 1+2*Battle.DIRECTIONS.find(heading)
+		Dual.attack(w,base,frame,stance,aim,b.pose_time(),cloth,rear,sword_art,facing,f.member.job,delay)
+		if sky:
+			Dual.orbit(w,base.origin,phase,true)
 	elif b.attack_style == Motion.Style.SWORD:
 		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art,sprite.facing if Hip.carries(f.member.job) else -1)
 	elif b.attack_style == Motion.Style.SAMURAI:
@@ -434,8 +451,9 @@ func effects(w: Node2D, b: RefCounted) -> void:
 	if b.second_delay > 0:
 		var old: Dictionary = b.first_result
 		if not old.is_empty():
-			combat_text.result(w,p-Vector2(49,0),t+b.second_delay,old.amount,old.miss,old.crit)
-		p.x += -49 if old.is_empty() else 49
+			combat_text.result(w,p,t+b.second_delay,old.amount,old.miss,old.crit,0,-1)
+		combat_text.result(w,p,t,b.game.impact_amount,b.game.missed,b.game.critical,0,-1 if old.is_empty() else 1)
+		return
 	combat_text.draw(w,p,t,b.game)
 
 func foot_depth(b: RefCounted, f: Battle.Fighter) -> float:
