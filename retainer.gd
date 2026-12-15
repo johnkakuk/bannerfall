@@ -77,7 +77,7 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	var travel := distance if combat else cycle(elapsed,distance>0)
 	var row: int = ROWS[facing]
 	var pose := Gait.pose(travel,attacking)
-	var lift := 1 if pose == 0 and travel > 0 and not attacking else 0
+	var lift := Gait.torso_lift(travel,attacking)
 	canvas.draw_set_transform(feet, 0, Vector2(1, 0.32))
 	canvas.draw_circle(Vector2.ZERO, 13, Color("211c2a66"))
 	# The straight-on views can alternate the lead without shifting the silhouette.
@@ -86,7 +86,7 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 		pose = 3
 		flip = true
 	var stride := 0.0 if attacking else travel
-	var waist := Hip.waist(feet-Vector2.DOWN*jump,stride)
+	var waist := feet-Vector2.DOWN*(jump+lift)
 	var belt := Hip.mount(waist,facing,stride,distance > 0)
 	if Hip.carries(job) and Hip.behind(facing):
 		Hip.draw(canvas,belt)

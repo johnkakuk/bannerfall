@@ -283,7 +283,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var hip: bool = Hip.carries(f.member.job) and not (animating and b.attack_style == Motion.Style.KENSEI)
 	var drawn: bool = animating and Motion.is_sword(b.attack_style)
 	var stride: float = sprite.distance if marching else 0.0
-	var belt := Hip.waist(p-Vector2.DOWN*jump,stride)
+	var belt := p-Vector2.DOWN*(jump+sprite.Gait.torso_lift(stride,attacking))
 	var mount_at := Hip.mount(belt,sprite.facing,stride,walking)
 	var resting: bool = not animating and not reacting and not walking
 	if hip and (Hip.behind(sprite.facing) or drawn):

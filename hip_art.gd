@@ -16,10 +16,6 @@ static func carries(job: String) -> bool:
 static func behind(facing: int) -> bool:
 	return facing in [0,5,6,7]
 
-# Two vertical beats per stride, shared by the sash and everything attached.
-static func waist(feet: Vector2, travel: float) -> Vector2:
-	return feet + Vector2.DOWN*roundf(sin(2.0*TAU*travel/44.0))
-
 # Pivot at the sash. The extrema trail the two contact poses slightly.
 # Quantize the angle to avoid subpixel shimmer on the pixel-art trim.
 static func mount(feet: Vector2, facing: int, travel := 0.0, walking := false) -> Transform2D:
