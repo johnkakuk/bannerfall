@@ -163,6 +163,10 @@ Battle.resolve makes one 10% roll per landed damaging action, including techniqu
 
 The current job selects the animation for basic sword attacks and sword techniques. Samurai and Kensei also use their signature animation for Resolve. Cross-job bow, healing and unarmed skills keep their own animations. Ren retains his protagonist sprite across jobs.
 
-Samurai has a high hold, a gold crescent and a low finish with contact at 0.72 seconds. Kensei has a silver flash at 0.50 seconds and a 1.26 second recovery that keeps the sheathing motion visible on enemy turns too. Both share sword_art. signature_motion.gd draws the lacquered sheath and clips the visible sprite at its opening. The default guard ends six pixels beyond the grip. The frames use original game art. The reference video is not part of the project.
+Samurai has a high hold, a gold crescent and a low finish with contact at 0.72 seconds. Kensei has a silver flash at 0.50 seconds and a 1.64 second recovery that keeps the sheathing motion visible on enemy turns too. Both share sword_art. signature_motion.gd animates the hand overlap and tip alignment from 1.16 to 1.55 seconds, followed by the sliding crop through 1.98 seconds. The hip art shows the first 18 pixels of katana.png at rest. The frames use original game art. The reference video is not part of the project.
 
 The play test checks all four facing transforms, job selection, scabbard alignment, audio events, HP before and after contact, and recovery for both factions. The opening roster, job prerequisites and damage rules are unchanged.
+
+### Hip sprites
+
+hip_art.gd attaches the sheathed sword to the left hip for Ashigaru, Samurai and Kensei. Use the eight-way facing index from retainer.gd independently of gait flips. Rear views draw the accessory behind the torso. Front views draw it over the belt. The straight-on map views shorten the projected sprite. The drawing follows the character through deployment, map travel, combat, stagger, KO and celebration. During sword actions the sheath stays visible and only the moving sword supplies the hilt. The Kensei pose owns both layers throughout the draw and return. The play test covers job selection, facing, guide alignment and recovery.

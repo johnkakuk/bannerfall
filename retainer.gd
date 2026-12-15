@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Hip = preload("res://hip_art.gd")
 const Gait = preload("res://gait.gd")
 const SHEET = preload("res://art/retainer.png")
 const HALF_SHEET = preload("res://art/battle/retainer_half.png")
@@ -72,7 +73,7 @@ func walk(tangent: Vector2, pixels: float) -> void:
 		facing = posmod(roundi(tangent.angle() / (PI / 4)), 8)
 	distance += pixels
 
-func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, attacking := false) -> void:
+func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, jump := 0.0, combat := false, attacking := false, job := "") -> void:
 	var travel := distance if combat else cycle(elapsed,distance>0)
 	var row: int = ROWS[facing]
 	var pose := Gait.pose(travel,attacking)
@@ -84,11 +85,16 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	if facing in [2,6] and pose == 4:
 		pose = 3
 		flip = true
+	var belt := Hip.mount(feet-Vector2.DOWN*(jump+lift),facing)
+	if Hip.carries(job) and Hip.behind(facing):
+		Hip.draw(canvas,belt)
 	canvas.draw_set_transform(feet, 0, Vector2(-1 if flip else 1, 1))
 	if pose >= 3 and march.has(row):
 		canvas.draw_texture(march[row][pose-3],Vector2(-24,-44-jump),tint)
-		return
-	var foot_y := baseline(row,pose)
-	var frame := frames[row * COLUMN_X.size() + pose]
-	var origin := Vector2(-18,(3 if combat else 4)-foot_y-lift-jump)
-	canvas.draw_texture(frame,origin,tint)
+	else:
+		var foot_y := baseline(row,pose)
+		var frame := frames[row * COLUMN_X.size() + pose]
+		var origin := Vector2(-18,(3 if combat else 4)-foot_y-lift-jump)
+		canvas.draw_texture(frame,origin,tint)
+	if Hip.carries(job) and not Hip.behind(facing):
+		Hip.draw(canvas,belt)

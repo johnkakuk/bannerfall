@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Hip = preload("res://hip_art.gd")
 const House = preload("res://house.gd")
 var team: Array = []
 var index := 0
@@ -53,6 +54,9 @@ func draw(w: Node2D) -> void:
 		var icon: Texture2D = w.retainer.frames[0] if u == house.roster[0] else w.portraits.pose(u.job)
 		var width := roundi(23.0*icon.get_width()/icon.get_height())
 		w.draw_texture_rect(icon,Rect2(237-width/2,y-18,width,23),false)
+		if Hip.carries(u.job):
+			var miniature := Transform2D(0,Vector2(236,y+4)).scaled_local(Vector2(0.48,0.48))
+			Hip.draw(w,miniature*Hip.mount(Vector2.ZERO,2 if u == house.roster[0] else 3))
 		w.text_at(249,y,79,u.title)
 		w.text_at(329,y,110,u.job,12)
 		w.text_at(439,y,54,"Lv %d" % u.level,12)

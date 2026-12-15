@@ -6,6 +6,7 @@ const OUTCOME_DURATION := Outcome.DURATION
 var outcome := Outcome.new()
 var combat_text := preload("res://combat_text.gd").new()
 const Reactions = preload("res://reactions.gd")
+const Hip = preload("res://hip_art.gd")
 const Signature = preload("res://signature_motion.gd")
 const Motion = preload("res://attack_motion.gd")
 var sword_art: Motion.WeaponArt = load("res://art/battle/gear/sword.tres")
@@ -150,6 +151,8 @@ func fallen(w: Node2D, f: Battle.Fighter, feet: Vector2, age: float) -> void:
 	w.draw_circle(Vector2.ZERO,18,Color("221e2070"))
 	w.draw_set_transform(feet,0,Vector2(-1 if f.enemy else 1,1))
 	w.draw_texture(pose,Vector2(-21,6-pose.get_height()-roundi(bounce)))
+	if Hip.carries(f.member.job):
+		Hip.draw(w,Transform2D(-0.10,feet.round()+Vector2(5,-5-roundi(bounce))))
 	w.draw_set_transform(Vector2.ZERO)
 	if age < 0.35:
 		for i in 7:
@@ -171,6 +174,8 @@ func kneel(w: Node2D, f: Battle.Fighter, feet: Vector2, rising: bool) -> void:
 	w.draw_circle(Vector2.ZERO,15,Color("221e2070"))
 	w.draw_set_transform(feet.round(),0,Vector2(-1 if f.enemy else 1,1))
 	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),2-frame.get_height()),Color("deffdc") if rising else Color.WHITE)
+	if Hip.carries(f.member.job):
+		Hip.draw(w,Hip.mount(feet+Vector2.DOWN*5,3 if f.enemy else 1))
 	w.draw_set_transform(Vector2.ZERO)
 
 func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
@@ -256,6 +261,8 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
 		w.draw_set_transform(Vector2.ZERO)
 		w.draw_texture(pose,p+Vector2(-floorf(pose.get_width()/2.0),-44-roundf(leap)))
+		if Hip.carries(f.member.job):
+			Hip.draw(w,Hip.mount(p-Vector2.DOWN*roundf(leap),1))
 		return
 	sprite.facing = 1+2*Battle.DIRECTIONS.find(dir)
 	# A compact house standard keeps the two lines legible in a crowd.
@@ -271,12 +278,20 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var attacking: bool = b.mode in ["Strike","Impact"]
 	var posed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
 	var recovery := Motion.recovery(b.attack_style)
-	if posed and (b.mode == "Strike" or b.timer < recovery):
+	var animating: bool = posed and (b.mode == "Strike" or b.timer < recovery)
+	var hip: bool = Hip.carries(f.member.job) and not (animating and b.attack_style == Motion.Style.KENSEI)
+	var drawn: bool = animating and Motion.is_sword(b.attack_style)
+	var mount_at := Hip.mount(p-Vector2.DOWN*jump,sprite.facing)
+	if hip and (Hip.behind(sprite.facing) or drawn):
+		Hip.draw(w,mount_at,drawn)
+	if animating:
 		attack_pose(w,b,f,p.round(),dir)
 	elif f.member == w.house.roster[0]:
 		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking)
 	else:
 		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking)
+	if hip and not Hip.behind(sprite.facing) and not drawn:
+		Hip.draw(w,mount_at)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	var hp := Reactions.display_hp(b.previous_hp,f.hp,b.timer) if reacting else float(f.hp)
@@ -318,7 +333,7 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	elif b.attack_style == Motion.Style.SAMURAI:
 		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,sword_art)
 	elif b.attack_style == Motion.Style.KENSEI:
-		Signature.kensei(w,base,frame,stance,aim,time,cloth,sword_art)
+		Signature.kensei(w,base,frame,stance,aim,time,cloth,sword_art,sprite.facing)
 	elif b.attack_style == Motion.Style.UNARMED:
 		Motion.unarmed(w,base,frame,stance,aim,time,cloth,Color.WHITE,rear,b.skill == "Shove")
 	else:
