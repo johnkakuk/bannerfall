@@ -593,7 +593,7 @@ func hud(w: Node2D,b: RefCounted) -> void:
 			if game.moved:
 				hint = "W S   Select      J   Confirm      K   Undo move"
 			else:
-				hint = "W S   Select      J   Confirm      K   Withdraw"
+				hint = "W S   Select      J   Confirm" + ("      K   Withdraw" if b.can_withdraw else "")
 		elif b.mode == "Techniques":
 			var name: String = list[b.choice]
 			banner(w,"%s    •    Range %d" % [name,game.reach(name)])

@@ -191,14 +191,19 @@ func run() -> void:
 	check_camera_return(27)
 	world.model.cursor = 4
 	press(KEY_SHIFT)
-	assert(world.rival.site >= 0)
+	assert(world.rival.parties.size() == 3)
+	world.rival.rng.seed = 14
 	world.begin_trip()
 	world._process(3.0)
 	assert(world.rival.engaged and world.model.days == 1 and world.model.remaining.is_empty())
-	world._process(0.8)
+	world._process(1.1)
+	press(KEY_K)
+	press(KEY_J)
+	assert(world.rival.engaged and world.deployment == null)
 	await process_frame
 	world.house.injured[world.house.roster[0]] = 1
-	press(KEY_J)
+	world._process(world.rival.DURATION)
+	press(KEY_K)
 	await process_frame
 	if ResourceLoader.exists("res://audio/local/mountain.ogg"):
 		assert(world.music.stream.resource_path.ends_with("mountain.ogg"))
@@ -219,9 +224,10 @@ func run() -> void:
 	await process_frame
 	press(KEY_K)
 	press(KEY_K)
-	press(KEY_J)
-	await process_frame
-	assert(world.field.game.result == "Withdrawn")
+	assert(world.field.mode == "Command" and world.field.game.result == "")
+	world.field.game.finish("Defeat")
+	world.field.show_results()
+	world.field.update(1.2)
 	press(KEY_J)
 	assert(world.field == null)
 	assert(not world.rival.engaged)

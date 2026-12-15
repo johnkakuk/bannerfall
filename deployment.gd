@@ -92,4 +92,6 @@ func draw(w: Node2D) -> void:
 		w.text_at(217,272,377,"Q / E     " + mode,13,w.GOLD)
 	w.draw_line(Vector2(48,295),Vector2(592,295),Color("ba9458"))
 	var hint := "Return   Formation" if not team.is_empty() else "Choose a unit"
-	w.text_at(28,322,584,"W S   Browse      J   Toggle      %s      K   Back" % hint,12)
+	if setup != Battle.Setup.NORMAL:
+		hint += "      K   Back"
+	w.text_at(28,322,584,"W S   Browse      J   Toggle      %s" % hint,12)

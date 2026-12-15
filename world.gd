@@ -124,6 +124,7 @@ func score(combat: bool) -> void:
 
 func start_battle(team: Array, setup := Battlefield.Battle.Setup.NORMAL) -> void:
 	field = Battlefield.new(Battlefield.Battle.new(house,team,model.days,model.current,setup))
+	field.can_withdraw = not rival.engaged
 	field.sound.connect(cue)
 	field.map_return.connect(return_from_battle)
 	field.mode = "Formation"
@@ -188,19 +189,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ledger") and not deployment.team.is_empty():
 			start_battle(deployment.team,deployment.setup)
 			cue("confirm")
-		elif event.is_action_pressed("back"):
+		elif event.is_action_pressed("back") and not rival.engaged:
 			deployment = null
 			score(false)
 		else:
 			deployment.handle(event)
 		return
 	if rival.engaged:
-		if event.is_action_pressed("accept_trip") and rival.timer >= 0.6:
-			var cap := 6 if Travel.TYPES[model.current] in ["town","plains"] else 4
-			deployment = Deployment.new(house, model.days, cap)
-			score(true)
-		elif event.is_action_pressed("back"):
-			rival.clear()
 		return
 	if roster.opened:
 		roster.handle(event)
@@ -278,7 +273,19 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	if rival.engaged:
+		var previous := rival.timer
 		rival.timer += delta
+		if previous < rival.BURST and rival.timer >= rival.BURST:
+			cue("clash")
+		if rival.timer >= rival.DURATION:
+			var cap := 6 if Travel.TYPES[model.current] in ["town","plains"] else 4
+			# A wiped house must have at least one deployable retainer.
+			var wait_days := house.duration()
+			for member in house.roster:
+				wait_days = mini(wait_days,house.remaining(member,model.days))
+			model.days += wait_days
+			deployment = Deployment.new(house,model.days,cap)
+			score(true)
 		queue_redraw()
 		return
 	if stop_remaining > 0.0:
@@ -373,11 +380,15 @@ func _draw() -> void:
 			draw_texture(icon, p + anchor + Vector2.DOWN, Color(0.35, 0.22, 0.12, opacity))
 		draw_texture(icon, p + anchor, Color(1, 1, 1, opacity))
 		var occupied := i == model.current and model.remaining.is_empty() and departure == null
-		if field == null and kind != "blank" and (occupied or i == model.cursor):
+		if field == null and not rival.engaged and kind != "blank" and (occupied or i == model.cursor):
 			draw_rect(Rect2(p + Vector2(-34,8),Vector2(68,18)),INK)
 			text_at(p.x-34,p.y+22,68,Travel.NAMES[i],12,GOLD if model.cursor==i else PAPER)
 	var traveling := not model.remaining.is_empty()
 	var scroll := Vector2(0, roundf(scroll_y))
+	if rival.engaged:
+		draw_set_transform(Vector2.ZERO)
+		rival.draw(self,scroll)
+		return
 	retainer.draw(self, hero - scroll, elapsed, Color.WHITE, 0.0, false, false, house.roster[0])
 	if field != null:
 		draw_set_transform(Vector2.ZERO)
