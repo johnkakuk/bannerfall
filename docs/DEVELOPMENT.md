@@ -249,3 +249,9 @@ Herbalist, Physician and both Monk jobs share a packet animation for their recov
 K returns the cursor to the party. At a town press J there to shop. A/D switches Buy and Sell, W/S selects, J reviews and confirms, K cancels or leaves. In the ledger (Return), Q/E to Equipment, then use Wear to equip one accessory or remove it with None. Teaching kits and sword choices remain freely available for testing.
 
 Provisional tuning gives a new house 100 coins and awards 25 plus five per house level on victory, in addition to theft. Commerce reduces purchase prices and raises resale prices by 0.25 percentage points of base price per rank above one. Base resale is 40%. House stock includes equipped copies. Only spare copies can be sold or assigned. Run `godot --headless --script tests/shop_test.gd` for payouts, affordability, equipment effects and trading.
+
+### Pub commissions
+
+P in a town opens the Reed & Bell. A/D selects commissions, the journal or rumors. W/S browses, J reviews and confirms, K backs out. One battle commission can be held. A gold pennant marks the objective. Press J there to deploy, O for the outfitter if the site is a town. Abandon through the journal. Enemies have the posted level regardless of house level. The posted bonuses stack with ordinary victories. A loss or unrelated patrol leaves the job open. Names, payouts and requirements are provisional.
+
+Save version 3 adds board, assignment and mission battle state. Earlier slots start without a contract. Run `godot --headless --script tests/pub_test.gd` for travel, abandonment, gates, encounter isolation, fixed levels, payouts and quickloading.

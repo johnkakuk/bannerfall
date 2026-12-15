@@ -6,13 +6,14 @@ const Battle = Field.Battle
 const Rival = preload("res://rival.gd")
 const Deployment = preload("res://deployment.gd")
 const Roster = preload("res://roster.gd")
-const VERSION := 2
+const VERSION := 3
+const PUB := "opened tab row confirming"
 const SHOP := "opened selling row confirming message"
 const SLOT := "user://quicksave.bf"
 const WORLD := "ticks pending_seconds impact progress stop_remaining hero caret scroll_y target_y"
 const MEMBER := "title job level experience strength agility dexterity intelligence mastered equipment progress secondary passive main_sword off_sword accessory"
 const UNIT := "enemy pos hp ready robbed facing"
-const GAME := "day region origin result impact_amount impact_loot missed critical acted move_committed turns house_xp house_points coins previous moved"
+const GAME := "commission day region origin result impact_amount impact_loot missed critical acted move_committed turns house_xp house_points coins previous moved"
 const SCREEN := "attack_style can_withdraw mode cursor choice skill target_facing reviving previous_hp timer announcement route before_move pending_facing repeat_key repeat_delay feedback leveled first_result second_delay cells"
 const CAMERA := "framing focus offset"
 const PARTY := "site goal feet heading expires_on presence"
@@ -85,9 +86,9 @@ static func snapshot(w: Node) -> Dictionary:
 	var h: House = w.house
 	var r: Rival = w.rival
 	var data := {
-		"version":VERSION, "shop":take(w.shop,SHOP), "world":take(w,WORLD), "travel":take(w.model,"current cursor days remaining"),
+		"version":VERSION, "pub":take(w.pub,PUB), "shop":take(w.shop,SHOP), "world":take(w,WORLD), "travel":take(w.model,"current cursor days remaining"),
 		"avatar":take(w.retainer,"distance facing"), "menu":take(w.roster,"opened tab index row"),
-		"house":take(h,"events ranks level experience points funds stock"), "members":[],
+		"house":take(h,"events ranks level experience points funds stock contract"), "members":[],
 		"candidate":take(h.candidate,MEMBER) if h.candidate else null,
 		"rng":h.rng.state, "patrol_rng":r.rng.state, "rival":take(r,"timer origin hero_side"),
 		"parties":[], "leaving":[], "opponent":r.parties.find(r.opponent),
@@ -105,7 +106,7 @@ static func snapshot(w: Node) -> Dictionary:
 		data.departure = take(w.departure,"age start scroll pan_seconds")
 	if w.deployment:
 		var d: Deployment = w.deployment
-		data.deployment = take(d,"day limit index setup")
+		data.deployment = take(d,"day limit index setup commission")
 		data.deployment.team = []
 		for u in d.team:
 			data.deployment.team.append(h.roster.find(u))
@@ -116,7 +117,7 @@ static func snapshot(w: Node) -> Dictionary:
 static func restore(w: Node, data: Dictionary) -> void:
 	var h := House.new()
 	h.roster.clear()
-	apply(h,data.house,"events ranks level experience points funds stock")
+	apply(h,data.house,"events ranks level experience points funds stock contract")
 	for row in data.members:
 		var u := member(row,h)
 		h.roster.append(u)
@@ -141,6 +142,7 @@ static func restore(w: Node, data: Dictionary) -> void:
 		var d: Dictionary = data.deployment
 		deployment = Deployment.new(h,d.day,d.limit,d.setup)
 		deployment.index = d.index
+		deployment.commission = d.commission
 		deployment.team.clear()
 		for index in d.team:
 			deployment.team.append(h.roster[index])
@@ -160,6 +162,7 @@ static func restore(w: Node, data: Dictionary) -> void:
 	if data.has("departure"):
 		w.departure = w.Departure.new()
 		apply(w.departure,data.departure,"age start scroll pan_seconds")
+	apply(w.pub,data.pub,PUB)
 	apply(w.shop,data.shop,SHOP)
 	apply(w,data.world,WORLD)
 	apply(w.model,data.travel,"current cursor days remaining")
@@ -211,6 +214,14 @@ static func load_slot(w: Node, path := SLOT) -> String:
 			for row in data.field.units:
 				if row.enemy:
 					row.member.accessory = ""
+		data.version = 2
+	if data is Dictionary and data.get("version") == 2:
+		data.house.contract = ""
+		data.pub = take(preload("res://pub.gd").new(),PUB)
+		if data.has("deployment"):
+			data.deployment.commission = ""
+		if data.has("field"):
+			data.field.game.commission = ""
 		data.version = VERSION
 	if not data is Dictionary or data.get("version") != VERSION:
 		return "Incompatible save"

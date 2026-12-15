@@ -5,6 +5,7 @@ const House = preload("res://house.gd")
 var team: Array = []
 var candidates: Array[House.Member]
 var index := 0
+var commission := ""
 var limit: int
 var house: House
 var day: int
@@ -51,7 +52,7 @@ func handle(event: InputEvent) -> void:
 func draw(w: Node2D) -> void:
 	var selected := candidates[index]
 	w.panel(Rect2(28,18,584,324))
-	w.text_at(50,50,194,"Choose retainers",18,w.GOLD)
+	w.text_at(50,50,194,commission if commission != "" else "Choose retainers",18,w.GOLD)
 	w.text_at(406,49,181,"%d / %d deployed" % [team.size(),limit],14,w.GOLD)
 	w.draw_line(Vector2(48,61),Vector2(592,61),Color("ba9458"))
 	w.portraits.draw_face(w,selected,Vector2(54,78),128,false,house.remaining(selected,day)>0)
