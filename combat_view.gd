@@ -6,6 +6,7 @@ const OUTCOME_DURATION := Outcome.DURATION
 var outcome := Outcome.new()
 var combat_text := preload("res://combat_text.gd").new()
 const Reactions = preload("res://reactions.gd")
+const Signature = preload("res://signature_motion.gd")
 const Motion = preload("res://attack_motion.gd")
 var sword_art: Motion.WeaponArt = load("res://art/battle/gear/sword.tres")
 var bow_art: Motion.WeaponArt = load("res://art/battle/gear/bow.tres")
@@ -201,7 +202,10 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		if active and not heal and b.attack_style != Motion.Style.BOW:
 			var melee: bool = b.game.distance(f.pos,b.cursor) == 1
 			var reach := 17.0 if melee else 5.0
-			if b.mode == "Strike":
+			if b.attack_style in [Motion.Style.SAMURAI,Motion.Style.KENSEI]:
+				var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
+				p += axis * Signature.step(b.attack_style,time,reach)
+			elif b.mode == "Strike":
 				var load := smoothstep(0.0,0.22,b.timer)
 				var lunge := smoothstep(0.32 if b.attack_style == Motion.Style.SWORD else 0.22,Motion.contact(b.attack_style),b.timer)
 				p += axis * (-6*load+(reach+6)*lunge)
@@ -266,7 +270,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_line(flag+Vector2(-4,9),flag+Vector2(5,9),w.PAPER,2)
 	var attacking: bool = b.mode in ["Strike","Impact"]
 	var posed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
-	var recovery := Motion.CUT_RECOVERY if b.attack_style == Motion.Style.SWORD else 0.18
+	var recovery := Motion.recovery(b.attack_style)
 	if posed and (b.mode == "Strike" or b.timer < recovery):
 		attack_pose(w,b,f,p.round(),dir)
 	elif f.member == w.house.roster[0]:
@@ -311,6 +315,10 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	var cloth := Color("ff7461") if f.enemy else Color.WHITE
 	if b.attack_style == Motion.Style.SWORD:
 		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art)
+	elif b.attack_style == Motion.Style.SAMURAI:
+		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,sword_art)
+	elif b.attack_style == Motion.Style.KENSEI:
+		Signature.kensei(w,base,frame,stance,aim,time,cloth,sword_art)
 	elif b.attack_style == Motion.Style.UNARMED:
 		Motion.unarmed(w,base,frame,stance,aim,time,cloth,Color.WHITE,rear,b.skill == "Shove")
 	else:

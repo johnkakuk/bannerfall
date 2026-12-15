@@ -123,7 +123,7 @@ The recap uses actual action EXP, AP applied to the equipped technique up to mas
 
 The original pixel sprites in art/battle/gear use native gameplay pixels. Duplicate sword.tres or bow.tres, change the sprite and set its grip point in pixels from the top left. For swords, set second_grip and tip. The default katana.png has two hand anchors seven pixels apart. Bow resources use the two string anchors instead. Assign the resource to the combat view's sword_art or bow_art. Both factions use the same art and pose timings. The equipped teaching item still controls skills independently.
 
-Both hands follow the same sword transform through the lift, diagonal cut and low follow-through. The 175 ms sweep uses a continuous cosine curve aligned with contact at 0.57 seconds. The tip trail samples earlier poses. Recovery lasts 0.49 seconds. Twin strike, Cleave and Moonfall retain a preliminary swing and a single damage roll. The animator draws the supporting arm, body, weapon and gripping fingers in depth order. The full pose mirrors at the unit's chest. Both parts of the arrow animation share this transform even on shots projected vertically up or down. The play test checks the anchor position across all facings and the arrow release point.
+Both hands follow the same sword transform through the lift, diagonal cut and low follow-through. The 175 ms sweep uses a continuous cosine curve aligned with contact at 0.57 seconds. The tip trail samples earlier poses. Recovery lasts 0.49 seconds. With the standard animation, Twin strike, Cleave and Moonfall retain a preliminary swing and a single damage roll. The animator draws the supporting arm, body, weapon and gripping fingers in depth order. The full pose mirrors at the unit's chest. Both parts of the arrow animation share this transform even on shots projected vertically up or down. The play test checks the anchor position across all facings and the arrow release point.
 
 ### Local battle audio
 
@@ -158,3 +158,11 @@ Ren uses the original retainer palette during movement, idle and attacks, like t
 ### Critical hits
 
 Battle.resolve makes one 10% roll per landed damaging action, including techniques, regardless of the number of visual strikes. The initial tuning is 1.5× normal damage rounded to the nearest integer. Healing, revival and misses skip the roll. The forecast shows normal damage and the critical chance separately. The critical burst and extra recoil accompany staggered damage digits and freestanding gold “Critical” lettering. Critical impact holds for 1.45 seconds on both sides. combat_text.gd draws an original seven-row bitmap alphabet at 2× for damage, healing, misses, criticals and coin pickups. The game supplies signed amounts and loot separately. Menus, forecasts and other UI keep their existing typography. tests/battle_test.gd compares seeded rolls, damage and RNG state for 500 enemy actions. tests/play_test.gd exercises a player critical KO.
+
+### Samurai and Kensei attacks
+
+The current job selects the animation for basic sword attacks and sword techniques. Samurai and Kensei also use their signature animation for Resolve. Cross-job bow, healing and unarmed skills keep their own animations. Ren retains his protagonist sprite across jobs.
+
+Samurai has a high hold, a gold crescent and a low finish with contact at 0.72 seconds. Kensei has a silver flash at 0.50 seconds and a 1.26 second recovery that keeps the sheathing motion visible on enemy turns too. Both share sword_art. signature_motion.gd draws the lacquered sheath and clips the visible sprite at its opening. The default guard ends six pixels beyond the grip. The frames use original game art. The reference video is not part of the project.
+
+The play test checks all four facing transforms, job selection, scabbard alignment, audio events, HP before and after contact, and recovery for both factions. The opening roster, job prerequisites and damage rules are unchanged.
