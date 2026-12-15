@@ -313,7 +313,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	var pinned: bool = hip and not animating and not reacting
 	var hero: bool = f.member == w.house.roster[0]
 	if hip and (Hip.behind(sprite.facing) or drawn):
-		Hip.draw(w,mount_at,f.member.sword_art(),drawn)
+		Hip.draw(w,mount_at,f.member.sword_art(),drawn,sprite.facing)
 		if pinned:
 			Hip.resting_hand(w,mount_at,sprite.facing,f.enemy,hero,f.member.job)
 	if animating:

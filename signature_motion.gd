@@ -114,7 +114,7 @@ static func kensei(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textu
 	var behind := Hip.behind(facing)
 	if behind:
 		if time < 0.32 or time >= CLOSED:
-			Hip.draw(w,sheath,art)
+			Hip.draw(w,sheath,art,false,facing)
 			Motion.arm(w,base,lean+Vector2(4,-2),hand,cloth)
 			Motion.stamp(w,base,Motion.HAND,hand,0,cloth.glove)
 			Motion.body(w,base,frame,stance,lean,Color.WHITE,belt_facing)

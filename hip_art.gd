@@ -64,9 +64,11 @@ static func scabbard(w: Node2D, mount_at: Transform2D, art: Art) -> void:
 	w.draw_texture(art.sheath,-art.sheath_origin)
 	w.draw_set_transform(Vector2.ZERO)
 
-static func draw(w: Node2D, mount_at: Transform2D, art: Art, drawn := false) -> void:
+static func draw(w: Node2D, mount_at: Transform2D, art: Art, drawn := false, facing := -1) -> void:
 	scabbard(w,mount_at,art)
-	if not drawn:
+	# Away-right, the handle points into depth behind the torso. A full
+	# side projection leaks past the moving sleeve on the opposite side.
+	if not drawn and facing != 7:
 		w.draw_set_transform_matrix(mount_at.scaled_local(Vector2.ONE*art.carry_scale)*Transform2D(PI,art.collar))
 		var hilt := Rect2(0,0,art.collar.x+1,art.sprite.get_height())
 		w.draw_texture_rect_region(art.sprite,hilt,hilt)
@@ -78,6 +80,17 @@ static func sash(w: Node2D, feet: Vector2, facing: int, job := "") -> void:
 	if painted_belt(job):
 		return
 	var side := -1 if behind(facing) else 1
+	if facing == 7:
+		# Only the back panel is visible between the sleeves. The knot
+		# belongs on the far hip, beneath the resting hand.
+		w.draw_set_transform(feet.round()+Vector2(0,-16),0)
+		w.draw_rect(Rect2(-5,-2,9,4),INK)
+		w.draw_rect(Rect2(-5,-1,9,2),Color("873e28"))
+		w.draw_rect(Rect2(-4,-1,7,1),Color("ca8a48"))
+		for x in [-4,-1,2]:
+			w.draw_rect(Rect2(x,0,1,1),Color("a96536"))
+		w.draw_set_transform(Vector2.ZERO)
+		return
 	var half := 5 if facing in [0,4] else 7
 	w.draw_set_transform(feet.round()+Vector2(0,-16),0,Vector2(side,1))
 	w.draw_rect(Rect2(-half,-2,half*2,4),INK)

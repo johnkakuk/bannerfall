@@ -119,12 +119,12 @@ func draw(w: Node2D, scroll: Vector2) -> void:
 		var waist := p-Vector2.DOWN*Retainer.Gait.torso_lift(stride,false)
 		var mount := Hip.mount(waist,facing,stride,party.site != party.goal)
 		if Hip.behind(facing):
-			Hip.draw(w,mount,KATANA)
+			Hip.draw(w,mount,KATANA,false,facing)
 			Hip.resting_hand(w,mount,facing,true)
 		w.portraits.draw(w,"Ashigaru",true,p,party.heading,stride,0,false,facing)
 		Hip.sash(w,waist,facing)
 		if not Hip.behind(facing):
-			Hip.draw(w,mount,KATANA)
+			Hip.draw(w,mount,KATANA,false,facing)
 			Hip.resting_hand(w,mount,facing,true)
 		w.draw_set_transform(Vector2.ZERO)
 	if engaged:
