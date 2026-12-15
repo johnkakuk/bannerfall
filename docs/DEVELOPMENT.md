@@ -140,3 +140,5 @@ Optional 44.1 kHz mono WAVs in audio/local/ come from Epidemic Sound. Each has i
 | step_a and step_b | [Boots Dirt Walk Close](https://www.epidemicsound.com/sound-effects/tracks/a7b66c66-0da4-46a0-aec6-f6d1d6f61119/) | 8.51 and 10.38, 0.29 each |
 | remedy | [Koshi Aria Chime](https://www.epidemicsound.com/sound-effects/tracks/6a5c41f3-172c-4ab6-ae91-67d836bd153c/) | 0.31, 1.50 |
 | victory | [Taikos Hit Multiple](https://www.epidemicsound.com/sound-effects/tracks/9c737362-ac9e-4dde-ac44-8fa0a65cfefc/) | 0.06, 1.92 |
+
+The transparent art/battle/victory.png title is a 3:1 emblem. victory.gd samples it at 306×102, reveals the brushstroke from left to right and leaves the lower board visible during the cheers. Battle input and presentation use the same duration constant.
