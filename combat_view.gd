@@ -4,6 +4,7 @@ const Battle = preload("res://battle.gd")
 const Outcome = preload("res://outcome.gd")
 const OUTCOME_DURATION := Outcome.DURATION
 var outcome := Outcome.new()
+var combat_text := preload("res://combat_text.gd").new()
 const Reactions = preload("res://reactions.gd")
 const Motion = preload("res://attack_motion.gd")
 var sword_art: Motion.WeaponArt = load("res://art/battle/gear/sword.tres")
@@ -372,23 +373,7 @@ func effects(w: Node2D, b: RefCounted) -> void:
 		Reactions.sparks(w,p,t,axis,b.game.critical or b.skill in ["Shove","Heavy blow","Mountain fist","Palm strike"])
 	if b.leveled:
 		Reactions.level_up(w,source,t-0.46)
-	# Stagger the readout so the result settles after the reaction.
-	if b.game.critical:
-		Reactions.critical_bubble(w,p,t,axis)
-	var ink := Color("91ffad") if heal else (GOLD if b.game.critical else Color.WHITE)
-	var label: String = b.game.message
-	var width := ThemeDB.fallback_font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
-	var x := clampf(p.x-width/2,5,635-width)
-	for i in label.length():
-		var tick := t-0.09-i*0.035
-		if tick < 0:
-			break
-		var y := maxf(66,p.y-34)-11*sin(PI*minf(1,tick/0.32))
-		var span := ThemeDB.fallback_font.get_string_size(label[i],HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
-		for delta in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN*2]:
-			w.text_at(x+delta.x,y+delta.y,span,label[i],17,w.INK)
-		w.text_at(x,y,span,label[i],17,ink)
-		x += span
+	combat_text.draw(w,p,t,b.game)
 
 func foot_depth(b: RefCounted, f: Battle.Fighter) -> float:
 	if b.mode == "Walking" and f == b.game.active:

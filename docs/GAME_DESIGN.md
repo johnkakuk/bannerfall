@@ -153,7 +153,7 @@ Both sides may move through friendly units and any KO unit. Standing opponents b
 
 ## Critical hits
 
-Each successful damaging action on either side has a 10% chance to score a critical hit. A critical has a distinct animation and text bubble.
+Each successful damaging action on either side has a 10% chance to score a critical hit. Critical hits display a distinct impact and floating gold lettering below the damage digits. Combat indicators use stylized pixel lettering without a speech bubble.
 
 ## Presentation and controls
 
