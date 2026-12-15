@@ -304,9 +304,10 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	if animating:
 		attack_pose(w,b,f,p.round(),dir)
 	elif hero:
-		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking,"",false,pinned)
+		sprite.draw(w,p.round(),w.elapsed,Color.WHITE,jump,true,attacking,"",f.member.dual(),pinned)
 	else:
-		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking,sprite.facing if pinned else -1)
+		var arms := Hip.BOTH_ARMS if f.member.dual() else (sprite.facing if pinned else -1)
+		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking,arms)
 	if f.member.dual() and not animating:
 		Hip.sash(w,belt,sprite.facing)
 		Dual.rest(w,belt,sprite.facing,stride,f.enemy)

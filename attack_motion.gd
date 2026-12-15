@@ -78,19 +78,24 @@ static func arm(w: Node2D, base: Transform2D, shoulder: Vector2, hand: Vector2, 
 	stamp(w,base,SLEEVE,elbow,0,cloth)
 	stamp(w,base,BRACER,hand-axis*4,(hand-elbow).angle(),cloth)
 
-static func body(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, shift: Vector2, tint: Color, belt_facing := -1) -> void:
+static func body(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, shift: Vector2, tint: Color, belt_facing := -1, dual := false) -> void:
 	# The middle strip excludes the hanging sleeves of the walking sprite.
 	# The legs stay planted as the shoulders turn into the strike.
 	w.draw_set_transform_matrix(base)
 	var width := frame.get_width()
 	var mid := floori(width*0.5)
 	var top := frame.get_height()-46
-	var half := 7
-	if stance == frame:
+	var half := 6 if dual else 7
+	if dual:
+		# The upper rows of the stance include the original painted fists.
+		w.draw_texture_rect_region(stance,Rect2(-9,6,18,6),Rect2(15,33,18,3),tint)
+		w.draw_texture_rect_region(stance,Rect2(-24,12,48,14),Rect2(0,33,48,14),tint)
+	elif stance == frame:
 		w.draw_texture_rect_region(frame,Rect2(-mid,7,width,16),Rect2(0,top+30,width,16),tint)
 	else:
 		w.draw_texture_rect_region(stance,Rect2(-24,6,48,20),Rect2(0,27,48,20),tint)
-	w.draw_texture_rect_region(frame,Rect2(-half+shift.x,-6+shift.y,half*2,15),Rect2(mid-half,top+17,half*2,15),tint)
+	var torso := Vector2(half*2,12 if dual else 15)
+	w.draw_texture_rect_region(frame,Rect2(Vector2(-half,-6)+shift,torso),Rect2(Vector2(mid-half,top+17),torso),tint)
 	w.draw_texture_rect_region(frame,Rect2(-mid+shift.x,-23+shift.y,width,19),Rect2(0,top,width,19),tint)
 	if belt_facing >= 0:
 		Hip.sash(w,base*Vector2(shift.x*0.5,21+shift.y*0.5),belt_facing)

@@ -89,7 +89,7 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	var waist := feet-Vector2.DOWN*(jump+lift)
 	var belt := Hip.mount(waist,facing,stride,distance > 0)
 	var held := pinned or (Hip.carries(job) and not dual and not attacking)
-	var pinned_facing := facing if held else -1
+	var pinned_facing := Hip.BOTH_ARMS if dual else (facing if held else -1)
 	var waist_y := -16.0-jump-lift
 	if not dual and Hip.carries(job) and Hip.behind(facing):
 		Hip.draw(canvas,belt)
@@ -105,7 +105,7 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 		Hip.body_frame(canvas,frame,origin,tint,pinned_facing,flip,waist_y,pose == 0)
 	if Hip.carries(job):
 		Hip.sash(canvas,waist,facing)
-	if dual:
+	if dual and not combat:
 		preload("res://dual_motion.gd").rest(canvas,waist,facing,stride,false)
 	elif Hip.carries(job) and not Hip.behind(facing):
 		Hip.draw(canvas,belt)
