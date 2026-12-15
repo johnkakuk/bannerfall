@@ -20,7 +20,7 @@ func _init(owner: House, today: int, cap: int, scenario := Battle.Setup.NORMAL) 
 			team.append(u)
 
 func handle(event: InputEvent) -> void:
-	if setup != Battle.Setup.NORMAL and (event.is_action_pressed("pan_north") or event.is_action_pressed("pan_south")):
+	if setup in [Battle.Setup.QUICK_WIN,Battle.Setup.QUICK_DEFEAT] and (event.is_action_pressed("pan_north") or event.is_action_pressed("pan_south")):
 		setup = Battle.Setup.QUICK_WIN if setup == Battle.Setup.QUICK_DEFEAT else Battle.Setup.QUICK_DEFEAT
 	if event.is_action_pressed("north"):
 		index = posmod(index-1,house.roster.size())
@@ -54,7 +54,9 @@ func draw(w: Node2D) -> void:
 		var icon: Texture2D = w.retainer.frames[0] if u == house.roster[0] else w.portraits.pose(u.job)
 		var width := roundi(23.0*icon.get_width()/icon.get_height())
 		w.draw_texture_rect(icon,Rect2(237-width/2,y-18,width,23),false)
-		if Hip.carries(u.job):
+		if u.dual():
+			preload("res://dual_motion.gd").rest(w,Vector2(236,y+4),1,0,false,false,0.43)
+		elif Hip.carries(u.job):
 			var miniature := Transform2D(0,Vector2(236,y+4)).scaled_local(Vector2(0.48,0.48))
 			Hip.draw(w,miniature*Hip.mount(Vector2.ZERO,2 if u == house.roster[0] else 3))
 		w.text_at(249,y,79,u.title)
@@ -65,7 +67,9 @@ func draw(w: Node2D) -> void:
 		if days > 0:
 			status = "Out %d days" % days
 		w.text_at(493,y,98,status,12,w.GOLD if u in team else w.PAPER)
-	if setup != Battle.Setup.NORMAL:
+	if setup == Battle.Setup.DUEL:
+		w.text_at(217,272,377,"Double Sword   •   Training battle",13,w.GOLD)
+	elif setup != Battle.Setup.NORMAL:
 		var mode := "Quick defeat   •   Allies at 1 HP" if setup == Battle.Setup.QUICK_DEFEAT else "Quick win   •   Rivals at 1 HP"
 		w.text_at(217,272,377,"Q / E     " + mode,13,w.GOLD)
 	w.draw_line(Vector2(48,295),Vector2(592,295),Color("ba9458"))

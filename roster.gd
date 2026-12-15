@@ -16,8 +16,19 @@ func options() -> Array:
 	var unit := house.roster[index]
 	match tab:
 		1: return Member.PROFILES.keys()
-		2: return Member.KITS[unit.job].keys()
-		3: return ["None"] + unit.mastered.keys()
+		2:
+			var items: Array = Member.KITS[unit.job].keys()
+			if unit.job in Member.SWORD_JOBS:
+				for slot in ["Main","Off"]:
+					if slot == "Off" and not unit.dual():
+						continue
+					for sword in Member.SWORDS:
+						items.append(slot+" / "+sword)
+			return items
+		3:
+			var skills := unit.mastered.keys()
+			skills.erase(Member.DOUBLE)
+			return ["None","Passive / None",Member.DOUBLE] + skills
 		4: return House.SKILLS.keys()
 	return house.roster
 
@@ -44,8 +55,17 @@ func handle(event: InputEvent) -> void:
 		match tab:
 			0: tab = 1
 			1: unit.change_job(options()[row], house.events)
-			2: unit.equip(options()[row])
-			3: unit.select_secondary("" if row == 0 else options()[row])
+			2:
+				var item: String = options()[row]
+				if item.contains(" / "):
+					unit.equip_sword(item.get_slice(" / ",1),item.begins_with("Off"))
+				else:
+					unit.equip(item)
+			3:
+				if row in [1,2]:
+					unit.select_passive("" if row == 1 else Member.DOUBLE)
+				else:
+					unit.select_secondary("" if row == 0 else options()[row])
 			4: house.invest(options()[row])
 
 func draw(w: Node2D) -> void:
@@ -70,10 +90,14 @@ func draw(w: Node2D) -> void:
 				if label == u.job:
 					label += "  •"
 			2:
-				if label == u.equipment:
+				if label in [u.equipment,"Main / "+u.main_sword,"Off / "+u.off_sword]:
 					label += "  •"
 			3:
-				if label == u.secondary:
+				if i == 0:
+					label = "Secondary / None"
+				if i == 2 and (Member.DOUBLE not in u.mastered or u.job not in Member.SWORD_JOBS):
+					color = Color("95a398")
+				if label in [u.secondary,u.passive] or (i == 0 and u.secondary == "") or (i == 1 and u.passive == ""):
 					label += "  •"
 			4: label += "   %d" % house.ranks[label]
 		if i == active:
@@ -95,16 +119,28 @@ func draw(w: Node2D) -> void:
 			"ATK %d    DEF %d    Speed %d" % [u.attack(),u.defense(),u.speed()],
 			"Accuracy %d    Evasion %d    Move %d" % [u.accuracy(),u.evasion(),u.movement()]]
 		var item: String = list[row] if tab == 2 else u.equipment
-		var skill: String = Member.KITS[u.job][item]
+		var sword := item.get_slice(" / ",1) if item.contains(" / ") else ""
+		var skill: String = u.sword_skill(sword) if sword != "" else Member.KITS[u.job][item]
 		lines.append("%s   /   %s   %d AP" % [item,skill,u.progress.get(skill,0)])
-		lines.append("Secondary   /   " + ("None" if u.secondary == "" else u.secondary))
+		var secondary := "None" if u.secondary == "" else u.secondary
+		lines.append("Secondary  %s     •     Passive  %s" % [secondary,"None" if u.passive == "" else u.passive])
 		if tab == 1:
 			var locks := u.missing(list[row],house.events)
 			lines.append("J   Change job" if locks == "" else locks)
 		elif tab == 2:
-			lines.append("J   Equip     •     Master at 100 AP")
+			if sword != "":
+				lines.append("J   Equip     •     "+("+2 ATK on this hit" if sword == "Ember" else "+1 DEF"))
+			elif item == "Crow cloak":
+				lines.append("J   Equip    •    Double Sword   %d / %d AP" % [u.progress.get(Member.DOUBLE,0),Member.DOUBLE_COST])
+			else:
+				lines.append("J   Equip     •     Master at 100 AP")
 		elif tab == 3:
-			lines.append("J   Set secondary technique")
+			if row == 2 and Member.DOUBLE not in u.mastered:
+				lines.append("Shinobi   /   Crow cloak   •   %d / %d AP" % [u.progress.get(Member.DOUBLE,0),Member.DOUBLE_COST])
+			elif row == 2 and u.job not in Member.SWORD_JOBS:
+				lines.append("Requires Ashigaru, Samurai or Kensei")
+			else:
+				lines.append("J   Set passive" if row in [1,2] else "J   Set secondary technique")
 		else:
 			var days := house.remaining(u,w.model.days)
 			lines.append("Ready" if days == 0 else "Returns %s   /   %d days" % [w.model.calendar(days),days])

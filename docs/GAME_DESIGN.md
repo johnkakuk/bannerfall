@@ -169,3 +169,9 @@ Aim for the warmth of a handheld RPG with larger modern graphics. Target 16:9 at
 Hold Space for 4× game speed. This keyboard shortcut is separate from the handheld controls. Music and cues keep their normal pitch and tempo.
 
 John plays exclusively by keyboard. Design around the ten handheld inputs. Rebinding and controller support come later. Pressing J on a destination starts travel immediately with a rise and downward strike of the tantō. The map ignores mouse input. WASD moves a downward-pointing tantō freely. It gently attracts to nearby locations and the map scrolls vertically as it approaches the top or bottom edge. See [Development](DEVELOPMENT.md) for the implemented subset.
+
+### Double Sword
+
+Shinobi teaches a permanent passive that Ashigaru, Samurai and Kensei can equip alongside a secondary technique. Ordinary attacks resolve two full-strength hits with independent accuracy, critical rolls and feedback. There is no Speed penalty. A first-hit KO ends the action. Special techniques keep their own damage rules. Both swords teach abilities.
+
+The three jobs share a drawn pair while idle, moving and fighting. Samurai has a longer follow-through. Kensei replaces its single-sword draw and return with a fast pair, crossing silver flashes and an afterimage. Victory raises both swords.

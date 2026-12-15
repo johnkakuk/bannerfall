@@ -1,6 +1,6 @@
 extends RefCounted
 
-enum Style { OTHER, SWORD, BOW, UNARMED, SAMURAI, KENSEI }
+enum Style { OTHER, SWORD, BOW, UNARMED, SAMURAI, KENSEI, DUAL }
 const RELEASE := 0.60
 const SHOT := 0.88
 const CUT := 0.57
@@ -13,7 +13,7 @@ const HAND = preload("res://art/battle/gear/grip.png")
 const SLEEVE = preload("res://art/battle/gear/sleeve.png")
 const BRACER = preload("res://art/battle/gear/bracer.png")
 
-static func style(job: String, skill: String) -> Style:
+static func style(job: String, skill: String, paired := false) -> Style:
 	if skill in ["Long shot","Sure shot","Far sight","Pierce"]:
 		return Style.BOW
 	if skill == "Attack" and job in ["Archer","Sniper"]:
@@ -21,6 +21,8 @@ static func style(job: String, skill: String) -> Style:
 	var basic := skill == "Attack" and job in ["Ashigaru","Scout","Samurai","Shinobi","Kensei","Spymaster"]
 	var technique := skill in ["Heavy blow","Cleave","Twin strike","Moonfall","Sunrise"]
 	var resolve := skill == "Resolve" and job in ["Samurai","Kensei"]
+	if paired and (basic or technique or skill in ["Resolve","Shove","Palm strike","Mountain fist"]):
+		return Style.DUAL
 	if basic or technique or resolve:
 		if job == "Samurai":
 			return Style.SAMURAI
@@ -33,6 +35,7 @@ static func style(job: String, skill: String) -> Style:
 
 static func contact(kind: Style) -> float:
 	match kind:
+		Style.DUAL: return 0.38
 		Style.BOW: return SHOT
 		Style.SWORD: return CUT
 		Style.SAMURAI: return SAMURAI_HIT
@@ -40,10 +43,11 @@ static func contact(kind: Style) -> float:
 		_: return 0.4
 
 static func is_sword(kind: Style) -> bool:
-	return kind in [Style.SWORD,Style.SAMURAI,Style.KENSEI]
+	return kind in [Style.SWORD,Style.SAMURAI,Style.KENSEI,Style.DUAL]
 
 static func recovery(kind: Style) -> float:
 	match kind:
+		Style.DUAL: return 0.56
 		Style.SWORD: return CUT_RECOVERY
 		Style.SAMURAI: return 0.65
 		Style.KENSEI: return 1.64
@@ -51,6 +55,7 @@ static func recovery(kind: Style) -> float:
 
 static func swing_cue(kind: Style) -> float:
 	match kind:
+		Style.DUAL: return 0.27
 		Style.SAMURAI: return SAMURAI_HIT-0.17
 		Style.KENSEI: return KENSEI_HIT-0.11
 		_: return WINDUP_END
