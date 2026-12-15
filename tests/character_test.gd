@@ -3,6 +3,10 @@ extends SceneTree
 const Member = preload("res://character.gd")
 
 func _init() -> void:
+	var guide := preload("res://job_guide.gd")
+	for job in Member.PROFILES:
+		assert(guide.lessons(job).size() == (3 if job == "Shinobi" else 2))
+		assert((guide.chapter(job) != "") == (job in Member.MILESTONES))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
 	for job in Member.PROFILES:
