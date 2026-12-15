@@ -108,6 +108,9 @@ func draw(w: Node2D) -> void:
 		else:
 			var days := house.remaining(u,w.model.days)
 			lines.append("Ready" if days == 0 else "Returns %s   /   %d days" % [w.model.calendar(days),days])
+	if tab != 4:
+		w.portraits.draw_face(w,u,Vector2(252,69),80,false,house.remaining(u,w.model.days)>0)
 	for i in lines.size():
-		w.text_at(244,87+i*28,364,lines[i],14 if i == 0 else 12,w.GOLD if i in [0,7] else w.PAPER)
+		var header := i < 3 and tab != 4
+		w.text_at(336 if header else 244,87+i*28,270 if header else 364,lines[i],14 if i == 0 else 12,w.GOLD if i in [0,7] else w.PAPER)
 	w.text_at(20,326,600,"Q E   Tab       A D   Retainer       W S   Select       J   Confirm       K   Close",12)

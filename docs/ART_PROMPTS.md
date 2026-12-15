@@ -75,3 +75,16 @@ Built-in imagegen. Each original 1672×941 PNG in art/battle uses the same base 
 Built-in imagegen, transparent background.
 
 > Original videogame victory title artwork, transparent PNG, landscape wide ratio about 3:1. Exact text "VICTORY" once in enormous bold slanted handcrafted brush calligraphy in English, unmistakable letters, warm luminous ivory to gold gradient, beveled amber shadow and dark oxblood outline, short expressive brush stroke terminals, silhouette extremely legible and thick at small sizes. A single dynamic broad vermilion Japanese sumi brushstroke sweeping left to right behind the lettering and a distressed gold sun disk behind center, tiny gold flecks. Premium Sengoku Japan tactical RPG victory graphic. Absolutely no other text, numbers, kanji, logo, people, weapons, backgrounds, drop shadow rectangle, or scenery. Isolated horizontal emblem with transparent margins around entire title, no edges clipped.
+
+## House and rival portraits
+
+Built-in imagegen, opaque square 4×4 atlases. Use the shared prompt and append the faction description.
+
+> Square original 2D tactical RPG character portrait sprite atlas, precisely FOUR COLUMNS by FOUR ROWS. 16 equally sized square portraits in a strict edge-to-edge 4x4 grid on plain solid cream parchment, no gutters or borders, absolutely no text. Each square contains a distinct Japanese adult face, head and shoulders cropped at chest, viewed three quarters looking RIGHT. Face perfectly centered in own square. All hats and hair contained within each cell, no overlaps. Premium hand-pixelled retro JRPG art, expressive determined eyes, deep brown ink outlines, warm skin and rich cel shading in fine clusters of clean pixel art, natural young adult proportions, crisp silhouettes, Sengoku feudal Japan.
+> Row 1 in order: determined young man in broad black conical jingasa with a gold flower crest, female archer with an exuberant high ponytail, female herbalist with a wide straw hat and red ties, bald male monk with wooden prayer beads.
+> Row 2: cheerful spiky-haired male scout with thick ivory scarf, imposing male samurai with black helmet and gold crescent, stern female hunter with feather headband, kindly old male physician with long white beard and tall black cap.
+> Row 3: broad male warrior monk in a white hood with thick beads on shoulders, masked shinobi with navy hood and scarf, older veteran swordsman with grey topknot and moustache, female spy black hair in a high bun with a white fox mask tilted to side of head.
+> Row 4: man with dark brimmed hat and thick moustache, young heroic handsome clean shaven male ronin with intense thick eyebrows short black high topknot and charcoal crossed robe, mature lord in dark headwear, female messenger in red scarf. No visible hands. No weapons. No logo.
+
+- **house_faces.png** All wear indigo or deep navy with ivory and gold details. Warm pale golden parchment background.
+- **pine_faces.png** Rival clan version. All wear scarlet red and charcoal with brass details. Stronger cheekbones, sharper brows, haughty expressions. Dusty rose parchment background.

@@ -419,24 +419,19 @@ func card(w: Node2D,f: Battle.Fighter,x: int, projected := -1) -> void:
 	var u := f.member
 	var tint := RED if f.enemy else BLUE
 	w.panel(Rect2(x,257,222,68))
-	w.draw_rect(Rect2(x+4,261,4,60),tint)
-	if u == w.house.roster[0]:
-		w.draw_texture(sprite.frames[0],Vector2(x+10,265),tint)
-	else:
-		var portrait: Texture2D = w.portraits.pose(u.job,f.enemy)
-		w.draw_texture(portrait,Vector2(x+28-floorf(portrait.get_width()/2.0),267))
-	w.text_at(x+44,276,172,"%s   /   %s" % [u.title,u.job],13,tint)
-	w.text_at(x+44,294,172,"Lv %d    HP %d / %d" % [u.level,f.hp,u.max_hp()],12)
-	w.draw_rect(Rect2(x+56,300,148,4),Color("40595b"))
-	w.draw_rect(Rect2(x+56,300,148.0*f.hp/u.max_hp(),4),tint)
+	w.portraits.draw_face(w,u,Vector2(x+6,263),56,f.enemy,f.hp == 0)
+	w.text_at(x+64,276,153,"%s   /   %s" % [u.title,u.job],12,tint)
+	w.text_at(x+64,294,153,"Lv %d    HP %d / %d" % [u.level,f.hp,u.max_hp()],12)
+	w.draw_rect(Rect2(x+72,300,136,4),Color("40595b"))
+	w.draw_rect(Rect2(x+72,300,136.0*f.hp/u.max_hp(),4),tint)
 	if projected >= 0:
-		var start := 148.0*mini(projected,f.hp)/u.max_hp()
-		var span := 148.0*absi(projected-f.hp)/u.max_hp()
+		var start := 136.0*mini(projected,f.hp)/u.max_hp()
+		var span := 136.0*absi(projected-f.hp)/u.max_hp()
 		var color := Color("83f0ad") if projected > f.hp else GOLD
-		w.draw_rect(Rect2(x+56+start,299,span,6),color)
-		w.text_at(x+44,318,172,"HP  %d  →  %d" % [f.hp,projected],12,color)
+		w.draw_rect(Rect2(x+72+start,299,span,6),color)
+		w.text_at(x+64,318,153,"HP  %d  →  %d" % [f.hp,projected],12,color)
 	else:
-		w.text_at(x+44,318,172,"Speed %d   •   %d EXP" % [u.speed(),u.experience],11)
+		w.text_at(x+64,318,153,"Speed %d   •   %d EXP" % [u.speed(),u.experience],11)
 
 func confirmation(w: Node2D, choice: int) -> void:
 	for i in 2:
@@ -556,8 +551,6 @@ func results(w: Node2D,b: RefCounted) -> void:
 		if not f.enemy and f.hp>0:
 			leader = f
 			break
-	var job: String = "Hero" if leader.member == w.house.roster[0] else leader.member.job
-	var portrait: Texture2D = w.portraits.cheers[job] if won else w.portraits.pose(leader.member.job)
 	var top := roundf(13-90*(1-smoothstep(0.38,0.69,t)))
 	var speech := StyleBoxFlat.new()
 	speech.bg_color = Color("fff0cb")
@@ -565,7 +558,7 @@ func results(w: Node2D,b: RefCounted) -> void:
 	speech.set_border_width_all(3)
 	speech.set_corner_radius_all(25)
 	w.draw_style_box(speech,Rect2(62,top,516,70))
-	w.draw_texture(portrait,Vector2(103-portrait.get_width()/2,top+12))
+	w.portraits.draw_face(w,leader.member,Vector2(77,top+7),56,false,not won)
 	w.text_at(128,top+25,428,"%s at %s" % [game.result,w.model.location_name(game.region)],17,w.INK)
 	var line := "The road ahead is ours. Let’s keep moving."
 	if game.result == "Defeat":
@@ -598,8 +591,9 @@ func results(w: Node2D,b: RefCounted) -> void:
 	w.draw_line(Vector2(80,y+172),Vector2(560,y+172),Color("ba9458"))
 	var recruit := game.house.candidate
 	if recruit != null:
-		w.text_at(64,y+193,512,"%s   /   Lv %d %s wants to join" % [recruit.title,recruit.level,recruit.job],14,GOLD)
-		w.text_at(64,y+213,512,"STR %d    AGI %d    DEX %d    INT %d" % [recruit.strength,recruit.agility,recruit.dexterity,recruit.intelligence],12)
-		w.text_at(64,y+236,512,"J   Accept      K   Refuse")
+		w.portraits.draw_face(w,recruit,Vector2(86,y+183),56)
+		w.text_at(146,y+193,414,"%s   /   Lv %d %s wants to join" % [recruit.title,recruit.level,recruit.job],14,GOLD)
+		w.text_at(146,y+213,414,"STR %d    AGI %d    DEX %d    INT %d" % [recruit.strength,recruit.agility,recruit.dexterity,recruit.intelligence],12)
+		w.text_at(146,y+236,414,"J   Accept      K   Refuse")
 	else:
 		w.text_at(64,y+215,512,"J   Continue",14,GOLD)
