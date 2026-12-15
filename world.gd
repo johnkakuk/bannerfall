@@ -64,6 +64,8 @@ var impact := 0.0
 var elapsed: float:
 	get: return ticks * STEP_SECONDS
 var progress := 0.0
+var nights := 0
+var night_phase := 0.0
 var stop_remaining := 0.0
 var hero: Vector2 = Travel.POINTS[0]
 var music := AudioStreamPlayer.new()
@@ -212,7 +214,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		notice_ticks = TICKS_PER_SECOND*2
 		queue_redraw()
 		return
-	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
+	if event is InputEventMouse or nights > 0 or departure != null or not model.remaining.is_empty():
 		return
 	if opening.speaking:
 		opening.handle(self,event)
@@ -311,6 +313,39 @@ func begin_trip() -> void:
 	model.depart()
 	rival.plan(model)
 
+func rest(count: int) -> void:
+	nights = count
+	night_phase = 0
+	model.cursor = model.current
+	caret = model.caret_anchor(model.current)
+	center_on(hero.y)
+	rival.plan_day(model,model.current)
+
+func settle_day() -> void:
+	house.funds += house.daily_income()
+	house.advance_dispatch("travel days",1)
+	if not house.territories.is_empty() and model.days % 5 == 0:
+		rival.reinforce(model,house.territories)
+	rival.arrive(model)
+
+func advance_night(delta: float) -> void:
+	night_phase = minf(1.0,night_phase+delta/0.95)
+	scroll_y = move_toward(scroll_y,target_y,delta*760)
+	rival.walk(model,night_phase)
+	if night_phase < 1.0:
+		return
+	night_phase = 0
+	nights -= 1
+	house.funds -= pub.RATE
+	model.days += 1
+	settle_day()
+	if rival.engaged:
+		nights = 0
+	elif nights > 0:
+		rival.plan_day(model,model.current)
+	else:
+		cue("arrival")
+
 func move_caret(delta: float) -> void:
 	var direction := Input.get_vector("west", "east", "north", "south")
 	var pan := Input.get_axis("pan_north", "pan_south")
@@ -378,6 +413,9 @@ func advance_tick(delta: float) -> void:
 			deployment = Deployment.new(house,model.days,cap)
 			score(true)
 		return
+	if nights > 0:
+		advance_night(delta)
+		return
 	if stop_remaining > 0.0:
 		stop_remaining = maxf(0.0, stop_remaining - delta)
 	elif not model.remaining.is_empty():
@@ -395,11 +433,7 @@ func advance_tick(delta: float) -> void:
 			progress = 0.0
 			retainer.distance = 0.0
 			model.arrive()
-			house.funds += house.daily_income()
-			house.advance_dispatch("travel days",1)
-			if not house.territories.is_empty() and model.days % 5 == 0:
-				rival.reinforce(model,house.territories)
-			rival.arrive(model)
+			settle_day()
 			if model.remaining.is_empty():
 				caret = model.caret_anchor(model.current)
 				cue("arrival")
@@ -529,6 +563,17 @@ func draw_screen() -> void:
 	panel(Rect2(10,10,width,32))
 	text_at(10,31,width,date_label,13,GOLD)
 	rival.draw(self,scroll)
+	if nights > 0:
+		var night := sin(PI*night_phase)
+		draw_rect(Rect2(0,0,640,360),Color(Color("10133b"),night*0.76))
+		for i in 55:
+			var p := Vector2((i*89+20)%640,(i*i*13+16)%240)
+			draw_rect(Rect2(p,Vector2.ONE*2),Color(PAPER,night*0.8))
+		draw_circle(Vector2(505,83),24,Color(GOLD,night))
+		draw_circle(Vector2(514,76),21,Color(Color("282346"),night))
+		panel(Rect2(195,276,250,41))
+		text_at(195,303,250,"Resting    /    "+model.calendar(1),16,GOLD)
+		return
 	if not traveling and model.cursor >= 0 and house.ranks.Espionage >= 2:
 		for party in rival.parties:
 			if party.site == model.cursor:

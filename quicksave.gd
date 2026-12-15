@@ -6,12 +6,12 @@ const Battle = Field.Battle
 const Rival = preload("res://rival.gd")
 const Deployment = preload("res://deployment.gd")
 const Roster = preload("res://roster.gd")
-const VERSION := 7
+const VERSION := 8
 const OPENING := "scene page age"
 const PUB := "pick opened tab row confirming"
 const SHOP := "opened selling row confirming message"
 const SLOT := "user://quicksave.bf"
-const WORLD := "ticks pending_seconds impact progress stop_remaining hero caret scroll_y target_y"
+const WORLD := "nights night_phase ticks pending_seconds impact progress stop_remaining hero caret scroll_y target_y"
 const MEMBER := "title job level experience strength agility dexterity intelligence mastered equipment progress secondary passive main_sword off_sword accessory"
 const UNIT := "enemy pos hp ready robbed facing"
 const GAME := "commission day region origin result impact_amount impact_loot missed critical acted move_committed turns house_xp house_points coins previous moved"
@@ -237,6 +237,12 @@ static func load_slot(w: Node, path := SLOT) -> String:
 		data.version = 6
 	if data is Dictionary and data.get("version") == 6:
 		data.menu.dismissing = false
+		data.version = 7
+	if data is Dictionary and data.get("version") == 7:
+		data.world.nights = 0
+		data.world.night_phase = 0.0
+		if data.pub.tab == 3:
+			data.pub.tab = 4
 		data.version = VERSION
 	if not data is Dictionary or data.get("version") != VERSION:
 		return "Incompatible save"
