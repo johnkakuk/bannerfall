@@ -43,6 +43,8 @@ class Fighter:
 var house: House
 var team: Array
 var day: int
+const Terrain = preload("res://terrain.gd")
+var terrain: Terrain
 var region: int
 var units: Array[Fighter] = []
 var active: Fighter
@@ -71,6 +73,7 @@ func _init(owner: House, selected: Array, today: int, site: int, setup := Setup.
 	team = selected.duplicate()
 	day = today
 	region = site
+	terrain = Terrain.new(site)
 	if selected.is_empty():
 		return # Snapshot restoration supplies the complete turn order.
 	for i in team.size():
@@ -160,17 +163,11 @@ func at(cell: Vector2i) -> Fighter:
 func distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x-b.x) + absi(a.y-b.y)
 
-static func elevation(cell: Vector2i) -> int:
-	if cell.y <= 1:
-		return 3 if cell.x < 4 else 2
-	if cell.y == 2 or cell.x >= 7:
-		return 2
-	if cell.y >= 6 and cell.x <= 4:
-		return 0
-	return 1
+func elevation(cell: Vector2i) -> int:
+	return terrain.elevation(cell)
 
 func passable(cell: Vector2i, dest: Vector2i) -> bool:
-	if not BOARD.has_point(dest) or absi(elevation(cell)-elevation(dest)) > 1:
+	if not BOARD.has_point(dest) or terrain.water(dest) or absi(elevation(cell)-elevation(dest)) > 1:
 		return false
 	var occupant := at(dest)
 	return occupant == null or occupant.hp == 0 or occupant.enemy == active.enemy

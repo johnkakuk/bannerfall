@@ -23,7 +23,10 @@ var textures: Array[Texture2D] = []
 const Backdrop = preload("res://backdrop.gd")
 var backdrop: Backdrop
 
+var terrain: Battle.Terrain
+
 func _init(site := 0) -> void:
+	terrain = Battle.Terrain.new(site)
 	backdrop = Backdrop.new(site)
 	var sheet := TERRAIN.get_image()
 	var size := sheet.get_size()/2
@@ -37,7 +40,7 @@ var offset := Vector2.ZERO
 var sprite := preload("res://retainer.gd").new()
 
 func project(cell: Vector2i) -> Vector2:
-	return Vector2(40*(cell.x-cell.y),20*(cell.x+cell.y)-10*Battle.elevation(cell))
+	return Vector2(40*(cell.x-cell.y),20*(cell.x+cell.y)-10*terrain.elevation(cell))
 
 func path_position(b: RefCounted) -> Vector2:
 	var step := minf(b.timer/STEP,b.route.size()-1)
@@ -59,15 +62,13 @@ func track(b: RefCounted, delta: float) -> void:
 	focus = focus.lerp(aim,1.0-exp(-10*delta))
 
 func ground(w: Node2D, cell: Vector2i) -> void:
-	var height := Battle.elevation(cell)
-	var grass := height == 3 or (cell.y >= 5 and cell.x > 3) or (cell.x>=6 and cell.y<3) or (cell.x<2 and cell.y>=4)
-	var surface := 1 if grass else 0
-	if cell.y in [3,4] or (cell.x == 4 and cell.y < 3):
-		surface = 2
+	var height := terrain.elevation(cell)
+	var cover := terrain.cover(cell)
+	var surface := 1 if cover == "g" else (2 if cover == "p" else 0)
 	w.draw_set_transform(project(cell)+offset)
 	for side in 2:
 		var direction := Vector2i.DOWN if side == 0 else Vector2i.RIGHT
-		var lower := Battle.elevation(cell+direction) if Battle.BOARD.has_point(cell+direction) else -2
+		var lower := terrain.elevation(cell+direction) if Battle.BOARD.has_point(cell+direction) else -2
 		if lower >= height:
 			continue
 		var edge: Vector2 = TILE[side*2]
@@ -84,10 +85,14 @@ func ground(w: Node2D, cell: Vector2i) -> void:
 	for corner in [Vector2.DOWN,Vector2.ZERO,Vector2.RIGHT,Vector2.ONE]:
 		uv.append((Vector2(cell%3)+corner)/3.0)
 	w.draw_colored_polygon(TILE,backdrop.light,uv,textures[surface])
+	if terrain.water(cell):
+		river(w,cell)
+	elif cover == "b":
+		bridge(w,cell)
 	# Shade the lower side of ledges without obscuring the tile highlights.
 	for i in 2:
 		var neighbor := cell + (Vector2i.LEFT if i == 0 else Vector2i.UP)
-		if Battle.BOARD.has_point(neighbor) and Battle.elevation(neighbor) > height:
+		if Battle.BOARD.has_point(neighbor) and terrain.elevation(neighbor) > height:
 			var a: Vector2 = TILE[i]
 			var b: Vector2 = TILE[i+1]
 			w.draw_colored_polygon([a,b,b*0.72,a*0.72],Color("241c3b3a"))
@@ -95,6 +100,59 @@ func ground(w: Node2D, cell: Vector2i) -> void:
 		grass_tuft(w,cell)
 	for i in 4:
 		w.draw_line(TILE[i],TILE[(i+1)%4],Color("54392166") if i>=2 else Color("fff5b566"))
+
+func river(w: Node2D, cell: Vector2i) -> void:
+	w.draw_colored_polygon(TILE,Color("185b78ca"))
+	# Reflected sky and dark water under the banks.
+	for i in 4:
+		var other: Vector2i = cell+[Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN][i]
+		if not Battle.BOARD.has_point(other) or terrain.water(other):
+			continue
+		var a: Vector2 = TILE[i]
+		var b: Vector2 = TILE[(i+1)%4]
+		var shade := Color("0f344c8a") if i < 2 else Color("6dbbaa66")
+		w.draw_colored_polygon([a,b,b*0.65,a*0.65],shade)
+		w.draw_line(a,b,Color("b5dfc9"),2)
+		for n in 5:
+			var p := a.lerp(b,0.12+0.19*n)*0.88
+			var size := 2+(n*11+cell.y)%3
+			w.draw_rect(Rect2(p,Vector2(size,2)),Color("6aa8a0"))
+			w.draw_line(p,p+Vector2(size,0),Color("ecf2d8"),1)
+	for i in 12:
+		var seed_id := cell.x*31+cell.y*17+i*43
+		var y := seed_id%29-14
+		var span := 30-2*absi(y)
+		var x := roundf(sin(seed_id*2.3+w.elapsed*0.8)*span)
+		var glint := Color("bde9db99") if i%3 == 0 else Color("11374c88")
+		var width := 3+roundi(6*absf(sin(seed_id+w.elapsed*1.4)))
+		w.draw_rect(Rect2(x-width/2.0,y,width,1),glint)
+		w.draw_rect(Rect2(x+1,y+1,3,1),Color("82c8c17a"))
+
+func bridge(w: Node2D, cell: Vector2i) -> void:
+	for i in 5:
+		var a: Vector2 = TILE[1].lerp(TILE[2],i/5.0)
+		var b := a+Vector2(8,4)
+		var across := Vector2(-40,20)
+		var shade := Color("a97245").lightened(0.06*((cell.x+i*2)%3))
+		w.draw_colored_polygon([a,b,b+across,a+across],shade)
+		w.draw_line(a,a+across,Color("4d3024"),1)
+		w.draw_line(a+Vector2.RIGHT,a+across+Vector2.RIGHT,Color("ebba78"),1)
+		for j in 6:
+			var grain := cell.y*23+cell.x*59+i*71+j*31
+			var point := a+Vector2(8,4)*(0.23+0.12*j)+across*((grain%73)/100.0)
+			var tint := Color("69392780") if grain%3 else Color("ffdf9666")
+			w.draw_line(point,point+across*(0.09+(grain%16)*0.01),tint,1)
+		for t in [0.12,0.88]:
+			w.draw_rect(Rect2(a+across*t+Vector2(3,1),Vector2(2,2)),Color("46312b"))
+	for start in [TILE[0],TILE[1]]:
+		w.draw_line(start,start+Vector2(40,20),Color("573b2a"),3)
+		w.draw_line(start,start+Vector2(40,20),Color("e6b277"),1)
+		if cell.x in [2,5]:
+			var post: Vector2 = start+Vector2(40,20)*(0.85 if cell.x == 5 else 0.15)
+			w.draw_rect(Rect2(post-Vector2(3,8),Vector2(6,10)),Color("482b26"))
+			w.draw_rect(Rect2(post-Vector2(2,7),Vector2(3,8)),Color("986441"))
+			w.draw_rect(Rect2(post-Vector2(3,5),Vector2(6,2)),Color("392927"))
+			w.draw_rect(Rect2(post-Vector2(2,8),Vector2(4,2)),Color("f7cb84"))
 
 func grass_tuft(w: Node2D, cell: Vector2i) -> void:
 	# Stable placement independent of the battle RNG. Leave tile centres clear.
@@ -218,7 +276,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		var n := floori(b.timer/STEP)
 		if n+1 < b.route.size():
 			dir = b.route[n+1]-b.route[n]
-			if Battle.elevation(b.route[n]) != Battle.elevation(b.route[n+1]):
+			if terrain.elevation(b.route[n]) != terrain.elevation(b.route[n+1]):
 				var phase: float = b.timer/STEP-n
 				jump = roundf(40*phase*(1-phase))
 		sprite.distance = sprite.cycle(b.timer,true)
@@ -643,7 +701,7 @@ func hud(w: Node2D,b: RefCounted) -> void:
 	elif b.feedback != "":
 		banner(w,b.feedback)
 	w.panel(Rect2(572,9,58,32))
-	w.text_at(572,30,58,"Ht %d" % Battle.elevation(b.cursor),13,GOLD)
+	w.text_at(572,30,58,"Water" if terrain.water(b.cursor) else "Ht %d" % terrain.elevation(b.cursor),13,GOLD)
 	w.draw_rect(Rect2(0,332,640,28),Color("142932ed"))
 	w.text_at(0,351,640,hint,12)
 

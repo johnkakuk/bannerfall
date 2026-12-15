@@ -105,7 +105,7 @@ Startup opens roster selection for the Red Pine House encounter. The default Qui
 
 Run `godot --headless --script tests/battle_test.gd` for battle rules, `godot --headless --script tests/engagement_test.gd` for a seeded level-one battle through results and `godot --headless --script tests/play_test.gd` for startup, menus, map integration and redeployment.
 
-Outside the Quick defeat ambush the first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. Both sides can cross allies and any KO tile at normal step cost. Standing opponents block movement. Only vacant tiles or the starting square are legal destinations. Shove cannot stack units. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. All sites share one 9×8 battlefield with three regional panoramas. Inventory items, permanent death and automated rival spawning remain future work.
+Outside the Quick defeat ambush the first deployed unit opens. Speed schedules subsequent turns by adding 100 / Speed to each acting unit’s next turn time. Steps allow one height level. Each height advantage adds 10% base damage. Side and rear attacks add 7 and 15 percentage points to hit chance. Both sides can cross allies and any KO tile at normal step cost. Standing opponents block movement. Only vacant tiles or the starting square are legal destinations. Shove cannot stack units. KO tiles remain occupied for revival. Actions earn 20 base EXP. A rival victory grants 30 base AP, 50 base House EXP and one point plus any level rewards, before Training, Intelligence and Warfare bonuses. Rivals field one fewer unit (minimum one) at house level. Five 9×8 battlefield layouts share three regional panoramas. Inventory items, permanent death and automated rival spawning remain future work.
 
 ### Deployment update
 
@@ -233,3 +233,9 @@ Scout shares Ashigaru motion, Shinobi shares Samurai motion and Spymaster shares
 F5 replaces one local slot at `user://quicksave.bf`. F9 restores it from any screen, including startup. Both bypass gameplay input locks. Version 1 stores Godot binary variants with object decoding disabled, a SHA-256 checksum and temporary-file replacement. Member and fighter references use roster and unit indices. Reconnect field signals and restore RNG states after rebuilding members. Presentation assets are regenerated, music seeks to the saved position and transient sounds stop. Held keys follow the physical keyboard. No migration support yet.
 
 Run `godot --headless --script tests/quicksave_test.gd` for deployment, travel, a pending second hit, recruitment, results and corrupt-file rejection. Tests use a separate slot.
+
+### Regional battlefields
+
+`terrain.gd` selects the layout by location. Towns keep Kyoto's original terraces. Ōtsu and rivers use two bridge crossings. Iga and forests use a sunken trail, mountains have a ridge, and plains and blue dots have low rolling ground. Heights and materials are eight rows of nine cells. The two deployment columns and rival starting cells must stay dry. Deep water blocks movement and Shove. Range and attacks still follow the usual rules. The draw code and battle rules read the same terrain tables. Quicksaves rebuild terrain from the region.
+
+Run `godot --headless --script tests/terrain_test.gd` for all 28 sites, including dry starting positions, terrain connectivity, water exclusion and legal enemy destinations.
