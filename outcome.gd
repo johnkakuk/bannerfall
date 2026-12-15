@@ -11,36 +11,42 @@ static func prepare(title: Texture2D) -> Texture2D:
 	image.resize(306,102,Image.INTERPOLATE_LANCZOS)
 	return ImageTexture.create_from_image(image)
 
+func emblem_rect(viewport: Rect2, won: bool) -> Rect2:
+	var size := victory.get_size() if won else defeat.get_size()
+	return Rect2((viewport.get_center()-size*0.5).round(),size)
+
 func draw(w: Node2D, t: float, won: bool) -> void:
 	var emblem := victory if won else defeat
 	w.draw_set_transform(Vector2.ZERO)
 	var opacity := 1.0-smoothstep(3.65,4.22,t)
 	var brush := smoothstep(0.22,0.8,t)
-	var edge := floorf(306*brush)
-	var top := 129
+	# Anchor the full title before cropping the brush reveal.
+	var bounds := emblem_rect(w.get_viewport_rect(),won)
+	var center := bounds.get_center()
+	var edge := floorf(bounds.size.x*brush)
 	if not won:
 		w.draw_rect(Rect2(0,0,640,360),Color("10162a",0.42*smoothstep(0,0.8,t)))
 		ashes(w,t)
 	if edge > 0 and opacity > 0:
-		var source := Rect2(0,0,edge,102)
-		var destination := Rect2(167,top,edge,102)
+		var source := Rect2(0,0,edge,bounds.size.y)
+		var destination := Rect2(bounds.position,source.size)
 		w.draw_texture_rect_region(emblem,Rect2(destination.position+Vector2(0,3),source.size),source,Color("27172e",0.6*opacity))
 		w.draw_texture_rect_region(emblem,destination,source,Color(Color.WHITE,opacity))
 		if not won:
-			spatter(w,Vector2(204,200),t-0.51,opacity,0.8,2.7)
-			spatter(w,Vector2(438,157),t-0.86,opacity,1.0,-0.56)
+			spatter(w,center+Vector2(-116,20),t-0.51,opacity,0.8,2.7)
+			spatter(w,center+Vector2(118,-23),t-0.86,opacity,1.0,-0.56)
 	if won:
-		confetti(w,t)
+		confetti(w,t,center)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(0,0,640,360),Color(0,0,0,smoothstep(DURATION-0.62,DURATION,t)))
 
-func confetti(w: Node2D, t: float) -> void:
+func confetti(w: Node2D, t: float, center: Vector2) -> void:
 	if t < 1.7:
 		for i in 7:
 			var age := t-0.62-i*0.1
 			if age <= 0 or age >= 0.38:
 				continue
-			var spark := Vector2(203+38*i,172+20*sin(i*4.1)).round()
+			var spark := center+Vector2(-117+38*i,-8+20*sin(i*4.1)).round()
 			var len := roundf(8*sin(PI*age/0.38))
 			w.draw_line(spark-Vector2(0,len),spark+Vector2(0,len),Color.WHITE)
 			w.draw_line(spark-Vector2(len,0),spark+Vector2(len,0),Color.WHITE)

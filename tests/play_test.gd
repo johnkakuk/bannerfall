@@ -74,6 +74,10 @@ func run() -> void:
 	press(KEY_ENTER)
 	assert(world.field.game.units.size() == 6)
 	check_grips(world.field.view)
+	for viewport in [world.get_viewport_rect(), Rect2(0,0,960,540)]:
+		for won in [true,false]:
+			var bounds: Rect2 = world.field.view.outcome.emblem_rect(viewport,won)
+			assert(bounds.get_center() == viewport.get_center())
 	for unit in world.field.game.units:
 		assert(unit.member.max_hp() > 1)
 		assert(unit.hp == (1 if unit.enemy else unit.member.max_hp()))
