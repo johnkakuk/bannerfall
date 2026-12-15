@@ -78,7 +78,20 @@ static func arm_side(facing: int, flipped: bool) -> int:
 	var side := -1 if facing >= 4 else 1
 	return -side if flipped else side
 
+# Both arms are supplied by Dual.rest. Keep the head and stride, with
+# a narrow torso and a continuation of the fabric below the original fists.
+const BOTH_ARMS := -2
+
 static func body_frame(w: Node2D, frame: Texture2D, origin: Vector2, tint: Color, facing: int, flipped: bool, waist_y: float, hero_pass := false) -> void:
+	if facing == BOTH_ARMS:
+		var mid := roundi(-origin.x)
+		var waist := roundi(waist_y-origin.y)
+		var hem := waist+(7 if hero_pass else 5)
+		var width := frame.get_width()
+		for src: Rect2 in [Rect2(0,0,width,waist-8),Rect2(mid-6,waist-8,12,9),Rect2(0,hem,width,frame.get_height()-hem)]:
+			w.draw_texture_rect_region(frame,Rect2(origin+src.position,src.size),src,tint)
+		w.draw_texture_rect_region(frame,Rect2(origin+Vector2(mid-9,waist+1),Vector2(18,hem-waist-1)),Rect2(mid-9,hem,18,3),tint)
+		return
 	if facing < 0:
 		w.draw_texture(frame,origin,tint)
 		return

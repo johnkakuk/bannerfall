@@ -39,52 +39,62 @@ static func rest(w: Node2D, feet: Vector2, facing: int, stride: float, enemy: bo
 		var held := carried(hand,angle,ART,1.0 if raised else 0.68)
 		blade(w,base,held,Color("ff7461") if enemy else Color.WHITE,side,ART)
 
+static func half_sweep(job: String) -> float:
+	return 0.077 if job == "Kensei" else 0.128
+
 # Sample a single timeline for the hands, blade edges and trailing light.
 static func pose(side: int, t: float, aim: Vector2, job: String, art: Motion.WeaponArt) -> Transform2D:
-	var fast := job == "Kensei"
-	var span := 0.077 if fast else 0.128
-	var reach := 1.52 if job == "Samurai" else 1.22
-	var ready := smoothstep(-0.34 if side == 1 else -interval(job),-span,t)
-	var sweep := smoothstep(-span,span,t)
+	var span := half_sweep(job)
+	var rise := smoothstep(-0.34 if side == 1 else -interval(job),-span,t)
 	var settle := smoothstep(span+0.04,0.49,t)
 	var home := Vector2(9*side,5)
 	var angle := 0.63 if side > 0 else PI-0.63
-	var start := aim.angle()-side*reach
-	var arc := start+side*reach*2*sweep
-	var hand := home.lerp(Vector2(5,-side*9),ready)
-	hand = hand.lerp(Vector2(7,side*8),sweep)+Vector2.RIGHT*(9*sin(PI*sweep))
-	var turn := lerp_angle(angle,start,ready)+(arc-start)
-	return carried(hand.lerp(home,settle),lerp_angle(turn,angle,settle),art,0.68+0.32*ready*(1-settle))
+	# Both arcs descend in sprite space. Offset the peaks so the hands
+	# remain distinct even during Kensei's closely spaced contacts.
+	var peak := Vector2(4*side,-13)
+	var overhead := -1.85 if side > 0 else -2.12
+	var contact := clampf(aim.angle(),-0.7,0.7)+0.15
+	var finish := 1.65 if job == "Samurai" else 1.32
+	var sweep := smoothstep(-span,span,t)
+	var hand := home.lerp(peak,rise).lerp(Vector2(6+side*3,9),sweep)
+	hand.x += (12-side*2)*sin(PI*sweep)
+	var turn := lerp_angle(angle,overhead,rise)
+	if t >= -span:
+		turn = lerpf(overhead,contact,2*sweep) if t < 0 else lerpf(contact,finish,2*sweep-1)
+	# Foreshorten through the low pose to keep the tip above the HP bar.
+	var size := lerpf(0.68,1.0,rise)-0.58*smoothstep(0,span,t)
+	return carried(hand.lerp(home,settle),lerp_angle(turn,angle,settle),art,lerpf(size,0.68,settle))
 
 static func attack(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, art: Motion.WeaponArt, facing: int, job: String, delay: float) -> void:
 	var t := time-Motion.contact(Motion.Style.DUAL)
 	var fast := job == "Kensei"
 	var lean := Vector2(3,1)*(smoothstep(-0.13,0,t)-smoothstep(delay+0.09,delay+0.48,t))
 	if fast and t > -0.09 and t < delay+0.14:
-		w.draw_set_transform_matrix(base)
-		w.draw_texture(frame,Vector2(-frame.get_width()/2.0-10,-23),Color(0.66,0.9,1,0.32))
+		Motion.body(w,base.translated_local(Vector2(-10,0)),frame,stance,lean.round(),Color(0.66,0.9,1,0.32),-1,true)
 	for side in [1,-1]:
 		var local: float = t if side == 1 else (t-delay if delay > 0 else -1.0)
 		if not rear and side == -1:
-			Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,facing)
+			Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,facing,true)
 		w.draw_set_transform_matrix(base)
 		if local > -0.10 and local < 0.20:
 			for i in 9:
 				var stamp := local-0.011*i
+				if stamp < -half_sweep(job):
+					break
 				var edge := pose(side,stamp,aim,job,art)*art.tip
-				var prev := pose(side,stamp-0.011,aim,job,art)*art.tip
+				var prev := pose(side,maxf(-half_sweep(job),stamp-0.011),aim,job,art)*art.tip
 				var alpha := (1.0-i/9.0)*(1.0-smoothstep(0.08,0.2,local))
 				w.draw_line(prev,edge,Color(0.48,0.8,1,alpha*0.55),5 if fast else 3)
 				w.draw_line(prev,edge,Color(1,1,1,alpha),1.5)
 		blade(w,base,pose(side,local,aim,job,art),cloth,side,art,lean)
 	if rear:
-		Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,facing)
+		Motion.body(w,base,frame,stance,lean.round(),Color.WHITE,facing,true)
 	w.draw_set_transform(Vector2.ZERO)
 
 static func flash(w: Node2D, center: Vector2, age: float, side: int) -> void:
 	if age >= 0.42:
 		return
-	var axis := Vector2(28,side*23)
+	var axis := Vector2(side*28,23)
 	var width := axis.orthogonal().normalized()*(1.0-smoothstep(0.04,0.42,age))
 	var tip := center+axis*lerpf(0.1,1.0,smoothstep(0,0.065,age))
 	var opacity := 1.0-smoothstep(0.11,0.42,age)

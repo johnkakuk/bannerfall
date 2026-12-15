@@ -14,6 +14,7 @@ func _init() -> void:
 	check_rolls()
 	for job in Member.SWORD_JOBS:
 		check_timing(job)
+		check_arcs(job)
 	print("Double Sword tests passed")
 	quit()
 
@@ -128,3 +129,19 @@ func check_timing(job: String) -> void:
 	assert(g.earned_exp[u] == 60 and g.lesson_gains[u].size() == 2)
 	for value in g.lesson_gains[u].values():
 		assert(value > 0)
+
+func check_arcs(job: String) -> void:
+	const Dual = preload("res://dual_motion.gd")
+	var span := Dual.half_sweep(job)
+	for side in [-1,1]:
+		for slope in [-0.75,0.0,0.75]:
+			var aim := Vector2(1,slope).normalized()
+			var high := Dual.pose(side,-span,aim,job,Dual.ART)
+			var contact := Dual.pose(side,0,aim,job,Dual.ART)
+			var low := Dual.pose(side,span,aim,job,Dual.ART)
+			assert((high*Dual.ART.tip).y < -30)
+			assert((high*Dual.ART.grip).y < (contact*Dual.ART.grip).y)
+			assert((contact*Dual.ART.grip).y < (low*Dual.ART.grip).y)
+			assert((high*Dual.ART.tip).y < (contact*Dual.ART.tip).y)
+			assert((low*Dual.ART.tip).y < 24)
+			assert(high.x.cross(contact.x) > 0 and contact.x.cross(low.x) > 0)
