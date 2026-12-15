@@ -151,6 +151,10 @@ Track the job credited for mastery separately from the displayed skill set. Monk
 
 Both sides may move through friendly units and any KO unit. Standing opponents block passage. Units cannot end movement on another unit.
 
+## Critical hits
+
+Each successful damaging action on either side has a 10% chance to score a critical hit. A critical has a distinct animation and text bubble.
+
 ## Presentation and controls
 
 Aim for the warmth of a handheld RPG with larger modern graphics. Target 16:9 at 1280×720 with a provisional 640×360 pixel grid and nearest-neighbor integer scaling. Use restrained parchment colors for the atlas, with green and ochre land, blue water and dark earth roads. Roads stay static with no route preview. Plan for three to seven variants per season later. Keep terrain rules independent of seasonal art.

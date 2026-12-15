@@ -214,6 +214,7 @@ func run() -> void:
 	field = world.field
 	press(KEY_ENTER)
 	field.game.active.member.dexterity = 80
+	field.game.house.rng.seed = 14  # First contact is a critical hit.
 	field.target = field.game.units[1]
 	field.target.pos = Vector2i(2,3)
 	field.target.hp = 1
@@ -225,7 +226,9 @@ func run() -> void:
 	assert(cues == ["swing"])
 	assert(field.mode == "Strike" and field.target.hp == 1)
 	world._process(0.1)
-	assert(field.game.result == "Victory")
+	assert(field.game.result == "Victory" and field.game.critical)
+	world._process(0.19)
+	await process_frame
 	world._process(1.5)
 	assert(field.mode == "Outcome")
 	assert(cues == ["swing","clash","victory"])

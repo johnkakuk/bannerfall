@@ -11,6 +11,8 @@ const REACH := {
 	"Deadeye":5, "Rush":3, "Shadow":3, "Ambush":2, "Extort":2,
 	"Poultice":3, "Mend":2, "Renew":3, "Treatment":4, "Revive":2, "Resuscitate":3
 }
+const CRITICAL_PERCENT := 10
+const CRITICAL_MULTIPLIER := 1.5
 const POWER := {
 	"Heavy blow":1.45, "Palm strike":1.25, "Cleave":1.5, "Pierce":1.2,
 	"Mountain fist":1.6, "Twin strike":1.7, "Ambush":1.25, "Sunrise":2.0,
@@ -47,6 +49,7 @@ var origin: Vector2i
 var result := ""
 var message := ""
 var missed := false
+var critical := false
 var acted := false
 var move_committed := false
 var turns := 0
@@ -257,6 +260,7 @@ func resolve(skill: String, target: Fighter) -> bool:
 		return false
 	var u := active.member
 	missed = false
+	critical = false
 	var value := amount(skill,target)
 	if u.healing(skill) > 0:
 		target.hp += value
@@ -268,6 +272,9 @@ func resolve(skill: String, target: Fighter) -> bool:
 			target.facing = toward(active.pos-target.pos)
 			message = "Miss!"
 		else:
+			critical = house.rng.randi_range(1,100) <= CRITICAL_PERCENT
+			if critical:
+				value = roundi(value*CRITICAL_MULTIPLIER)
 			target.hp = maxi(0,target.hp-value)
 			message = "-%d" % value
 			if skill == "Shove" and target.hp > 0:

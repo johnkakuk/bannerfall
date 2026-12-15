@@ -4,6 +4,7 @@ const Battle = preload("res://battle.gd")
 const House = preload("res://house.gd")
 
 func _init() -> void:
+	check_criticals()
 	check_passage()
 	var h := House.new()
 	h.rng.seed = 17
@@ -115,3 +116,36 @@ func check_passage() -> void:
 			b.units[5].pos = Vector2i(4,3)
 			assert(b.enemy_destination() == end)
 			assert(b.move(b.enemy_destination()))
+
+func check_criticals() -> void:
+	var h := House.new()
+	var b := Battle.new(h,[h.roster[0]],0,0)
+	var target := b.units[0]
+	b.active = b.units[1]
+	b.active.pos = target.pos+Vector2i.RIGHT
+	h.rng.seed = 328
+	var rolls := RandomNumberGenerator.new()
+	rolls.state = h.rng.state
+	var criticals := 0
+	var misses := 0
+	for i in 500:
+		target.hp = 500
+		b.acted = false
+		var normal := b.amount("Attack",target)
+		assert(b.projected_hp("Attack",target) == 500-normal)
+		assert(h.rng.state == rolls.state)
+		var miss := rolls.randi_range(1,100) > b.accuracy("Attack",target)
+		var crit := not miss and rolls.randi_range(1,100) <= 10
+		assert(b.resolve("Attack",target))
+		assert(b.missed == miss and b.critical == crit)
+		assert(h.rng.state == rolls.state)
+		assert(target.hp == 500-(0 if miss else (roundi(normal*1.5) if crit else normal)))
+		criticals += int(crit)
+		misses += int(miss)
+	assert(criticals > 0 and misses > 0)
+	var healer := Battle.new(h,[h.roster[3]],0,0)
+	healer.active.hp = 1
+	healer.critical = true
+	var before := h.rng.state
+	assert(healer.resolve("Poultice",healer.active))
+	assert(not healer.critical and h.rng.state == before)
