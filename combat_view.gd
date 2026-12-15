@@ -24,11 +24,12 @@ var textures: Array[Texture2D] = []
 const Backdrop = preload("res://backdrop.gd")
 var backdrop: Backdrop
 
+const Inn = preload("res://inn.gd")
 var terrain: Battle.Terrain
 
 func _init(site := 0) -> void:
 	terrain = Battle.Terrain.new(site)
-	backdrop = Backdrop.new(site)
+	backdrop = Backdrop.new(maxi(0,site))
 	var sheet := TERRAIN.get_image()
 	var size := sheet.get_size()/2
 	for corner in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]:
@@ -63,6 +64,9 @@ func track(b: RefCounted, delta: float) -> void:
 	focus = focus.lerp(aim,1.0-exp(-10*delta))
 
 func ground(w: Node2D, cell: Vector2i) -> void:
+	if terrain.interior:
+		Inn.floor_tile(w,cell,project(cell)+offset)
+		return
 	var height := terrain.elevation(cell)
 	var cover := terrain.cover(cell)
 	var surface := 1 if cover == "g" else (2 if cover == "p" else 0)
@@ -547,8 +551,13 @@ func foot_depth(b: RefCounted, f: Battle.Fighter) -> float:
 
 func draw(w: Node2D,b: RefCounted) -> void:
 	var g: Battle = b.game
-	backdrop.draw(w,focus,w.elapsed)
 	offset = (Vector2(300+framing,164)-focus*0.70-Vector2(20,135)*0.30).round()
+	if terrain.interior:
+		if w.opening.speaking:
+			offset = Vector2(280,30)
+		Inn.draw(w,offset,w.elapsed)
+	else:
+		backdrop.draw(w,focus,w.elapsed)
 	for y in Battle.BOARD.size.y:
 		for x in Battle.BOARD.size.x:
 			ground(w,Vector2i(x,y))
@@ -568,6 +577,8 @@ func draw(w: Node2D,b: RefCounted) -> void:
 		return foot_depth(b,left) < foot_depth(b,right))
 	for f in order:
 		fighter(w,b,f)
+	if terrain.interior and w.opening.speaking:
+		return
 	if b.mode == "Outcome":
 		outcome.draw(w,b.timer,g.result == "Victory")
 		return
@@ -582,7 +593,7 @@ func card(w: Node2D,f: Battle.Fighter,x: int, projected := -1) -> void:
 	var tint := RED if f.enemy else BLUE
 	w.panel(Rect2(x,257,222,68))
 	w.portraits.draw_face(w,u,Vector2(x+6,263),56,f.enemy,f.hp == 0)
-	w.text_at(x+64,276,153,"%s   /   %s" % [u.title,u.job],12,tint)
+	w.text_at(x+64,276,153,"%s   /   %s" % [u.title,"Rōnin" if terrain.interior and not f.enemy else u.job],12,tint)
 	w.text_at(x+64,294,153,"Lv %d    HP %d / %d" % [u.level,f.hp,u.max_hp()],12)
 	w.draw_rect(Rect2(x+72,300,136,4),Color("40595b"))
 	w.draw_rect(Rect2(x+72,300,136.0*f.hp/u.max_hp(),4),tint)
@@ -626,9 +637,11 @@ func hud(w: Node2D,b: RefCounted) -> void:
 		return
 	if b.mode in ["Rival","Strike","Impact"]:
 		var caption := a.member.title + "   /   " + ("Red Pine" if a.enemy else "Your house")
+		if terrain.interior:
+			caption = a.member.title
 		if b.mode in ["Strike","Impact"]:
 			caption = a.member.title + "    •    " + ("Double Sword" if game.paired(b.skill) else b.skill)
-			if b.mode == "Impact" and not a.enemy and b.timer >= 0.5:
+			if b.mode == "Impact" and not terrain.interior and not a.enemy and b.timer >= 0.5:
 				caption = "+%d EXP" % game.house.trained(20)
 				if b.leveled:
 					caption += "    •    Level up!"
@@ -699,7 +712,7 @@ func hud(w: Node2D,b: RefCounted) -> void:
 			w.text_at(236,300,168,forecast,12)
 			hint = "W S   Choose      J   Confirm      K   Back"
 	if b.announcement > 0:
-		banner(w,"Defeat Red Pine House")
+		banner(w,("Face the stranger" if b.game.units.size() == 2 else "Defeat the collectors") if terrain.interior else "Defeat Red Pine House")
 	elif b.feedback != "":
 		banner(w,b.feedback)
 	w.panel(Rect2(572,9,58,32))

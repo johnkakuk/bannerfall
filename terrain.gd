@@ -30,8 +30,12 @@ const COVER := {
 		"gg....ggg","..bbbb...","gg....ggg","gg....ggg"]
 }
 var kind := Kind.TOWN
+var interior := false
 
 func _init(site: int) -> void:
+	if site == -1:
+		interior = true
+		return
 	match Travel.TYPES[site]:
 		"mountain": kind = Kind.PASS
 		"forest": kind = Kind.GROVE
@@ -47,6 +51,8 @@ func water(cell: Vector2i) -> bool:
 	return HEIGHTS[kind][cell.y][cell.x] == "~"
 
 func elevation(cell: Vector2i) -> int:
+	if interior:
+		return 0
 	return 0 if water(cell) else int(HEIGHTS[kind][cell.y][cell.x])
 
 func cover(cell: Vector2i) -> String:

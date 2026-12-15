@@ -97,4 +97,6 @@ func draw(w: Node2D) -> void:
 	var hint := "Return   Formation" if not team.is_empty() else "Choose a unit"
 	if setup != Battle.Setup.NORMAL:
 		hint += "      K   Back"
+		if setup != Battle.Setup.DUEL:
+			hint += "      C   Campaign"
 	w.text_at(28,322,584,"W S   Browse      J   Toggle      %s" % hint,12)

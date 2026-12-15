@@ -24,7 +24,7 @@ const Quick = preload("res://quicksave.gd")
 var quick_slot := Quick.SLOT
 var notice := ""
 var notice_ticks := 0
-const BINDINGS = {"outfit":KEY_O,"pub":KEY_P,"quicksave":KEY_F5,"quickload":KEY_F9, "challenge":KEY_SHIFT, "ledger":KEY_ENTER, "north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
+const BINDINGS = {"campaign":KEY_C,"outfit":KEY_O,"pub":KEY_P,"quicksave":KEY_F5,"quickload":KEY_F9, "challenge":KEY_SHIFT, "ledger":KEY_ENTER, "north":KEY_W, "south":KEY_S, "west":KEY_A, "east":KEY_D, "accept_trip":KEY_J, "back":KEY_K, "pan_north":KEY_Q, "pan_south":KEY_E, "turbo":KEY_SPACE}
 const CARET_SPEED := 222.5
 const INK = Color("162e32")
 const GOLD = Color("ffdc79")
@@ -37,6 +37,7 @@ const Deployment = preload("res://deployment.gd")
 var deployment: Deployment
 var rival := preload("res://rival.gd").new()
 var house := preload("res://house.gd").new()
+var opening := preload("res://opening.gd").new()
 var pub := preload("res://pub.gd").new()
 var shop := preload("res://outfitter.gd").new()
 var roster := preload("res://roster.gd").new(house)
@@ -132,7 +133,10 @@ func _ready() -> void:
 				member.select_passive(member.DOUBLE)
 			house.roster[slot] = member
 	deployment = Deployment.new(house,model.days,3,setup)
-	score(true)
+	if "--campaign" in args and setup != Battlefield.Battle.Setup.DUEL:
+		opening.start(self)
+	else:
+		score(true)
 
 func score(combat: bool) -> void:
 	var track := "res://audio/overworld.ogg"
@@ -154,6 +158,9 @@ func start_battle(team: Array, setup := Battlefield.Battle.Setup.NORMAL) -> void
 	field.announcement = 0.0
 
 func return_from_battle() -> void:
+	if opening.scene != opening.Scene.OFF:
+		opening.complete(self)
+		return
 	deployment = null
 	rival.clear()
 	score(false)
@@ -207,6 +214,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouse or departure != null or not model.remaining.is_empty():
 		return
+	if opening.speaking:
+		opening.handle(self,event)
+		return
 	if field != null:
 		if field.mode == "Formation" and field.formation_pick == null and event.is_action_pressed("back"):
 			field = null
@@ -216,7 +226,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			cue("arrival")
 		return
 	if deployment != null:
-		if event.is_action_pressed("ledger") and not deployment.team.is_empty():
+		if event.is_action_pressed("campaign") and deployment.setup in [Battlefield.Battle.Setup.QUICK_WIN,Battlefield.Battle.Setup.QUICK_DEFEAT]:
+			opening.start(self)
+		elif event.is_action_pressed("ledger") and not deployment.team.is_empty():
 			start_battle(deployment.team,deployment.setup)
 			cue("confirm")
 		elif event.is_action_pressed("back") and not rival.engaged:
@@ -336,6 +348,9 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func advance_tick(delta: float) -> void:
+	if opening.speaking:
+		opening.age += delta
+		return
 	if field == null and deployment == null:
 		rival.update(delta)
 	if field != null:
@@ -441,6 +456,10 @@ func _draw() -> void:
 		text_at(486,26,146,notice,13,GOLD)
 
 func draw_screen() -> void:
+	if opening.speaking:
+		field.draw(self)
+		opening.draw(self)
+		return
 	if field != null and field.mode != "Results":
 		field.draw(self)
 		return

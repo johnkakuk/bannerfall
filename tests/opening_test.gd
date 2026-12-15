@@ -1,0 +1,108 @@
+extends SceneTree
+
+const House = preload("res://house.gd")
+const Field = preload("res://battlefield.gd")
+const Battle = preload("res://battle.gd")
+var field: Field
+
+func press(action: String) -> bool:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	return field.handle(event)
+
+const Quick = preload("res://quicksave.gd")
+const PATH := "user://opening-check.bf"
+var w := preload("res://world.tscn").instantiate()
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func cycle() -> void:
+	assert(Quick.save(w,PATH) == "Quicksaved")
+	assert(Quick.load_slot(w,PATH) == "Quickloaded")
+
+func key(action: String) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	w._unhandled_input(e)
+
+func dialogue() -> void:
+	for i in 20:
+		if not w.opening.speaking:
+			break
+		key("accept_trip")
+
+func run() -> void:
+	root.add_child(w)
+	w.set_process(false)
+	w.house.rng.seed = 123
+	key("campaign")
+	w.advance_tick(0.2)
+	cycle()
+	assert(w.opening.speaking and w.opening.age == 0.2)
+	dialogue()
+	cycle()
+	assert(w.field.game.terrain.interior and not w.field.can_withdraw)
+	assert(fight() == "Victory")
+	cycle()
+	assert(w.opening.scene == w.opening.Scene.DUEL)
+	dialogue()
+	assert(fight() == "Defeat")
+	cycle()
+	assert(w.opening.scene == w.opening.Scene.HIRE)
+	dialogue()
+	assert(w.field == null and w.deployment == null)
+	assert(w.house.roster[0].job == "Ashigaru" and w.house.roster[0].experience == 0)
+	assert(w.house.points == 0 and w.house.injured.is_empty() and w.house.funds == 100)
+	assert("Joined house" in w.house.events)
+	key("pub")
+	assert(w.pub.opened)
+	DirAccess.remove_absolute(PATH)
+	print("Opening tests passed")
+	w.queue_free()
+	await create_timer(0.35).timeout
+	quit()
+
+func fight() -> String:
+	field = w.field
+	var g := field.game
+	var plan := []
+	for step in 600:
+		if w.opening.speaking:
+			break
+		match field.mode:
+			"Command":
+				if not g.moved:
+					press("accept_trip")
+				else:
+					plan = g.best_action()
+					if plan[0] == "Wait":
+						press("south")
+					press("accept_trip")
+			"Move":
+				var best := 1000
+				for cell in field.cells:
+					for f in g.units:
+						if f.enemy and f.hp > 0 and g.distance(cell,f.pos) < best:
+							best = g.distance(cell,f.pos)
+							field.cursor = cell
+				press("accept_trip")
+			"Action":
+				if plan[0] != "Attack":
+					press("south")
+				press("accept_trip")
+			"Target":
+				for i in g.units.size():
+					if field.cursor == plan[1].pos:
+						break
+					press("pan_south")
+				press("accept_trip")
+			"Techniques","Forecast","Facing":
+				press("accept_trip")
+			"Results":
+				break
+			_:
+				field.update(2)
+	return g.result

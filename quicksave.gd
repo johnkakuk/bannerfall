@@ -6,7 +6,8 @@ const Battle = Field.Battle
 const Rival = preload("res://rival.gd")
 const Deployment = preload("res://deployment.gd")
 const Roster = preload("res://roster.gd")
-const VERSION := 5
+const VERSION := 6
+const OPENING := "scene page age"
 const PUB := "pick opened tab row confirming"
 const SHOP := "opened selling row confirming message"
 const SLOT := "user://quicksave.bf"
@@ -86,7 +87,7 @@ static func snapshot(w: Node) -> Dictionary:
 	var h: House = w.house
 	var r: Rival = w.rival
 	var data := {
-		"version":VERSION, "pub":take(w.pub,PUB), "shop":take(w.shop,SHOP), "world":take(w,WORLD), "travel":take(w.model,"current cursor days remaining"),
+		"version":VERSION, "opening":take(w.opening,OPENING), "pub":take(w.pub,PUB), "shop":take(w.shop,SHOP), "world":take(w,WORLD), "travel":take(w.model,"current cursor days remaining"),
 		"avatar":take(w.retainer,"distance facing"), "menu":take(w.roster,"opened tab index row"),
 		"house":take(h,"events ranks level experience points funds stock contract territories dispatch away_index completed report"), "members":[],
 		"candidate":take(h.candidate,MEMBER) if h.candidate else null,
@@ -162,6 +163,7 @@ static func restore(w: Node, data: Dictionary) -> void:
 	if data.has("departure"):
 		w.departure = w.Departure.new()
 		apply(w.departure,data.departure,"age start scroll pan_seconds")
+	apply(w.opening,data.opening,OPENING)
 	apply(w.pub,data.pub,PUB)
 	apply(w.shop,data.shop,SHOP)
 	apply(w,data.world,WORLD)
@@ -229,6 +231,9 @@ static func load_slot(w: Node, path := SLOT) -> String:
 	if data is Dictionary and data.get("version") == 4:
 		data.house.merge({"dispatch":"","away_index":-1,"completed":0,"report":""})
 		data.pub.pick = -1
+		data.version = 5
+	if data is Dictionary and data.get("version") == 5:
+		data.opening = {"scene":0,"page":0,"age":0.0}
 		data.version = VERSION
 	if not data is Dictionary or data.get("version") != VERSION:
 		return "Incompatible save"
