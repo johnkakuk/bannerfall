@@ -99,13 +99,13 @@ func _ready() -> void:
 	music.volume_db = -8
 	music.finished.connect(music.play.bind(0.0))
 	var setup := Battlefield.Battle.Setup.QUICK_DEFEAT
-	if "--double-sword" in OS.get_cmdline_user_args():
-		for i in 3:
-			var member := Battlefield.Battle.Member.new(house.roster[i].title,["Kensei","Samurai","Ashigaru"][i],house.rng)
-			house.roster[i] = member
-			member.mastered[member.DOUBLE] = "Shinobi"
-			member.select_passive(member.DOUBLE)
+	var args := OS.get_cmdline_user_args()
+	if "--class-test" in args or "--double-sword" in args:
 		setup = Battlefield.Battle.Setup.DUEL
+		var jobs := ["Scout","Shinobi","Spymaster"]
+		for i in jobs.size():
+			var slot := i+1 # Slot zero always uses Ren's artwork.
+			house.roster[slot] = Battlefield.Battle.Member.new(house.roster[slot].title,jobs[i],house.rng)
 	deployment = Deployment.new(house,model.days,3,setup)
 	score(true)
 
