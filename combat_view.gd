@@ -175,12 +175,17 @@ func kneel(w: Node2D, f: Battle.Fighter, feet: Vector2, rising: bool) -> void:
 	var frame: Texture2D = w.portraits.kneeling[job][int(f.enemy)]
 	w.draw_set_transform(feet.round(),0,Vector2(1,0.34))
 	w.draw_circle(Vector2.ZERO,15,Color("221e2070"))
+	var facing := 3 if f.enemy else 1
+	var belt := feet+Vector2.DOWN*5
+	var carried := not f.member.dual() and Hip.carries(f.member.job)
+	if carried and Hip.behind(facing):
+		Hip.draw(w,Hip.mount(belt,facing),f.member.sword_art(),false,facing)
 	w.draw_set_transform(feet.round(),0,Vector2(-1 if f.enemy else 1,1))
 	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),2-frame.get_height()),Color("deffdc") if rising else Color.WHITE)
 	if f.member.dual():
-		Dual.rest(w,feet+Vector2.DOWN*5,3 if f.enemy else 1,0,f.enemy,f.member)
-	elif Hip.carries(f.member.job):
-		Hip.draw(w,Hip.mount(feet+Vector2.DOWN*5,3 if f.enemy else 1),f.member.sword_art())
+		Dual.rest(w,belt,facing,0,f.enemy,f.member)
+	elif carried and not Hip.behind(facing):
+		Hip.draw(w,Hip.mount(belt,facing),f.member.sword_art(),false,facing)
 	w.draw_set_transform(Vector2.ZERO)
 
 func standard(w: Node2D, p: Vector2, jump: float, enemy: bool) -> void:
@@ -291,11 +296,11 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_set_transform(p,0,Vector2(1,0.32))
 		w.draw_circle(Vector2.ZERO,14,Color("211c2a77"))
 		w.draw_set_transform(Vector2.ZERO)
+		if not f.member.dual() and Hip.carries(f.member.job):
+			Hip.draw(w,Hip.mount(p-Vector2.DOWN*roundf(leap),1),f.member.sword_art(),false,1)
 		w.draw_texture(pose,p+Vector2(-floorf(pose.get_width()/2.0),-44-roundf(leap)))
 		if f.member.dual():
 			Dual.rest(w,p-Vector2.DOWN*roundf(leap),1,0,false,f.member,true)
-		elif Hip.carries(f.member.job):
-			Hip.draw(w,Hip.mount(p-Vector2.DOWN*roundf(leap),1),f.member.sword_art())
 		return
 	sprite.facing = 1+2*Battle.DIRECTIONS.find(dir)
 	# Keep the standard from intersecting the turning silhouette.

@@ -39,7 +39,9 @@ class Outfit:
 			glove = Color("504e53")
 
 static func behind(facing: int) -> bool:
-	return facing in [0,5,6,7]
+	# Eastward headings put the anatomical left hip on the far side.
+	# Straight north also hides it. Screen X alone only sets the anchor.
+	return facing in [7,0,1,6]
 
 # Pivot at the sash. The extrema trail the two contact poses slightly.
 # Quantize the angle to avoid subpixel shimmer on the pixel-art trim.
@@ -79,7 +81,7 @@ static func sash(w: Node2D, feet: Vector2, facing: int, job := "") -> void:
 	# The recon sheets already include a utility belt, colored sash or black wrap.
 	if painted_belt(job):
 		return
-	var side := -1 if behind(facing) else 1
+	var side := -1 if HIP_X[facing] < 0 else 1
 	if facing == 7:
 		# Only the back panel is visible between the sleeves. The knot
 		# belongs on the far hip, beneath the resting hand.

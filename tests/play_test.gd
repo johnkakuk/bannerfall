@@ -432,10 +432,15 @@ func check_signature_attacks(view: RefCounted) -> void:
 		assert(Hip.hand_center(march).distance_to(Hip.hand_center(mount)) <= 1)
 		var local := mount.affine_inverse()*Hip.hand_center(mount)
 		assert(local.x < 0 and local.x > -5 and absf(local.y) <= 1)
-		if facing in [5,6,7]:
-			assert(Hip.behind(facing) and mount.origin.x < 0)
-		elif facing in [1,2,3]:
-			assert(not Hip.behind(facing) and mount.origin.x > 0)
+		# Project anatomical left separately onto screen X and depth.
+		var heading := Vector2.RIGHT.rotated(facing*PI/4)
+		var anatomical_left := Vector2(heading.y,-heading.x)
+		if absf(anatomical_left.x) > 0.01:
+			assert(mount.origin.x*anatomical_left.x > 0)
+		if absf(anatomical_left.y) > 0.01:
+			assert(Hip.behind(facing) == (anatomical_left.y < 0))
+		else:
+			assert(Hip.behind(facing) == (heading.y < 0))
 	const Field = preload("res://battlefield.gd")
 	const Battle = preload("res://battle.gd")
 	const House = preload("res://house.gd")
