@@ -85,9 +85,12 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 	if facing in [2,6] and pose == 4:
 		pose = 3
 		flip = true
-	var belt := Hip.mount(feet-Vector2.DOWN*(jump+lift),facing)
+	var waist := feet-Vector2.DOWN*(jump+lift)
+	var belt := Hip.mount(waist,facing)
 	if Hip.carries(job) and Hip.behind(facing):
 		Hip.draw(canvas,belt)
+		if distance == 0:
+			Hip.resting_hand(canvas,belt)
 	canvas.draw_set_transform(feet, 0, Vector2(-1 if flip else 1, 1))
 	if pose >= 3 and march.has(row):
 		canvas.draw_texture(march[row][pose-3],Vector2(-24,-44-jump),tint)
@@ -96,5 +99,9 @@ func draw(canvas: Node2D, feet: Vector2, elapsed: float, tint := Color.WHITE, ju
 		var frame := frames[row * COLUMN_X.size() + pose]
 		var origin := Vector2(-18,(3 if combat else 4)-foot_y-lift-jump)
 		canvas.draw_texture(frame,origin,tint)
+	if Hip.carries(job):
+		Hip.sash(canvas,waist,facing)
 	if Hip.carries(job) and not Hip.behind(facing):
 		Hip.draw(canvas,belt)
+		if distance == 0:
+			Hip.resting_hand(canvas,belt)
