@@ -178,7 +178,7 @@ func kneel(w: Node2D, f: Battle.Fighter, feet: Vector2, rising: bool) -> void:
 	w.draw_set_transform(feet.round(),0,Vector2(-1 if f.enemy else 1,1))
 	w.draw_texture(frame,Vector2(-floorf(frame.get_width()/2.0),2-frame.get_height()),Color("deffdc") if rising else Color.WHITE)
 	if f.member.dual():
-		Dual.rest(w,feet+Vector2.DOWN*5,3 if f.enemy else 1,0,f.enemy)
+		Dual.rest(w,feet+Vector2.DOWN*5,3 if f.enemy else 1,0,f.enemy,false,1.0,f.member.job)
 	elif Hip.carries(f.member.job):
 		Hip.draw(w,Hip.mount(feet+Vector2.DOWN*5,3 if f.enemy else 1))
 	w.draw_set_transform(Vector2.ZERO)
@@ -225,9 +225,12 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		if active and not heal and b.attack_style != Motion.Style.BOW:
 			var melee: bool = b.game.distance(f.pos,b.cursor) == 1
 			var reach := 17.0 if melee else 5.0
+			if not melee and Motion.is_sword(b.attack_style) and b.skill in ["Rush","Ambush","Shadow","Extort"]:
+				# Close the visual gap only. The action still resolves from the original tile.
+				reach = maxf(5.0,project(f.pos).distance_to(project(b.cursor))-28.0)
 			if b.attack_style == Motion.Style.DUAL:
 				var phase: float = b.pose_time()-Motion.contact(b.attack_style)
-				var launch := -0.30 if f.member.job == "Kensei" else -0.16
+				var launch := -0.30 if Hip.profile(f.member.job) == "Kensei" else -0.16
 				p += axis * reach*(smoothstep(launch,0.0,phase)-smoothstep(b.second_delay+0.08,b.second_delay+0.48,phase))
 			elif b.attack_style in [Motion.Style.SAMURAI,Motion.Style.KENSEI]:
 				var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
@@ -284,13 +287,13 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		w.draw_set_transform(Vector2.ZERO)
 		w.draw_texture(pose,p+Vector2(-floorf(pose.get_width()/2.0),-44-roundf(leap)))
 		if f.member.dual():
-			Dual.rest(w,p-Vector2.DOWN*roundf(leap),1,0,false,true)
+			Dual.rest(w,p-Vector2.DOWN*roundf(leap),1,0,false,true,1.0,f.member.job)
 		elif Hip.carries(f.member.job):
 			Hip.draw(w,Hip.mount(p-Vector2.DOWN*roundf(leap),1))
 		return
 	sprite.facing = 1+2*Battle.DIRECTIONS.find(dir)
 	# Keep the standard from intersecting the turning silhouette.
-	if not (active and b.mode == "Strike" and b.attack_style == Motion.Style.DUAL and f.member.job == "Kensei"):
+	if not (active and b.mode == "Strike" and b.attack_style == Motion.Style.DUAL and Hip.profile(f.member.job) == "Kensei"):
 		standard(w,p,jump,f.enemy)
 	var attacking: bool = b.mode in ["Strike","Impact"]
 	var posed: bool = active and attacking and b.attack_style != Motion.Style.OTHER
@@ -306,7 +309,7 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 	if hip and (Hip.behind(sprite.facing) or drawn):
 		Hip.draw(w,mount_at,drawn)
 		if pinned:
-			Hip.resting_hand(w,mount_at,sprite.facing,f.enemy,hero)
+			Hip.resting_hand(w,mount_at,sprite.facing,f.enemy,hero,f.member.job)
 	if animating:
 		attack_pose(w,b,f,p.round(),dir)
 	elif hero:
@@ -315,14 +318,14 @@ func fighter(w: Node2D,b: RefCounted,f: Battle.Fighter) -> void:
 		var arms := Hip.BOTH_ARMS if f.member.dual() else (sprite.facing if pinned else -1)
 		w.portraits.draw(w,f.member.job,f.enemy,p.round(),dir,sprite.distance,jump,attacking,arms)
 	if f.member.dual() and not animating:
-		Hip.sash(w,belt,sprite.facing)
-		Dual.rest(w,belt,sprite.facing,stride,f.enemy)
+		Hip.sash(w,belt,sprite.facing,f.member.job)
+		Dual.rest(w,belt,sprite.facing,stride,f.enemy,false,1.0,f.member.job)
 	if hip and not animating:
-		Hip.sash(w,belt,sprite.facing)
+		Hip.sash(w,belt,sprite.facing,f.member.job)
 	if hip and not Hip.behind(sprite.facing) and not drawn:
 		Hip.draw(w,mount_at)
 		if pinned:
-			Hip.resting_hand(w,mount_at,sprite.facing,f.enemy,hero)
+			Hip.resting_hand(w,mount_at,sprite.facing,f.enemy,hero,f.member.job)
 	w.draw_set_transform(Vector2.ZERO)
 	w.draw_rect(Rect2(p.x-15,p.y+3,30,5),w.INK)
 	var hp := Reactions.display_hp(b.previous_hp,f.hp,b.timer) if reacting else float(f.hp)
@@ -342,7 +345,7 @@ func attack_transform(feet: Vector2, dir: Vector2i) -> Transform2D:
 
 func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir: Vector2i) -> void:
 	var hero: bool = f.member == w.house.roster[0]
-	var sky: bool = b.attack_style == Motion.Style.DUAL and f.member.job == "Kensei"
+	var sky: bool = b.attack_style == Motion.Style.DUAL and Hip.profile(f.member.job) == "Kensei"
 	var phase: float = b.pose_time()-Motion.contact(Motion.Style.DUAL) if sky else 0.0
 	var lift := Dual.altitude(phase) if sky else 0.0
 	var heading := Dual.turn(dir,phase) if sky else dir
@@ -363,10 +366,8 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 	var target := project(b.cursor)+offset-Vector2(0,19)
 	var aim := (base.affine_inverse()*target).normalized()
 	var time: float = b.timer if b.mode == "Strike" else Motion.contact(b.attack_style)+b.timer
-	var cloth := Color("ff7461") if f.enemy else Color.WHITE
-	if f.member.job in ["Shinobi","Spymaster"] and not hero:
-		# Neutralize the shared sleeve's blue highlights on the black outfit.
-		cloth = Color("a07c50")
+	var cloth := Hip.Outfit.new("" if hero else f.member.job,f.enemy)
+	var belt_facing := -1 if Hip.painted_belt(f.member.job) else sprite.facing
 	if b.attack_style == Motion.Style.DUAL:
 		var delay: float = Dual.interval(f.member.job) if b.mode == "Strike" and b.game.paired(b.skill) else b.second_delay
 		if sky:
@@ -377,11 +378,11 @@ func attack_pose(w: Node2D, b: RefCounted, f: Battle.Fighter, feet: Vector2, dir
 		if sky:
 			Dual.orbit(w,base.origin,phase,true)
 	elif b.attack_style == Motion.Style.SWORD:
-		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art,sprite.facing if Hip.carries(f.member.job) else -1)
+		Motion.sword(w,base,frame,stance,aim,time,cloth,rear,b.skill in ["Twin strike","Cleave","Moonfall"],sword_art,belt_facing if Hip.carries(f.member.job) else -1)
 	elif b.attack_style == Motion.Style.SAMURAI:
-		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,sword_art,sprite.facing)
+		Signature.samurai(w,base,frame,stance,aim,time,cloth,rear,sword_art,belt_facing)
 	elif b.attack_style == Motion.Style.KENSEI:
-		Signature.kensei(w,base,frame,stance,aim,time,cloth,sword_art,sprite.facing)
+		Signature.kensei(w,base,frame,stance,aim,time,cloth,sword_art,sprite.facing,belt_facing)
 	elif b.attack_style == Motion.Style.UNARMED:
 		Motion.unarmed(w,base,frame,stance,aim,time,cloth,Color.WHITE,rear,b.skill == "Shove")
 	else:
@@ -446,7 +447,7 @@ func effects(w: Node2D, b: RefCounted) -> void:
 		Reactions.sparks(w,p,t,axis,b.game.critical or b.skill in ["Shove","Heavy blow","Mountain fist","Palm strike"])
 	if b.leveled:
 		Reactions.level_up(w,source,t-0.46)
-	if b.attack_style == Motion.Style.DUAL and b.game.active.member.job == "Kensei":
+	if b.attack_style == Motion.Style.DUAL and Hip.profile(b.game.active.member.job) == "Kensei":
 		if not b.first_result.is_empty() and not b.first_result.miss:
 			Dual.flash(w,p,t+b.second_delay,1)
 		if not b.game.missed:

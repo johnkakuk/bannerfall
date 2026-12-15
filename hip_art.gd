@@ -11,7 +11,32 @@ const INK := Color("1a1120")
 const SWORD := preload("res://art/battle/gear/katana.png")
 
 static func carries(job: String) -> bool:
-	return job in ["Ashigaru","Samurai","Kensei"]
+	return job in preload("res://character.gd").SWORD_JOBS
+
+# Share animation timing without changing the job used to choose artwork.
+static func profile(job: String) -> String:
+	match job:
+		"Scout": return "Ashigaru"
+		"Shinobi": return "Samurai"
+		"Spymaster": return "Kensei"
+	return job
+
+# The three recon sheets supply their own belts.
+static func painted_belt(job: String) -> bool:
+	return job in ["Scout","Shinobi","Spymaster"]
+
+class Outfit:
+	var sleeve: Color
+	var glove := Color.WHITE
+	var band := Color.TRANSPARENT
+
+	func _init(job: String, enemy: bool) -> void:
+		sleeve = Color("ff7461") if enemy else Color.WHITE
+		if job in ["Shinobi","Spymaster"]:
+			sleeve = Color("a07c50")
+			band = Color("b54839") if enemy else Color("4861ab")
+		if job == "Spymaster":
+			glove = Color("504e53")
 
 static func behind(facing: int) -> bool:
 	return facing in [0,5,6,7]
@@ -51,7 +76,10 @@ static func draw(w: Node2D, mount_at: Transform2D, drawn := false) -> void:
 	w.draw_set_transform(Vector2.ZERO)
 
 # Paint the back of the sash after the torso even when the sword is hidden.
-static func sash(w: Node2D, feet: Vector2, facing: int) -> void:
+static func sash(w: Node2D, feet: Vector2, facing: int, job := "") -> void:
+	# The recon sheets already include a utility belt, colored sash or black wrap.
+	if painted_belt(job):
+		return
 	var side := -1 if behind(facing) else 1
 	var half := 5 if facing in [0,4] else 7
 	w.draw_set_transform(feet.round()+Vector2(0,-16),0,Vector2(side,1))
@@ -115,9 +143,12 @@ static func body_frame(w: Node2D, frame: Texture2D, origin: Vector2, tint: Color
 	for src: Rect2 in [Rect2(0,0,width,top),middle,Rect2(0,hem,width,frame.get_height()-hem)]:
 		w.draw_texture_rect_region(frame,Rect2(origin+src.position,src.size),src,tint)
 
-static func resting_hand(w: Node2D, mount_at: Transform2D, facing: int, enemy := false, hero := false) -> void:
+static func resting_hand(w: Node2D, mount_at: Transform2D, facing: int, enemy := false, hero := false, job := "") -> void:
 	var center := hand_center(mount_at)
 	var sleeve := Color("443235") if hero else (Color("973c33") if enemy else Color("37365a"))
+	var outfit := Outfit.new("" if hero else job,enemy)
+	if outfit.band.a > 0:
+		sleeve = Color("302c30")
 	var side := arm_side(facing,false)
 	var shoulder := mount_at.origin+Vector2(6*side-HIP_X[facing],-7)
 	var elbow := shoulder+Vector2(3*side,4)
@@ -128,6 +159,7 @@ static func resting_hand(w: Node2D, mount_at: Transform2D, facing: int, enemy :=
 	w.draw_line(elbow,center,sleeve,5)
 	w.draw_rect(Rect2(elbow-Vector2(2,2),Vector2(5,4)),sleeve)
 	w.draw_rect(Rect2(elbow-Vector2(2,2),Vector2(4,1)),sleeve.lightened(0.25))
-	w.draw_rect(Rect2(elbow-Vector2(2,0),Vector2(5,1)),GOLD)
-	w.draw_texture(HAND,center-Vector2(3,3))
+	var trim := outfit.band if outfit.band.a > 0 else GOLD
+	w.draw_rect(Rect2(elbow-Vector2(2,0),Vector2(5,1)),trim)
+	w.draw_texture(HAND,center-Vector2(3,3),outfit.glove)
 	w.draw_set_transform(Vector2.ZERO)

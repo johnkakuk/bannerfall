@@ -105,7 +105,11 @@ func _ready() -> void:
 		var jobs := ["Scout","Shinobi","Spymaster"]
 		for i in jobs.size():
 			var slot := i+1 # Slot zero always uses Ren's artwork.
-			house.roster[slot] = Battlefield.Battle.Member.new(house.roster[slot].title,jobs[i],house.rng)
+			var member := Battlefield.Battle.Member.new(house.roster[slot].title,jobs[i],house.rng)
+			if "--double-sword" in args:
+				member.mastered[member.DOUBLE] = "Shinobi"
+				member.select_passive(member.DOUBLE)
+			house.roster[slot] = member
 	deployment = Deployment.new(house,model.days,3,setup)
 	score(true)
 

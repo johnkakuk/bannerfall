@@ -399,9 +399,9 @@ func check_signature_attacks(view: RefCounted) -> void:
 	const Motion = preload("res://attack_motion.gd")
 	const Signature = preload("res://signature_motion.gd")
 	const Hip = preload("res://hip_art.gd")
-	for job in ["Ashigaru","Samurai","Kensei"]:
+	for job in ["Ashigaru","Samurai","Kensei","Scout","Shinobi","Spymaster"]:
 		assert(Hip.carries(job))
-	for job in ["Monk","Archer","Herbalist","Shinobi"]:
+	for job in ["Monk","Archer","Herbalist","Gunner"]:
 		assert(not Hip.carries(job))
 	for facing in 8:
 		var side := 1 if facing < 4 else -1
@@ -433,8 +433,8 @@ func check_signature_attacks(view: RefCounted) -> void:
 	const Field = preload("res://battlefield.gd")
 	const Battle = preload("res://battle.gd")
 	const House = preload("res://house.gd")
-	for job in ["Samurai","Kensei"]:
-		var kind := Motion.Style.SAMURAI if job == "Samurai" else Motion.Style.KENSEI
+	for job in ["Samurai","Kensei","Shinobi","Spymaster"]:
+		var kind := Motion.Style.SAMURAI if job in ["Samurai","Shinobi"] else Motion.Style.KENSEI
 		assert(Motion.style(job,"Attack") == kind)
 		assert(Motion.style(job,"Long shot") == Motion.Style.BOW)
 		for item in Battle.Member.KITS[job].values():
@@ -444,7 +444,7 @@ func check_signature_attacks(view: RefCounted) -> void:
 			var aim := Vector2(2,signi(facing.x+facing.y)).normalized()
 			for i in 132:
 				var t := i/60.0
-				var pose := Signature.samurai_pose(aim,t,view.sword_art) if job == "Samurai" else Signature.kensei_pose(aim,t,view.sword_art)
+				var pose := Signature.samurai_pose(aim,t,view.sword_art) if job in ["Samurai","Shinobi"] else Signature.kensei_pose(aim,t,view.sword_art)
 				assert((base*pose).is_finite())
 				if kind == Motion.Style.KENSEI and t >= Signature.GUIDE and t <= Signature.DOCK:
 					var guide := Signature.guide_point(t,view.sword_art)
@@ -472,5 +472,7 @@ func check_signature_attacks(view: RefCounted) -> void:
 			field.update(Motion.recovery(kind)-0.01)
 			assert(field.mode == "Impact" and field.target.hp == hp)
 	assert(Motion.style("Ashigaru","Attack") == Motion.Style.SWORD)
+	for skill in ["Attack","Rush","Steal"]:
+		assert(Motion.style("Scout",skill) == Motion.Style.SWORD)
 	assert(Signature.exposure(0.0) == 0 and Signature.exposure(0.55) == 1)
 	assert(Signature.exposure(Signature.CLOSED) == 0)

@@ -18,15 +18,18 @@ static func style(job: String, skill: String, paired := false) -> Style:
 		return Style.BOW
 	if skill == "Attack" and job in ["Archer","Sniper"]:
 		return Style.BOW
-	var basic := skill == "Attack" and job in ["Ashigaru","Scout","Samurai","Shinobi","Kensei","Spymaster"]
+	var profile := Hip.profile(job)
+	var basic := skill == "Attack" and Hip.carries(job)
 	var technique := skill in ["Heavy blow","Cleave","Twin strike","Moonfall","Sunrise"]
-	var resolve := skill == "Resolve" and job in ["Samurai","Kensei"]
+	var resolve := skill == "Resolve" and profile in ["Samurai","Kensei"]
+	if Hip.carries(job) and skill in ["Rush","Steal","Ambush","Shadow","Extort"]:
+		technique = true
 	if paired and (basic or technique or skill in ["Resolve","Shove","Palm strike","Mountain fist"]):
 		return Style.DUAL
 	if basic or technique or resolve:
-		if job == "Samurai":
+		if profile == "Samurai":
 			return Style.SAMURAI
-		if job == "Kensei":
+		if profile == "Kensei":
 			return Style.KENSEI
 		return Style.SWORD
 	if skill in ["Shove","Palm strike","Mountain fist"] or (skill == "Attack" and job in ["Monk","Warrior Monk"]):
@@ -69,14 +72,17 @@ static func stamp(w: Node2D, base: Transform2D, texture: Texture2D, at: Vector2,
 	w.draw_set_transform_matrix(base*Transform2D(angle,at.round()))
 	w.draw_texture(texture,-Vector2(texture.get_size()/2).floor(),shade)
 
-static func arm(w: Node2D, base: Transform2D, shoulder: Vector2, hand: Vector2, cloth: Color) -> void:
+static func arm(w: Node2D, base: Transform2D, shoulder: Vector2, hand: Vector2, cloth: Hip.Outfit) -> void:
 	var axis := shoulder.direction_to(hand)
 	var elbow := shoulder.lerp(hand,0.48)+Vector2.DOWN*clampf(4.0-shoulder.distance_to(hand)*0.2,0,3)
-	stamp(w,base,SLEEVE,shoulder,0,cloth)
+	stamp(w,base,SLEEVE,shoulder,0,cloth.sleeve)
 	if shoulder.distance_to(elbow) >= 7:
-		stamp(w,base,SLEEVE,shoulder.lerp(elbow,0.5),0,cloth)
-	stamp(w,base,SLEEVE,elbow,0,cloth)
-	stamp(w,base,BRACER,hand-axis*4,(hand-elbow).angle(),cloth)
+		stamp(w,base,SLEEVE,shoulder.lerp(elbow,0.5),0,cloth.sleeve)
+	stamp(w,base,SLEEVE,elbow,0,cloth.sleeve)
+	stamp(w,base,BRACER,hand-axis*4,(hand-elbow).angle(),cloth.sleeve)
+	if cloth.band.a > 0:
+		w.draw_set_transform_matrix(base*Transform2D((elbow-shoulder).angle(),shoulder.lerp(elbow,0.45).round()))
+		w.draw_rect(Rect2(-1,-3,2,6),cloth.band)
 
 static func body(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, shift: Vector2, tint: Color, belt_facing := -1, dual := false) -> void:
 	# The middle strip excludes the hanging sleeves of the walking sprite.
@@ -114,7 +120,7 @@ static func draw_point(aim: Vector2) -> Vector2:
 static func arrow_start(aim: Vector2) -> Vector2:
 	return draw_point(aim)+draw_point(aim).direction_to(bow_hand(aim))*ARROW.get_width()
 
-static func bow(w: Node2D, base: Transform2D, frame: Texture2D, aim: Vector2, time: float, cloth: Color, tint: Color, rear: bool, art: WeaponArt) -> void:
+static func bow(w: Node2D, base: Transform2D, frame: Texture2D, aim: Vector2, time: float, cloth: Hip.Outfit, tint: Color, rear: bool, art: WeaponArt) -> void:
 	var raise := smoothstep(0,0.22,time)
 	var pull := smoothstep(0.18,0.48,time)
 	var snap := smoothstep(RELEASE,RELEASE+0.05,time)
@@ -140,11 +146,11 @@ static func bow(w: Node2D, base: Transform2D, frame: Texture2D, aim: Vector2, ti
 		w.draw_set_transform_matrix(base*Transform2D((hand-nock).angle(),nock))
 		w.draw_texture(ARROW,Vector2(0,-3))
 	arm(w,base,Vector2(-5,-1)+lean,draw_hand,cloth)
-	stamp(w,base,HAND,draw_hand)
+	stamp(w,base,HAND,draw_hand,0,cloth.glove)
 	if rear:
 		body(w,base,frame,frame,lean,tint)
 		arm(w,base,Vector2(4,-2)+lean,hand,cloth)
-	stamp(w,base,HAND,hand)
+	stamp(w,base,HAND,hand,0,cloth.glove)
 
 static func flight_arrow(w: Node2D, base: Transform2D, target: Vector2, time: float) -> void:
 	if time < RELEASE or time >= SHOT:
@@ -218,7 +224,7 @@ static func sword_trail(w: Node2D, base: Transform2D, aim: Vector2, time: float,
 			w.draw_line(trail[i],trail[i+1],Color("ffd074",0.48*weight),5*weight)
 			w.draw_line(trail[i],trail[i+1],Color("fffcec",weight),1.6)
 
-static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, rear: bool, double: bool, art: WeaponArt, belt_facing: int) -> void:
+static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Hip.Outfit, rear: bool, double: bool, art: WeaponArt, belt_facing: int) -> void:
 	var held := sword_pose(aim,time,double,art)
 	var load := smoothstep(0,0.32,time)
 	var turn := smoothstep(WINDUP_END+0.04,CUT+0.035,time)
@@ -229,7 +235,7 @@ static func sword(w: Node2D, base: Transform2D, frame: Texture2D, stance: Textur
 
 # When seen from behind, the back and head occlude both hands and the
 # moving sprite for the entire arc. Front poses keep the near sleeve on top.
-static func two_handed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, lean: Vector2, held: Transform2D, cloth: Color, rear: bool, art: WeaponArt, belt_facing: int) -> void:
+static func two_handed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, lean: Vector2, held: Transform2D, cloth: Hip.Outfit, rear: bool, art: WeaponArt, belt_facing: int) -> void:
 	var lead := held*art.grip
 	var support := held*art.second_grip
 	arm(w,base,lean+Vector2(5,-2),support if rear else lead,cloth)
@@ -238,12 +244,12 @@ static func two_handed(w: Node2D, base: Transform2D, frame: Texture2D, stance: T
 	arm(w,base,lean+Vector2(-4,-1),lead if rear else support,cloth)
 	w.draw_set_transform_matrix(base*held)
 	w.draw_texture(art.sprite,Vector2.ZERO)
-	stamp(w,base,HAND,support)
-	stamp(w,base,HAND,lead)
+	stamp(w,base,HAND,support,0,cloth.glove)
+	stamp(w,base,HAND,lead,0,cloth.glove)
 	if rear:
 		body(w,base,frame,stance,lean,Color.WHITE,belt_facing)
 
-static func unarmed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Color, tint: Color, rear: bool, shove: bool) -> void:
+static func unarmed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Texture2D, aim: Vector2, time: float, cloth: Hip.Outfit, tint: Color, rear: bool, shove: bool) -> void:
 	var hit := contact(Style.UNARMED)
 	var gather := smoothstep(0,0.21,time)
 	var extend := smoothstep(0.25,hit,time)
@@ -259,7 +265,7 @@ static func unarmed(w: Node2D, base: Transform2D, frame: Texture2D, stance: Text
 		near = far
 		far = swap
 	arm(w,base,lean+Vector2(5,-1),far,cloth)
-	stamp(w,base,HAND,far)
+	stamp(w,base,HAND,far,0,cloth.glove)
 	body(w,base,frame,stance,lean.round(),tint)
 	arm(w,base,lean+Vector2(-4,-1),near,cloth)
-	stamp(w,base,HAND,near)
+	stamp(w,base,HAND,near,0,cloth.glove)

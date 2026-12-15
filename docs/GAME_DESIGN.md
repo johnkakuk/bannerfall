@@ -172,6 +172,6 @@ John plays exclusively by keyboard. Design around the ten handheld inputs. Rebin
 
 ### Double Sword
 
-Shinobi teaches a permanent passive that Ashigaru, Samurai and Kensei can equip alongside a secondary technique. Ordinary attacks resolve two full-strength hits with independent accuracy, critical rolls and feedback. There is no Speed penalty. A first-hit KO ends the action. Special techniques keep their own damage rules. Both swords teach abilities.
+Shinobi teaches a permanent passive that Ashigaru, Samurai, Kensei, Scout, Shinobi and Spymaster can equip alongside a secondary technique. Ordinary attacks resolve two full-strength hits with independent accuracy, critical rolls and feedback. There is no Speed penalty. A first-hit KO ends the action. Special techniques keep their own damage rules. Both swords teach abilities.
 
-The three jobs share a drawn pair while idle, moving and fighting. Samurai has a longer follow-through. Kensei replaces its single-sword draw and return with a fast pair, crossing silver flashes and an afterimage. Victory raises both swords.
+All six jobs share a drawn pair while idle, moving and fighting. Samurai has a longer follow-through. Kensei replaces its single-sword draw and return with a fast pair, crossing silver flashes and an afterimage. Victory raises both swords. Scout shares Ashigaru’s animation set, Shinobi shares Samurai’s, and Spymaster shares Kensei’s, including the spinning leap.

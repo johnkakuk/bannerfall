@@ -138,7 +138,7 @@ func draw(w: Node2D) -> void:
 			if row == 2 and Member.DOUBLE not in u.mastered:
 				lines.append("Shinobi   /   Crow cloak   •   %d / %d AP" % [u.progress.get(Member.DOUBLE,0),Member.DOUBLE_COST])
 			elif row == 2 and u.job not in Member.SWORD_JOBS:
-				lines.append("Requires Ashigaru, Samurai or Kensei")
+				lines.append("Requires a sword job in the Ashigaru or Scout line")
 			else:
 				lines.append("J   Set passive" if row in [1,2] else "J   Set secondary technique")
 		else:
